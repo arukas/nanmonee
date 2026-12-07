@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\NodeRelease;
 use App\Models\Vps;
 use App\Models\VpsOperation;
-use App\Services\GitHubReleaseSync;
+use App\Services\NodeReleaseManagement;
 use App\Services\VpsUpdaterInstallScript;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,26 +28,25 @@ class VpsUpgradeController extends Controller
     /** Releases are published rarely; this bounds a stuck form. */
     private const int REQUEST_COOLDOWN_SECONDS = 60;
 
-    public function releases(): View
+    public function releases(NodeReleaseManagement $management): View
     {
+        $releases = $management->listing()->get();
+
         return view('releases.index', [
-            'releases' => NodeRelease::query()->orderByDesc('version')->orderByDesc('id')->get(),
-            'usage' => NodeRelease::query()->withCount('vps')->get()->keyBy('id'),
+            'releases' => $releases,
+            'usage' => $releases->keyBy('id'),
         ]);
     }
 
-    public function syncReleases(GitHubReleaseSync $sync): RedirectResponse
+    public function syncReleases(NodeReleaseManagement $management): RedirectResponse
     {
         try {
-            $result = null;
-            $attempted = RateLimiter::attempt('github-release-sync', 1, function () use ($sync, &$result): void {
-                $result = $sync->sync();
-            }, self::REQUEST_COOLDOWN_SECONDS);
+            $result = $management->sync();
         } catch (\RuntimeException $exception) {
             return redirect()->route('releases.index')->withErrors(['github_sync' => $exception->getMessage()]);
         }
 
-        if (! $attempted) {
+        if ($result === false) {
             return redirect()->route('releases.index')->withErrors(['github_sync' => '刚完成过 GitHub 同步，请一分钟后再试。']);
         }
 
@@ -61,35 +60,23 @@ class VpsUpgradeController extends Controller
             ->with('release_sync_skipped', $result['skipped']);
     }
 
-    public function storeRelease(Request $request): RedirectResponse
+    public function storeRelease(Request $request, NodeReleaseManagement $management): RedirectResponse
     {
-        $data = $this->validatedRelease($request);
+        $release = $management->save(new NodeRelease(), $request->all());
 
-        // The version is the release identity a host reports; a duplicate would
-        // make "which build is this" unanswerable.
-        abort_if(NodeRelease::query()->where('version', $data['version'])->exists(), 422, '该版本号已登记。');
-
-        NodeRelease::create($data);
-
-        return redirect()->route('releases.index')->with('status', '已登记版本 '.$data['version'].'。');
+        return redirect()->route('releases.index')->with('status', '已登记版本 '.$release->version.'。');
     }
 
-    public function updateRelease(Request $request, NodeRelease $nodeRelease): RedirectResponse
+    public function updateRelease(Request $request, NodeRelease $nodeRelease, NodeReleaseManagement $management): RedirectResponse
     {
-        $data = $this->validatedRelease($request);
-        abort_if(NodeRelease::query()->where('version', $data['version'])->whereKeyNot($nodeRelease->id)->exists(), 422, '该版本号已登记。');
+        $management->save($nodeRelease, $request->all());
 
-        $nodeRelease->update($data);
-
-        return redirect()->route('releases.index')->with('status', '版本 '.$data['version'].' 已更新。');
+        return redirect()->route('releases.index')->with('status', '版本 '.$nodeRelease->version.' 已更新。');
     }
 
-    public function retire(NodeRelease $nodeRelease): RedirectResponse
+    public function retire(NodeRelease $nodeRelease, NodeReleaseManagement $management): RedirectResponse
     {
-        abort_unless($nodeRelease->is_active, 409, '已停用的版本不能指定为目标。');
-        abort_if($nodeRelease->vps()->exists(), 409, '仍有 VPS 指向该版本。');
-
-        $nodeRelease->update(['is_active' => false]);
+        $management->retire($nodeRelease);
 
         return redirect()->route('releases.index')->with('status', '版本 '.$nodeRelease->version.' 已停用，不能再指定为新目标。');
     }
@@ -196,37 +183,6 @@ class VpsUpgradeController extends Controller
             'Referrer-Policy' => 'no-referrer',
             'X-Content-Type-Options' => 'nosniff',
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validatedRelease(Request $request): array
-    {
-        // CI publishes every node release as `node-v<version>` assets of the
-        // node repository, so the download directory is derivable. Only a build
-        // that lives elsewhere needs the field filled in by hand. A version the
-        // pattern rejects is left alone: the version rule is the one that should
-        // report it, not a URL built from an unusable tag.
-        $version = $request->input('version');
-        if (blank($request->input('download_base'))
-            && is_string($version)
-            && preg_match(NodeRelease::VERSION_PATTERN, $version) === 1) {
-            $request->merge(['download_base' => NodeRelease::githubDownloadBase($version)]);
-        }
-
-        $data = $request->validate([
-            'version' => ['required', 'string', 'max:32', 'regex:'.NodeRelease::VERSION_PATTERN],
-            'download_base' => ['required', 'string', 'max:255', 'url', 'starts_with:https://'],
-            'node_sha256' => ['required', 'string', 'size:64', 'regex:/^[0-9a-f]{64}$/'],
-            'updater_sha256' => ['required', 'string', 'size:64', 'regex:/^[0-9a-f]{64}$/'],
-            'nodectl_sha256' => ['required', 'string', 'size:64', 'regex:/^[0-9a-f]{64}$/'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-        $data['download_base'] = rtrim($data['download_base'], '/');
-        $data['is_active'] = true;
-
-        return $data;
     }
 
     /**

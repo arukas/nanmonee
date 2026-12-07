@@ -109,11 +109,11 @@
 | `POST /probes` | `probes.store` | probe_target_create | 管理 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
 | `PUT /probes/{probeTarget}` | `probes.update` | probe_target_update | 管理 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
 | `DELETE /probes/{probeTarget}` | `probes.destroy` | probe_target_delete | 管理 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
-| `GET, HEAD /releases` | `releases.index` | 待实现 · M6 | 待核对 | 待验 |
-| `POST /releases` | `releases.store` | 待实现 · M6 | 待核对 | 待验 |
-| `POST /releases/sync` | `releases.sync` | 待实现 · M6 | 待核对 | 待验 |
-| `PUT /releases/{nodeRelease}` | `releases.update` | 待实现 · M6 | 待核对 | 待验 |
-| `PATCH /releases/{nodeRelease}/retire` | `releases.retire` | 待实现 · M6 | 待核对 | 待验 |
+| `GET, HEAD /releases` | `releases.index` | node_releases_list / node_release_get | 查询 / VpsPolicy::viewAny | AdminMcpReleaseTest |
+| `POST /releases` | `releases.store` | node_release_create | 管理与运维 / VpsPolicy::viewAny | AdminMcpReleaseTest |
+| `POST /releases/sync` | `releases.sync` | node_release_sync | 管理与运维 / VpsPolicy::viewAny | AdminMcpReleaseTest、GitHubReleaseSyncTest |
+| `PUT /releases/{nodeRelease}` | `releases.update` | node_release_update | 管理与运维 / VpsPolicy::viewAny | AdminMcpReleaseTest |
+| `PATCH /releases/{nodeRelease}/retire` | `releases.retire` | node_release_retire | 管理与运维 / VpsPolicy::viewAny | AdminMcpReleaseTest |
 | `GET, HEAD /rule-sets` | `rule-sets.index` | rule_sets_list | 查询 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
 | `POST /rule-sets` | `rule-sets.store` | rule_set_create | 管理 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
 | `GET, HEAD /rule-sets/create` | `rule-sets.create` | rule_set_create · 输入约束 | 管理 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
