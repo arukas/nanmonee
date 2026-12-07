@@ -45,6 +45,7 @@ class AdminServer extends Server
             ...app(PlanTools::class)->tools(),
             ...app(SiteTools::class)->tools(),
             ...app(TelegramTools::class)->tools(),
+            ...app(InfrastructureTools::class)->tools(),
             new AdminTool('account_help', '打开现有面板使用指南。', fn (): array => [
                 'url' => rtrim(config('app.url'), '/').route('help', absolute: false),
             ]),

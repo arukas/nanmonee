@@ -105,21 +105,21 @@
 | `PUT /plans/{plan}` | `plans.update` | plan_update | 管理 / PlanPolicy::update | AdminMcpPlanTest |
 | `GET, HEAD /plans/{plan}/edit` | `plans.edit` | plan_get | 查询 / PlanPolicy::update | AdminMcpPlanTest |
 | `PATCH /plans/{plan}/status` | `plans.status` | plan_status_set | 管理 / PlanPolicy::update | AdminMcpPlanTest |
-| `GET, HEAD /probes` | `probes.index` | 待实现 · M4 | 待核对 | 待验 |
-| `POST /probes` | `probes.store` | 待实现 · M4 | 待核对 | 待验 |
-| `PUT /probes/{probeTarget}` | `probes.update` | 待实现 · M4 | 待核对 | 待验 |
-| `DELETE /probes/{probeTarget}` | `probes.destroy` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /probes` | `probes.index` | probe_targets_list / probe_target_get / probe_matrix_get | 查询 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
+| `POST /probes` | `probes.store` | probe_target_create | 管理 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
+| `PUT /probes/{probeTarget}` | `probes.update` | probe_target_update | 管理 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
+| `DELETE /probes/{probeTarget}` | `probes.destroy` | probe_target_delete | 管理 / NodePolicy::viewAny | AdminMcpInfrastructureTest |
 | `GET, HEAD /releases` | `releases.index` | 待实现 · M6 | 待核对 | 待验 |
 | `POST /releases` | `releases.store` | 待实现 · M6 | 待核对 | 待验 |
 | `POST /releases/sync` | `releases.sync` | 待实现 · M6 | 待核对 | 待验 |
 | `PUT /releases/{nodeRelease}` | `releases.update` | 待实现 · M6 | 待核对 | 待验 |
 | `PATCH /releases/{nodeRelease}/retire` | `releases.retire` | 待实现 · M6 | 待核对 | 待验 |
-| `GET, HEAD /rule-sets` | `rule-sets.index` | 待实现 · M4 | 待核对 | 待验 |
-| `POST /rule-sets` | `rule-sets.store` | 待实现 · M4 | 待核对 | 待验 |
-| `GET, HEAD /rule-sets/create` | `rule-sets.create` | 待实现 · M4 | 待核对 | 待验 |
-| `PUT, PATCH /rule-sets/{rule_set}` | `rule-sets.update` | 待实现 · M4 | 待核对 | 待验 |
-| `DELETE /rule-sets/{rule_set}` | `rule-sets.destroy` | 待实现 · M4 | 待核对 | 待验 |
-| `GET, HEAD /rule-sets/{rule_set}/edit` | `rule-sets.edit` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /rule-sets` | `rule-sets.index` | rule_sets_list | 查询 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
+| `POST /rule-sets` | `rule-sets.store` | rule_set_create | 管理 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
+| `GET, HEAD /rule-sets/create` | `rule-sets.create` | rule_set_create · 输入约束 | 管理 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
+| `PUT, PATCH /rule-sets/{rule_set}` | `rule-sets.update` | rule_set_update | 管理 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
+| `DELETE /rule-sets/{rule_set}` | `rule-sets.destroy` | rule_set_delete | 管理 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
+| `GET, HEAD /rule-sets/{rule_set}/edit` | `rule-sets.edit` | rule_set_get | 查询 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
 | `GET, HEAD /s/{token}` | `subscriptions.legacy.path` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
 | `GET, HEAD /settings/mcp` | `settings.mcp.index` | 网页 Token 列表 | 启用管理员 / 本人 | AdminMcpTest · 列表与归属 |
 | `POST /settings/mcp` | `settings.mcp.store` | 网页 Token 签发 | 启用管理员 / 会话与 CSRF | AdminMcpTest · 签发与权限 |
@@ -160,8 +160,8 @@
 | `GET, HEAD /vps` | `vps.index` | 待实现 · M5 | 待核对 | 待验 |
 | `POST /vps` | `vps.store` | 待实现 · M5 | 待核对 | 待验 |
 | `GET, HEAD /vps/create` | `vps.create` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /vps/outbound-rules` | `vps.outbound-rules.edit` | 待实现 · M4 | 待核对 | 待验 |
-| `PUT /vps/outbound-rules` | `vps.outbound-rules.update` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /vps/outbound-rules` | `vps.outbound-rules.edit` | site_outbound_rules_get | 查询 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
+| `PUT /vps/outbound-rules` | `vps.outbound-rules.update` | site_outbound_rules_update | 管理 / VpsPolicy::create | AdminMcpInfrastructureTest |
 | `GET, HEAD /vps/{vps}` | `vps.show` | 待实现 · M5 | 待核对 | 待验 |
 | `PUT /vps/{vps}` | `vps.update` | 待实现 · M5 | 待核对 | 待验 |
 | `GET, HEAD /vps/{vps}/edit` | `vps.edit` | 待实现 · M5 | 待核对 | 待验 |
