@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Vps;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class SaveVpsRequest extends FormRequest
+{
+    private const string HOSTNAME = '/\A(?![0-9.]+\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/i';
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($address = $this->input('public_address'))) {
+            $this->merge(['public_address' => filter_var($address, FILTER_VALIDATE_IP) ? inet_ntop(inet_pton($address)) : strtolower($address)]);
+        }
+        if (is_string($notes = $this->input('notes')) && trim($notes) === '') {
+            $this->merge(['notes' => null]);
+        }
+    }
+
+    public function rules(): array
+    {
+        $vps = $this->route('vps');
+        $unique = ['required', 'string', 'max:253', Rule::anyOf([['ip'], ['regex:'.self::HOSTNAME]])];
+        if ($vps instanceof Vps) {
+            $unique[] = Rule::unique('vps', 'public_address')->ignore($vps->id);
+        } else {
+            $unique[] = Rule::unique('vps', 'public_address');
+        }
+
+        return [
+            'name' => ['required', 'string', 'max:100', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && trim($value) === '') {
+                    $fail('请填写 VPS 名称。');
+                }
+            }],
+            'public_address' => ['bail', ...$unique],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'name.*' => '请填写不超过 100 个字符的 VPS 名称。',
+            'public_address.*' => '请填写有效的域名、IPv4 或 IPv6 地址，不含协议、端口、路径或尾随点。',
+            'notes.*' => '备注不能超过 1000 个字符。',
+        ];
+    }
+}

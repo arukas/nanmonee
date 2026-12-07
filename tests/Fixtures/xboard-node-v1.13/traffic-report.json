@@ -1,0 +1,7 @@
+{
+    "protocol": "nanmonee-traffic-v1",
+    "batch_id": "0123456789abcdef0123456789abcdef",
+    "sampled_from": 1792224000,
+    "sampled_to": 1792224060,
+    "traffic": {"2": [7, 11], "3": [13, 17]}
+}

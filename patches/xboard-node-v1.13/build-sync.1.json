@@ -1,0 +1,41 @@
+{
+  "version": "v1.13-nanmonee-sync.1",
+  "upstream_commit": "0a29338e1f102a462363ce3527417029f89bab28",
+  "patch_sha256": "e121df94e39c1aa6902a0a94b887c5588dbfad4e45af897b76d5b7a5f441ee48",
+  "source_tree_sha256": "71276711f84f548f3cc96e31f384d2c6a88acabd1335debca2c0e61432355799",
+  "source_file_count": 101,
+  "go_mod_sha256": "205811d7750e75ecc3c7692087d6a1e536edaa3206cfb64b02963213de4086db",
+  "go_sum_sha256": "5ff09d3f8858746dbf6fdd8fc46b5a496a9c06c068c2c5ea172a48a6b88cade0",
+  "go_version": "1.26.8",
+  "go_image": "golang:1.26.8@sha256:eb36c1664dd974cde625f736e02c204383deebe03977365caaec5bf49f794348",
+  "target": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0"
+  },
+  "tags": [
+    "with_quic",
+    "with_utls",
+    "with_wireguard",
+    "with_acme",
+    "with_clash_api"
+  ],
+  "build_time_utc": "2026-10-17T14:24:21Z",
+  "original_regressions_failed": 2,
+  "patched_race_test_packages_passed": 11,
+  "remote_binary": "/opt/nanmonee-t13-20261017/bin/xboard-node-v1.13-nanmonee-sync.1",
+  "license": "MPL-2.0",
+  "binary_sha256": "6597061b8c896a5775dfbcac04d93f427029ec800c5dd495a53643feb3887b45",
+  "binary_bytes": 66781346,
+  "embedded_sing_box": "cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295",
+  "build_flags": [
+    "-mod=readonly",
+    "-p=2",
+    "-trimpath",
+    "-buildvcs=false",
+    "-s",
+    "-w"
+  ],
+  "race_test_host": "linux/arm64"
+}

@@ -1,0 +1,338 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\NodeProtocol;
+use App\Enums\ResetMode;
+use App\Models\AccessGroup;
+use App\Models\MemberAssignment;
+use App\Models\MemberCredentialOperation;
+use App\Models\Node;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Vps;
+use App\Services\MemberCredentialService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Tests\Support\DatabaseSnapshot;
+use Tests\TestCase;
+
+class MemberSubscriptionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+    private User $member;
+    private AccessGroup $group;
+    private Node $node;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = User::factory()->admin()->create();
+        $this->member = User::factory()->create();
+        app(MemberCredentialService::class)->create($this->admin, $this->member);
+        $this->group = AccessGroup::create(['name' => '个人授权组', 'is_active' => true]);
+        $plan = Plan::create(['name' => '独立权益', 'quota_gib' => 1, 'reset_mode' => ResetMode::Never, 'is_active' => true]);
+        $plan->accessGroups()->attach($this->group);
+        MemberAssignment::forceCreate([
+            'user_id' => $this->member->id, 'plan_id' => $plan->id,
+            'upload_bytes' => 200, 'download_bytes' => 300, 'assigned_at' => now(),
+        ]);
+        $this->node = $this->node();
+        $this->signIn($this->member);
+    }
+
+    public function test_own_page_is_readonly_has_private_https_links_and_ignores_target_injection(): void
+    {
+        $other = User::factory()->create();
+        app(MemberCredentialService::class)->create($this->admin, $other);
+        $credential = $this->member->credential;
+        $token = str_repeat('a', 32);
+        $credential->forceFill(['subscription_token' => $token, 'subscription_token_hash' => hash('sha256', $token)])->save();
+        $before = $this->snapshot();
+        $guide = $this->get('https://localhost/help')->assertOk();
+        foreach (['mihomo', 'sing-box', 'qx'] as $format) {
+            $guide->assertSee('href="https://localhost/subscription#'.$format.'"', false);
+        }
+        $page = $this->get('https://localhost/subscription?user_id='.$other->id.'&member_id='.$other->id)->assertOk()
+            ->assertSee('订阅可用')->assertSee('我的订阅')->assertSee('Mihomo')->assertSee('sing-box')
+            ->assertSee('aria-label="复制链接：Mihomo"', false)->assertSee('aria-label="复制链接：sing-box"', false)
+            ->assertSee('type="password"', false)->assertSee('readonly', false)
+            ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
+        $this->assertFalse($page->headers->has('ETag'));
+        $this->assertSame(['mihomo', 'sing-box', 'qx'], array_keys($page->viewData('links')));
+        $page->assertSee('id="link-qx-nodes"', false)->assertDontSee('/s/'.$token, false);
+        $this->assertSame('https://localhost/api/subscriptions/qx/nodes?token='.$credential->subscription_token, $page->viewData('qxNodesLink'));
+        $this->get($page->viewData('qxNodesLink'))->assertOk()->assertSee($credential->connection_uuid, false);
+        foreach ($page->viewData('links') as $format => $url) {
+            $page->assertSee('id="'.$format.'"', false)->assertSee('href="https://localhost/help#'.$format.'"', false);
+            $this->assertSame('https', parse_url($url, PHP_URL_SCHEME));
+            $this->assertSame('/api/subscriptions/'.$format, parse_url($url, PHP_URL_PATH));
+            $this->assertSame('token='.$credential->subscription_token, parse_url($url, PHP_URL_QUERY));
+            $this->get($url)->assertOk()->assertSee($credential->connection_uuid, false)->assertDontSee($other->credential->connection_uuid, false);
+        }
+        foreach ([$credential->connection_uuid, $credential->subscription_token_hash, $credential->getRawOriginal('subscription_token'),
+            $other->credential->subscription_token, $other->credential->connection_uuid,
+            $this->node->reality_private_key, $this->node->api_key, $this->node->reality_short_id] as $secret) {
+            $page->assertDontSee($secret, false);
+        }
+        $this->assertSame($before, $this->snapshot());
+        $this->get('https://localhost/usage')->assertOk()->assertSee('https://localhost/subscription', false);
+    }
+
+    public function test_qx_card_explains_when_only_tuic_is_authorized(): void
+    {
+        $this->node->update(['is_active' => false]);
+        $this->node(['protocol' => NodeProtocol::Tuic]);
+        $this->get('https://localhost/subscription')->assertOk()
+            ->assertViewHas('links', fn ($links) => array_keys($links) === ['mihomo', 'sing-box'])
+            ->assertSee('当前授权节点中没有 Quantumult X 支持的协议')
+            ->assertDontSee('id="link-qx"', false)->assertDontSee('id="link-qx-nodes"', false);
+    }
+
+    public function test_node_list_shows_availability_and_multipliers_without_server_addresses(): void
+    {
+        $this->node->forceFill(['sort_order' => 1, 'traffic_multiplier' => '0.50', 'last_seen_at' => now()->subSeconds(181)])->save();
+        $first = $this->node([
+            'name' => '<script>"节点"</script>', 'connect_address' => '2001:db8::1', 'port' => 31443,
+            'traffic_multiplier' => '1.25', 'last_seen_at' => now(),
+        ]);
+        $disabled = $this->node(['name' => '停用节点', 'is_active' => false]);
+        $other = $this->node(['name' => '另一组节点']);
+        $other->accessGroups()->detach();
+        $page = $this->get('https://localhost/subscription')->assertOk()
+            ->assertSee($first->name)->assertSee('在线（通信）')->assertSee('离线（超时）')
+            ->assertSee('1.25 倍')->assertSee('0.50 倍')
+            ->assertDontSee($first->name, false)->assertDontSee($disabled->name)->assertDontSee($other->name)
+            ->assertDontSee('连接地址')->assertDontSee('2001:db8::1')->assertDontSee('node.example.com');
+        $this->assertSame([$first->id, $this->node->id], $page->viewData('nodes')->modelKeys());
+    }
+
+    public function test_node_list_displays_local_protocol_logos(): void
+    {
+        foreach (NodeProtocol::cases() as $protocol) {
+            if ($protocol !== NodeProtocol::Vless) {
+                $this->node(['name' => $protocol->label(), 'protocol' => $protocol]);
+            }
+        }
+        $page = $this->get('https://localhost/subscription')->assertOk();
+        $document = new \DOMDocument();
+        $document->loadHTML($page->getContent(), LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+
+        foreach (NodeProtocol::cases() as $protocol) {
+            $extension = $protocol === NodeProtocol::Vless ? 'png' : 'svg';
+            $file = $protocol->value.'.'.$extension;
+            $src = 'https://localhost/images/protocols/'.$file;
+            $this->assertSame(1, $xpath->query('//img[contains(@class, "protocol-logo") and @src="'.$src.'" and @alt="" and @aria-hidden="true" and @width="32" and @height="32"]')->length);
+            $page->assertSee($protocol->label());
+            $this->assertFileExists(public_path('images/protocols/'.$file));
+        }
+    }
+
+    #[DataProvider('unavailableAssignments')]
+    public function test_unavailable_entitlements_explain_why_without_exposing_download_links(array $attributes, string $status): void
+    {
+        if (array_key_exists('quota_gib', $attributes)) {
+            $this->member->assignment->plan->update(['quota_gib' => $attributes['quota_gib']]);
+            unset($attributes['quota_gib']);
+        }
+        $this->member->assignment->forceFill($attributes)->save();
+        $this->get('https://localhost/subscription')->assertOk()->assertSee($status)
+            ->assertDontSee($this->member->credential->subscription_token, false)->assertViewHas('links', [])
+            ->assertViewHas('nodes', fn ($nodes) => $nodes->isEmpty());
+    }
+
+    public static function unavailableAssignments(): array
+    {
+        return [
+            'revoked' => [['revoked_at' => '2020-01-01'], '分配已撤销'],
+            'expired' => [['expires_at' => '2020-01-01'], '分配已到期'],
+            'exhausted' => [['upload_bytes' => MemberAssignment::BYTES_PER_GIB - 300], '额度已用尽'],
+            'over quota' => [['quota_gib' => 0], '额度已用尽'],
+        ];
+    }
+
+    public function test_unassigned_missing_credentials_and_empty_groups_are_readonly_empty_states(): void
+    {
+        $credential = $this->member->credential;
+        $this->group->update(['is_active' => false]);
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('暂无可用节点')->assertViewHas('links', []);
+        $this->group->update(['is_active' => true]);
+        DB::table('member_credential_operations')->delete();
+        $credential->delete();
+        $before = $this->snapshot();
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('访问凭证尚未准备')->assertViewHas('links', []);
+        $this->rotate()->assertSessionHasErrors('version');
+        $this->assertSame($before, $this->snapshot());
+        $this->member->assignment->delete();
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('未分配套餐');
+    }
+
+    public function test_recovery_and_unlimited_quota_restore_links(): void
+    {
+        $this->member->assignment->plan->update(['quota_gib' => null]);
+        $this->node->update(['is_active' => false]);
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('暂无可用节点');
+        $this->node->update(['is_active' => true]);
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('订阅可用');
+    }
+
+    public function test_member_can_reset_own_credentials_with_self_audit_and_replay_protection_even_while_paused(): void
+    {
+        $other = User::factory()->create();
+        app(MemberCredentialService::class)->create($this->admin, $other);
+        $otherBefore = $other->credential->getAttributes();
+        $this->member->assignment->forceFill(['revoked_at' => now()])->save();
+        $assignmentBefore = $this->member->assignment->getAttributes();
+        $old = $this->member->credential;
+        $url = 'https://localhost/api/subscriptions/mihomo?token='.$old->subscription_token;
+        $this->rotate(['user_id' => $other->id, 'actor_id' => $this->admin->id, 'connection_uuid' => 'injected', 'subscription_token' => 'injected'])
+            ->assertRedirect('https://localhost/subscription')
+            ->assertSessionHas('status', fn ($text) => str_contains($text, '旧链接立即失效') && str_contains($text, '通信故障会延迟生效'));
+        $new = $this->member->fresh()->credential;
+        $this->assertNotSame($old->connection_uuid, $new->connection_uuid);
+        $this->assertNotSame($old->subscription_token, $new->subscription_token);
+        $this->assertSame($otherBefore, $other->credential->fresh()->getAttributes());
+        $this->assertSame($assignmentBefore, $this->member->assignment->fresh()->getAttributes());
+        $operation = MemberCredentialOperation::latest('id')->first();
+        $this->assertSame($this->member->id, $operation->actor_id);
+        $this->assertSame('credentials_reset', $operation->action);
+        $this->assertStringNotContainsString($new->subscription_token, $operation->toJson());
+        $this->get($url)->assertUnauthorized();
+        $before = $this->snapshot();
+        $this->rotate()->assertSessionHasErrors('version');
+        $this->assertSame($before, $this->snapshot());
+        $this->member->assignment->forceFill(['revoked_at' => null])->save();
+        foreach ($this->get('https://localhost/subscription')->assertOk()->viewData('links') as $link) {
+            $this->get($link)->assertOk()->assertSee($new->connection_uuid, false)->assertDontSee($old->connection_uuid, false);
+        }
+    }
+
+    #[DataProvider('invalidRotations')]
+    public function test_rotations_require_explicit_confirmation_and_a_current_bounded_version(array $data): void
+    {
+        $before = $this->snapshot();
+        $this->put('https://localhost/subscription/reset', $data)->assertSessionHasErrors();
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public static function invalidRotations(): array
+    {
+        return MemberCredentialTest::invalidRotations();
+    }
+
+    #[DataProvider('deniedActors')]
+    public function test_session_role_guards_cover_page_and_rotations(string $state, int $status): void
+    {
+        foreach ([['GET', '/subscription'], ['PUT', '/subscription/reset']] as [$method, $path]) {
+            if ($state !== 'guest') {
+                $actor = $state === 'admin' ? $this->admin : $this->member;
+                $actor->forceFill(['is_active' => $state !== 'disabled'])->save();
+                $this->signIn($actor);
+                if ($state === 'stale') {
+                    $this->withSession(['auth_version' => $actor->auth_version + 1]);
+                }
+            } else {
+                auth()->logout();
+            }
+            $this->json($method, 'https://localhost'.$path, ['subscription_version' => 1, 'connection_version' => 1, 'confirm_rotation' => 1])->assertStatus($status);
+        }
+        $this->assertDatabaseCount('member_credential_operations', 1);
+        $this->assertDatabaseCount('member_credentials', 1);
+    }
+
+    public static function deniedActors(): array
+    {
+        return [['guest', 401], ['admin', 403], ['disabled', 401], ['stale', 401]];
+    }
+
+    public function test_https_method_old_routes_and_sensitive_validation_input_are_safe(): void
+    {
+        $before = $this->snapshot();
+        $this->get('http://localhost/subscription')->assertBadRequest();
+        $this->put('http://localhost/subscription/reset', ['subscription_version' => 1, 'connection_version' => 1, 'confirm_rotation' => 1])->assertBadRequest();
+        $this->post('https://localhost/subscription')->assertStatus(405);
+        foreach (['subscription', 'connection'] as $kind) {
+            $this->put('https://localhost/subscription/'.$kind, ['version' => 1, 'confirm_rotation' => 1])->assertNotFound();
+        }
+        $this->put('https://localhost/subscription/reset', ['connection_uuid' => 'secret', 'subscription_token' => 'secret', 'subscription_token_hash' => 'secret', 'token' => 'secret'])
+            ->assertSessionHasErrors()->assertSessionMissing('_old_input.connection_uuid')->assertSessionMissing('_old_input.subscription_token')
+            ->assertSessionMissing('_old_input.subscription_token_hash')->assertSessionMissing('_old_input.token');
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_rotation_rate_limit_is_per_member(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->put('https://localhost/subscription/reset', [])->assertSessionHasErrors();
+        }
+        $this->rotate()->assertStatus(429);
+        $this->assertDatabaseCount('member_credential_operations', 1);
+        $other = User::factory()->create();
+        app(MemberCredentialService::class)->create($this->admin, $other);
+        $this->signIn($other);
+        $this->rotate()->assertRedirect();
+    }
+
+    public function test_self_rotation_audit_failure_rolls_back_the_secret_and_versions(): void
+    {
+        $before = $this->snapshot();
+        MemberCredentialOperation::creating(fn () => throw new RuntimeException('Audit unavailable'));
+        $this->withoutExceptionHandling();
+        try {
+            $this->rotate();
+            $this->fail('Audit failure must roll back rotation.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Audit unavailable', $exception->getMessage());
+        }
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_subscription_layout_uses_peer_cards_and_disclosed_advanced_operations(): void
+    {
+        $page = $this->get('https://localhost/subscription')->assertOk();
+        $document = new \DOMDocument();
+        $document->loadHTML($page->getContent(), LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+
+        $this->assertSame(1, $xpath->query('//div[contains(@class, "content-grid-equal") and contains(@class, "subscription-formats")]')->length);
+        $this->assertSame(count($page->viewData('formats')), $xpath->query('//section[contains(@class, "subscription-format")]')->length);
+        $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations") and not(@open)]/summary')->length);
+        $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations")]//form')->length);
+        $this->assertSame(0, $xpath->query('//td[@data-label="连接地址"]')->length);
+        $this->assertSame(1, $xpath->query('//td[@data-label="类型"]')->length);
+        $this->assertSame(1, $xpath->query('//td[@data-label="可用性"]')->length);
+        $this->assertSame(1, $xpath->query('//td[@data-label="流量倍率"]')->length);
+
+        $this->followingRedirects();
+        $invalid = $this->rotate(['confirm_rotation' => 0])->assertOk();
+        $document->loadHTML($invalid->getContent(), LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations") and @open]')->length);
+    }
+
+    private function rotate(array $extra = [])
+    {
+        return $this->put('https://localhost/subscription/reset', ['subscription_version' => 1, 'connection_version' => 1, 'confirm_rotation' => 1, ...$extra]);
+    }
+
+    private function snapshot(): array
+    {
+        return DatabaseSnapshot::take(['subscription_request_logs']);
+    }
+
+    private function node(array $attributes = []): Node
+    {
+        $vps = Vps::query()->orderBy('id')->first() ?? $this->makeVps(['public_address' => 'node.example.com']);
+        $node = $this->makeNode(['name' => '本人节点', 'server_name' => 'www.apple.com',
+            'sort_order' => 0, 'is_active' => true, ...$attributes], $vps);
+        $node->accessGroups()->attach($this->group);
+
+        return $node;
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "protocol": "vless",
+    "listen_ip": "::",
+    "server_port": 31443,
+    "network": "tcp",
+    "tls": 2,
+    "flow": "xtls-rprx-vision",
+    "decryption": "none",
+    "kernel_type": "singbox",
+    "tls_settings": {
+        "server_name": "www.microsoft.com",
+        "dest": "www.microsoft.com:443",
+        "private_key": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "short_id": ["0123456789abcdef"]
+    },
+    "base_config": {"pull_interval": 60, "push_interval": 60}
+}

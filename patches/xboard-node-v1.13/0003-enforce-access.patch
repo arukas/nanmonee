@@ -1,0 +1,1114 @@
+diff --git a/internal/controlplane/nanmonee_access_test.go b/internal/controlplane/nanmonee_access_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/controlplane/nanmonee_access_test.go
+@@ -0,0 +1,72 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package controlplane
++
++import (
++	"context"
++	"fmt"
++	"net/http"
++	"net/http/httptest"
++	"sync/atomic"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++)
++
++func TestNanmoneeExplicitDenialRevokesAndRecoveryRefetchesUnchangedUsers(t *testing.T) {
++	for _, endpoint := range []string{"config", "user"} {
++		for _, status := range []int{401, 403, 409} {
++			t.Run(fmt.Sprintf("%s/%d", endpoint, status), func(t *testing.T) {
++				var phase atomic.Int32
++				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++					if phase.Load() == 1 && r.URL.Path == "/api/v1/server/UniProxy/"+endpoint {
++						w.WriteHeader(status)
++						return
++					}
++					if phase.Load() == 3 {
++						w.WriteHeader(500)
++						return
++					}
++					if r.Header.Get("If-None-Match") != "" {
++						if phase.Load() == 2 {
++							t.Error("recovery reused stale ETag")
++						}
++						w.WriteHeader(304)
++						return
++					}
++					w.Header().Set("ETag", `"same"`)
++					if r.URL.Path == "/api/v1/server/UniProxy/config" {
++						fmt.Fprint(w, `{"protocol":"vless","server_port":31443}`)
++					} else {
++						fmt.Fprint(w, `{"users":[{"id":1,"uuid":"11111111-1111-4111-8111-111111111111"}]}`)
++					}
++				}))
++				defer server.Close()
++				cp := NewPanelControlPlane(config.PanelConfig{URL: server.URL, NodeID: 1}, config.WSConfig{}, config.KernelConfig{Type: "singbox"})
++				initial, err := cp.Poll(context.Background())
++				if err != nil || len(initial.Users) != 1 {
++					t.Fatalf("initial: %+v %v", initial, err)
++				}
++				unchanged, err := cp.Poll(context.Background())
++				if err != nil || unchanged.Users != nil {
++					t.Fatalf("304: %+v %v", unchanged, err)
++				}
++				phase.Store(1)
++				denied, err := cp.Poll(context.Background())
++				if err != nil || denied.Users == nil || len(denied.Users) != 0 {
++					t.Fatalf("denial did not revoke: %+v %v", denied, err)
++				}
++				phase.Store(2)
++				recovered, err := cp.Poll(context.Background())
++				if err != nil || len(recovered.Users) != 1 || recovered.Config == nil {
++					t.Fatalf("recovery: %+v %v", recovered, err)
++				}
++				phase.Store(3)
++				outage, err := cp.Poll(context.Background())
++				if err == nil || outage.Users != nil {
++					t.Fatalf("temporary outage became a successful revocation: %+v %v", outage, err)
++				}
++			})
++		}
++	}
++}
+diff --git a/internal/controlplane/panel.go b/internal/controlplane/panel.go
+--- a/internal/controlplane/panel.go
++++ b/internal/controlplane/panel.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
+ 	"time"
+ 
+@@ -79,11 +80,11 @@
+ func (p *PanelControlPlane) Poll(ctx context.Context) (Snapshot, error) {
+ 	configSnapshot, err := p.client.GetConfig()
+ 	if err != nil {
+-		return Snapshot{}, fmt.Errorf("poll config: %w", err)
++		return p.pollError("config", err)
+ 	}
+ 	users, err := p.client.GetUsers()
+ 	if err != nil {
+-		return Snapshot{}, fmt.Errorf("poll users: %w", err)
++		return p.pollError("users", err)
+ 	}
+ 	select {
+ 	case <-ctx.Done():
+@@ -95,6 +96,15 @@
+ 		return Snapshot{}, fmt.Errorf("poll config normalize: %w", err)
+ 	}
+ 	return Snapshot{Config: nodeSpec, Users: model.UserSpecsFromPanel(users)}, nil
++}
++
++func (p *PanelControlPlane) pollError(stage string, err error) (Snapshot, error) {
++	var denied *panel.AccessDeniedError
++	if errors.As(err, &denied) {
++		p.client.ResetETags()
++		return Snapshot{Users: []model.UserSpec{}}, nil
++	}
++	return Snapshot{}, fmt.Errorf("poll %s: %w", stage, err)
+ }
+ 
+ func (p *PanelControlPlane) Discover(ctx context.Context, metricsFn func() map[string]interface{}, events chan<- Event, statuses chan<- StatusChange) (PushClient, error) {
+diff --git a/internal/controlplane/panel_test.go b/internal/controlplane/panel_test.go
+--- a/internal/controlplane/panel_test.go
++++ b/internal/controlplane/panel_test.go
+@@ -62,7 +62,7 @@
+ 	mux := http.NewServeMux()
+ 	mux.HandleFunc("/api/v2/server/handshake", func(w http.ResponseWriter, r *http.Request) {
+ 		w.Header().Set("Content-Type", "application/json")
+-		_, _ = w.Write([]byte(`{"websocket":{"enabled":false},"settings":{"push_interval":60,"pull_interval":60},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`))
++		_, _ = w.Write([]byte(`{"websocket":{"enabled":false},"settings":{"push_interval":60,"pull_interval":60},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000},"authorization":{"protocol":"nanmonee-access-v1"}}`))
+ 	})
+ 	mux.HandleFunc("/api/v1/server/UniProxy/config", func(w http.ResponseWriter, r *http.Request) {
+ 		w.Header().Set("Content-Type", "application/json")
+diff --git a/internal/kernel/singbox/conntracker.go b/internal/kernel/singbox/conntracker.go
+--- a/internal/kernel/singbox/conntracker.go
++++ b/internal/kernel/singbox/conntracker.go
+@@ -109,8 +109,7 @@
+ // ConnTracker provides per-user traffic counting, alive IP tracking, device
+ // limit gate-keeping, and per-user speed limiting for the sing-box kernel.
+ //
+-// Architecture: instead of maintaining a per-connection map (O(connections)),
+-// it maintains per-user atomic counters and IP refcount sets (O(users)).
++// Traffic uses per-user atomic counters; connection references support revocation.
+ // This means:
+ //   - GetUserTraffic is O(users), not O(connections)
+ //   - No Snapshot/pending buffer needed
+@@ -123,9 +122,9 @@
+ //   - Per-connection rate limit token accumulation (amortized WaitN)
+ type ConnTracker struct {
+ 	usersMu sync.RWMutex
+-	users   map[int]*userStats  // userID → stats
+-	uuidMap map[string]int      // UUID → userID (for lookup in RoutedConnection)
+-	connMap map[string]net.Conn // connID → conn (only for force-close support)
++	users   map[int]*userStats
++	uuidMap map[string]int
++	connMap map[string]userConnection
+ 
+ 	idCounter atomic.Int64
+ 
+@@ -139,6 +138,12 @@
+ 	globalDevices    map[int]map[string]bool // userID → IP → exists
+ 	globalMu         sync.RWMutex
+ 	globalLastUpdate time.Time
++}
++
++type userConnection struct {
++	uuid   string
++	userID int
++	conn   io.Closer
+ }
+ 
+ // NewConnTracker creates a tracker.
+@@ -146,7 +151,7 @@
+ 	return &ConnTracker{
+ 		users:         make(map[int]*userStats),
+ 		uuidMap:       make(map[string]int),
+-		connMap:       make(map[string]net.Conn),
++		connMap:       make(map[string]userConnection),
+ 		globalDevices: make(map[int]map[string]bool),
+ 	}
+ }
+@@ -162,8 +167,8 @@
+ }
+ 
+ // SetUserMap replaces the UUID→userID mapping and ensures per-user stats
+-// structs exist for all users. Old users that are no longer present keep
+-// their stats until their connections drain.
++// structs exist for all users. Removed identities lose TCP/UDP connections,
++// while cumulative counters remain available for the final traffic report.
+ func (t *ConnTracker) SetUserMap(m map[string]int) {
+ 	t.usersMu.Lock()
+ 	t.uuidMap = m
+@@ -172,7 +177,17 @@
+ 			t.users[uid] = &userStats{ips: make(map[string]int)}
+ 		}
+ 	}
++	var revoked []io.Closer
++	for _, entry := range t.connMap {
++		if uid, ok := m[entry.uuid]; !ok || uid != entry.userID {
++			revoked = append(revoked, entry.conn)
++		}
++	}
+ 	t.usersMu.Unlock()
++	// Closing wrappers removes references and IPs, so never close under usersMu.
++	for _, conn := range revoked {
++		conn.Close()
++	}
+ }
+ 
+ // UpdateGlobalDevices syncs global device state from panel.
+@@ -212,15 +227,20 @@
+ 	uuid := metadata.User
+ 	sourceIP := metadata.Source.Addr.String()
+ 
+-	t.usersMu.RLock()
+-	uid := t.uuidMap[uuid]
++	t.usersMu.Lock()
++	uid, allowed := t.uuidMap[uuid]
+ 	us := t.users[uid]
+-	t.usersMu.RUnlock()
++	if !allowed || us == nil {
++		t.usersMu.Unlock()
++		conn.Close()
++		return conn
++	}
+ 
+ 	// Device limit gate-keeping
+ 	if dlf := t.deviceLimitFunc.Load(); dlf != nil {
+ 		if limit, hasLimit := (*dlf)(uuid); hasLimit {
+ 			if t.checkDeviceGate(us, uid, sourceIP, limit) {
++				t.usersMu.Unlock()
+ 				nlog.Core().Info("singbox: device limit gate-keep, rejecting connection",
+ 					"user", uuid, "ip", sourceIP, "limit", limit)
+ 				conn.Close()
+@@ -236,17 +256,12 @@
+ 
+ 	connID := t.nextID()
+ 
+-	// Store conn reference for force-close support
+-	t.usersMu.Lock()
+-	t.connMap[connID] = conn
+-	t.usersMu.Unlock()
+-
+ 	var lim *rate.Limiter
+ 	if slf := t.speedLimitFunc.Load(); slf != nil {
+ 		lim = (*slf)(uuid)
+ 	}
+ 
+-	return &trackedConn{
++	tracked := &trackedConn{
+ 		Conn:     conn,
+ 		tracker:  t,
+ 		us:       us,
+@@ -256,12 +271,12 @@
+ 		limiter:  lim,
+ 		ctx:      ctx,
+ 	}
+-}
+-
+-// RoutedPacketConnection wraps UDP with per-user counting (UDP not in connMap).
+-// Note: UDP connections are NOT stored in connMap because connMap is typed as
+-// map[string]net.Conn, but PacketConn is a different interface. Force-close
+-// for UDP connections is handled directly via trackedPacketConn.Close().
++	t.connMap[connID] = userConnection{uuid: uuid, userID: uid, conn: tracked}
++	t.usersMu.Unlock()
++	return tracked
++}
++
++// RoutedPacketConnection tracks UDP using the same authorization gate as TCP.
+ func (t *ConnTracker) RoutedPacketConnection(
+ 	ctx context.Context, conn N.PacketConn,
+ 	metadata adapter.InboundContext,
+@@ -270,15 +285,20 @@
+ 	uuid := metadata.User
+ 	sourceIP := metadata.Source.Addr.String()
+ 
+-	t.usersMu.RLock()
+-	uid := t.uuidMap[uuid]
++	t.usersMu.Lock()
++	uid, allowed := t.uuidMap[uuid]
+ 	us := t.users[uid]
+-	t.usersMu.RUnlock()
++	if !allowed || us == nil {
++		t.usersMu.Unlock()
++		conn.Close()
++		return conn
++	}
+ 
+ 	// Device limit gate-keeping
+ 	if dlf := t.deviceLimitFunc.Load(); dlf != nil {
+ 		if limit, hasLimit := (*dlf)(uuid); hasLimit {
+ 			if t.checkDeviceGate(us, uid, sourceIP, limit) {
++				t.usersMu.Unlock()
+ 				nlog.Core().Info("singbox: device limit gate-keep, rejecting UDP connection",
+ 					"user", uuid, "ip", sourceIP, "limit", limit)
+ 				conn.Close()
+@@ -298,7 +318,7 @@
+ 		lim = (*slf)(uuid)
+ 	}
+ 
+-	return &trackedPacketConn{
++	tracked := &trackedPacketConn{
+ 		PacketConn: conn,
+ 		tracker:    t,
+ 		us:         us,
+@@ -308,6 +328,9 @@
+ 		limiter:    lim,
+ 		ctx:        ctx,
+ 	}
++	t.connMap[connID] = userConnection{uuid: uuid, userID: uid, conn: tracked}
++	t.usersMu.Unlock()
++	return tracked
+ }
+ 
+ // checkDeviceGate rejects connections exceeding device limit.
+@@ -443,23 +466,29 @@
+ // CloseByID force-closes a connection by its ID.
+ func (t *ConnTracker) CloseByID(id string) bool {
+ 	t.usersMu.RLock()
+-	conn, ok := t.connMap[id]
++	entry, ok := t.connMap[id]
+ 	t.usersMu.RUnlock()
+ 	if !ok {
+ 		return false
+ 	}
+-	if conn != nil {
+-		conn.Close()
+-	}
++	entry.conn.Close()
+ 	return true
+ }
+ 
+ // CloseByUUID force-closes ALL connections for a given user UUID.
+ func (t *ConnTracker) CloseByUUID(uuid string) int {
+-	// This is a no-op for now — sing-box doesn't expose per-user connection
+-	// kill easily. The kernel's RemoveUsers removes the inbound user which
+-	// prevents new connections, and existing connections will fail on next I/O.
+-	return 0
++	t.usersMu.RLock()
++	var conns []io.Closer
++	for _, entry := range t.connMap {
++		if entry.uuid == uuid {
++			conns = append(conns, entry.conn)
++		}
++	}
++	t.usersMu.RUnlock()
++	for _, conn := range conns {
++		conn.Close()
++	}
++	return len(conns)
+ }
+ 
+ // ActiveCount returns the total number of active connections.
+@@ -637,8 +666,9 @@
+ 			c.us.removeConn(c.sourceIP)
+ 		}
+ 		c.tracker.removeConnRef(c.connID)
+-	}
+-	return c.Conn.Close()
++		return c.Conn.Close()
++	}
++	return nil
+ }
+ 
+ // makeCountFunc builds a CountFunc for zero-copy byte counting via sing's
+@@ -760,8 +790,9 @@
+ 			c.us.removeConn(c.sourceIP)
+ 		}
+ 		c.tracker.removeConnRef(c.connID)
+-	}
+-	return c.PacketConn.Close()
++		return c.PacketConn.Close()
++	}
++	return nil
+ }
+ 
+ func (c *trackedPacketConn) makeCountFunc(counter *atomic.Int64) N.CountFunc {
+diff --git a/internal/kernel/singbox/nanmonee_access_test.go b/internal/kernel/singbox/nanmonee_access_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/kernel/singbox/nanmonee_access_test.go
+@@ -0,0 +1,198 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package singbox
++
++import (
++	"context"
++	"io"
++	"net"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++	"github.com/cedar2025/xboard-node/internal/kernel"
++	"github.com/cedar2025/xboard-node/internal/model"
++)
++
++type accessTCP struct {
++	testConn
++	closes atomic.Int32
++}
++
++func (c *accessTCP) Close() error { c.closes.Add(1); return nil }
++
++type accessUDP struct {
++	nanmoneePacketConn
++	closes atomic.Int32
++}
++
++func (c *accessUDP) Close() error { c.closes.Add(1); return nil }
++
++func accessConnections(t *ConnTracker, uuid string) (*accessTCP, *accessUDP, io.Closer, io.Closer) {
++	tcp, udp := &accessTCP{}, &accessUDP{}
++	meta := testInboundContext(uuid, "1.1.1.1")
++	return tcp, udp, t.RoutedConnection(context.Background(), tcp, meta, nil, nil),
++		t.RoutedPacketConnection(context.Background(), udp, meta, nil, nil)
++}
++
++func TestNanmoneeRevocationClosesTCPAndUDPKeepsOtherUsersAndCounters(t *testing.T) {
++	tracker := NewConnTracker(0)
++	tracker.SetUserMap(map[string]int{"old": 1, "other": 2})
++	a, au, ac, auc := accessConnections(tracker, "old")
++	b, bu, bc, buc := accessConnections(tracker, "other")
++	defer bc.Close()
++	defer buc.Close()
++	tracker.users[1].upload.Store(123)
++	tracker.users[1].download.Store(456)
++	tracker.SetUserMap(map[string]int{"new": 1, "other": 2})
++	traffic, ips, count := tracker.GetUserTraffic()
++	if a.closes.Load() != 1 || au.closes.Load() != 1 || b.closes.Load() != 0 || bu.closes.Load() != 0 || count != 2 || ips[1] != nil || traffic[1] != [2]int64{123, 456} {
++		t.Fatalf("revocation lost isolation/accounting: tcp=%d udp=%d other=%d/%d traffic=%v ips=%v count=%d", a.closes.Load(), au.closes.Load(), b.closes.Load(), bu.closes.Load(), traffic, ips, count)
++	}
++	ac.Close()
++	auc.Close()
++	if a.closes.Load() != 1 || au.closes.Load() != 1 {
++		t.Fatal("repeated close reached the underlying connection")
++	}
++	late, lateUDP, _, _ := accessConnections(tracker, "old")
++	if late.closes.Load() != 1 || lateUDP.closes.Load() != 1 || tracker.ActiveCount() != 2 {
++		t.Fatal("stale authenticated connection survived revocation")
++	}
++	newTCP, newUDP, nc, nuc := accessConnections(tracker, "new")
++	defer nc.Close()
++	defer nuc.Close()
++	if newTCP.closes.Load() != 0 || newUDP.closes.Load() != 0 || tracker.ActiveCount() != 4 {
++		t.Fatal("rotated credential did not recover")
++	}
++	if tracker.CloseByUUID("other") != 2 || tracker.CloseByUUID("other") != 0 || b.closes.Load() != 1 || bu.closes.Load() != 1 || tracker.ActiveCount() != 2 {
++		t.Fatal("explicit close did not remove both tracked wrappers exactly once")
++	}
++}
++
++func TestNanmoneeRevocationUnblocksExistingTCPRead(t *testing.T) {
++	tracker := NewConnTracker(0)
++	tracker.SetUserMap(map[string]int{"old": 1})
++	server, peer := net.Pipe()
++	defer peer.Close()
++	conn := tracker.RoutedConnection(context.Background(), server, testInboundContext("old", "1.1.1.1"), nil, nil)
++	result := make(chan error, 1)
++	go func() { _, err := conn.Read(make([]byte, 1)); result <- err }()
++	tracker.SetUserMap(nil)
++	select {
++	case err := <-result:
++		if err == nil {
++			t.Fatal("read succeeded after revocation")
++		}
++	case <-time.After(time.Second):
++		t.Fatal("existing TCP read was not interrupted")
++	}
++}
++
++func TestNanmoneeRegistrationAndCloseRaceWithRevocation(t *testing.T) {
++	tracker := NewConnTracker(0)
++	tracker.SetUserMap(map[string]int{"old": 1})
++	var wg sync.WaitGroup
++	seen := make(chan [2]*atomic.Int32, 100)
++	for i := 0; i < 100; i++ {
++		wg.Add(1)
++		go func() {
++			defer wg.Done()
++			a, au, ac, auc := accessConnections(tracker, "old")
++			if ac != a {
++				ac.Close()
++			}
++			if auc != au {
++				auc.Close()
++			}
++			seen <- [2]*atomic.Int32{&a.closes, &au.closes}
++		}()
++	}
++	tracker.SetUserMap(nil)
++	wg.Wait()
++	close(seen)
++	for pair := range seen {
++		if pair[0].Load() != 1 || pair[1].Load() != 1 {
++			t.Error("connection close duplicated or missed")
++		}
++	}
++	if tracker.ActiveCount() != 0 || len(tracker.connMap) != 0 {
++		t.Fatal("revoked connection leaked")
++	}
++}
++
++func TestNanmoneeKernelUpdatesAndReloadsEnforceRevocation(t *testing.T) {
++	for _, action := range []string{"update", "remove", "reload", "stop"} {
++		t.Run(action, func(t *testing.T) {
++			s := New(config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir(), LogLevel: "error"})
++			node := &model.NodeSpec{Protocol: "vless", ListenIP: "127.0.0.1", ServerPort: 0}
++			users := []model.UserSpec{{ID: 1, UUID: "11111111-1111-4111-8111-111111111111"}, {ID: 2, UUID: "22222222-2222-4222-8222-222222222222"}}
++			if err := s.Start(node, users, kernel.TLSCert{}); err != nil {
++				t.Fatal(err)
++			}
++			defer s.Stop()
++			a, au, _, _ := accessConnections(s.connTracker, users[0].UUID)
++			b, bu, bc, buc := accessConnections(s.connTracker, users[1].UUID)
++			defer bc.Close()
++			defer buc.Close()
++			var err error
++			switch action {
++			case "update":
++				_, _, err = s.UpdateUsers(users[1:])
++			case "remove":
++				_, err = s.RemoveUsers(users[:1])
++			case "reload":
++				err = s.Reload(node, users[1:], kernel.TLSCert{})
++			case "stop":
++				s.Stop()
++			}
++			if err != nil {
++				t.Fatal(err)
++			}
++			if a.closes.Load() != 1 || au.closes.Load() != 1 {
++				t.Fatal("kernel kept revoked TCP/UDP")
++			}
++			want := int32(0)
++			if action == "stop" {
++				want = 1
++			}
++			if b.closes.Load() != want || bu.closes.Load() != want {
++				t.Fatal("unrelated member connection changed")
++			}
++		})
++	}
++}
++
++func TestNanmoneeRevocationSurvivesFailedConfigurationChange(t *testing.T) {
++	for _, action := range []string{"reload", "start"} {
++		t.Run(action, func(t *testing.T) {
++			listener, err := net.Listen("tcp", "127.0.0.1:0")
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer listener.Close()
++			s := New(config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir(), LogLevel: "error"})
++			node := &model.NodeSpec{Protocol: "vless", ListenIP: "127.0.0.1", ServerPort: 0}
++			users := []model.UserSpec{{ID: 1, UUID: "11111111-1111-4111-8111-111111111111"}, {ID: 2, UUID: "22222222-2222-4222-8222-222222222222"}}
++			if err := s.Start(node, users, kernel.TLSCert{}); err != nil {
++				t.Fatal(err)
++			}
++			defer s.Stop()
++			a, au, _, _ := accessConnections(s.connTracker, users[0].UUID)
++			b, bu, _, _ := accessConnections(s.connTracker, users[1].UUID)
++			node.ServerPort = listener.Addr().(*net.TCPAddr).Port
++			if action == "reload" {
++				err = s.Reload(node, users[1:], kernel.TLSCert{})
++			} else {
++				err = s.Start(node, users[1:], kernel.TLSCert{})
++			}
++			if err == nil {
++				t.Fatal("occupied port unexpectedly started")
++			}
++			if a.closes.Load() != 1 || au.closes.Load() != 1 || b.closes.Load() != 0 || bu.closes.Load() != 0 {
++				t.Fatal("failed configuration change kept revoked connections or closed another user")
++			}
++		})
++	}
++}
+diff --git a/internal/kernel/singbox/nanmonee_log.go b/internal/kernel/singbox/nanmonee_log.go
+new file mode 100644
+--- /dev/null
++++ b/internal/kernel/singbox/nanmonee_log.go
+@@ -0,0 +1,37 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package singbox
++
++import (
++	"bufio"
++	"io"
++	"os"
++	"regexp"
++)
++
++var logUUID = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
++
++// The pinned Linux SDK accepts a file path, but no filtering writer.
++func newPrivateKernelLog() (*os.File, <-chan struct{}, error) {
++	reader, writer, err := os.Pipe()
++	if err != nil {
++		return nil, nil, err
++	}
++	done := make(chan struct{})
++	output := os.Stderr
++	go func() {
++		defer close(done)
++		defer reader.Close()
++		input := bufio.NewReader(reader)
++		for {
++			line, err := input.ReadString('\n')
++			if len(line) > 0 {
++				io.WriteString(output, logUUID.ReplaceAllString(line, "[redacted-uuid]"))
++			}
++			if err != nil {
++				return
++			}
++		}
++	}()
++	return writer, done, nil
++}
+diff --git a/internal/kernel/singbox/nanmonee_log_test.go b/internal/kernel/singbox/nanmonee_log_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/kernel/singbox/nanmonee_log_test.go
+@@ -0,0 +1,65 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package singbox
++
++import (
++	"net"
++	"os"
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++	"github.com/cedar2025/xboard-node/internal/kernel"
++	"github.com/cedar2025/xboard-node/internal/model"
++)
++
++func TestNanmoneeKernelLoggerRedactsRejectedUUIDsAndPreservesErrors(t *testing.T) {
++	file, err := os.CreateTemp(t.TempDir(), "kernel-log")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer file.Close()
++	previous := os.Stderr
++	os.Stderr = file
++	defer func() { os.Stderr = previous }()
++	s := New(config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir(), LogLevel: "error"})
++	if err := s.Start(&model.NodeSpec{Protocol: "vless", ListenIP: "127.0.0.1", ServerPort: 0}, nil, kernel.TLSCert{}); err != nil {
++		t.Fatal(err)
++	}
++	defer s.Stop()
++	logger := s.box.LogFactory().NewLogger("acceptance")
++	logger.Error("unknown UUID: ", "11111111-1111-4111-8111-111111111111", " / AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE")
++	logger.Info("filtered-kernel-info")
++	s.Stop()
++	data, err := os.ReadFile(file.Name())
++	if err != nil {
++		t.Fatal(err)
++	}
++	text := string(data)
++	if !strings.Contains(text, "unknown UUID: [redacted-uuid] / [redacted-uuid]") || strings.Contains(text, "11111111") || strings.Contains(text, "AAAAAAAA") || strings.Contains(text, "filtered-kernel-info") {
++		t.Fatalf("unsafe or missing error log: %s", text)
++	}
++}
++
++func TestNanmoneeKernelLogClosesWhenStartupFails(t *testing.T) {
++	listener, err := net.Listen("tcp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer listener.Close()
++	s := New(config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir(), LogLevel: "error"})
++	result := make(chan error, 1)
++	go func() {
++		result <- s.Start(&model.NodeSpec{Protocol: "vless", ListenIP: "127.0.0.1", ServerPort: listener.Addr().(*net.TCPAddr).Port}, nil, kernel.TLSCert{})
++	}()
++	select {
++	case err := <-result:
++		if err == nil {
++			s.Stop()
++			t.Fatal("occupied port unexpectedly started")
++		}
++	case <-time.After(time.Second):
++		t.Fatal("failed startup left the private log pipe open")
++	}
++}
+diff --git a/internal/kernel/singbox/singbox.go b/internal/kernel/singbox/singbox.go
+--- a/internal/kernel/singbox/singbox.go
++++ b/internal/kernel/singbox/singbox.go
+@@ -5,6 +5,7 @@
+ 	"context"
+ 	"encoding/json"
+ 	"fmt"
++	"strconv"
+ 	"sync"
+ 	"time"
+ 
+@@ -36,10 +37,11 @@
+ type SingBox struct {
+ 	cfg config.KernelConfig
+ 
+-	mu     sync.RWMutex
+-	box    *box.Box
+-	ctx    context.Context
+-	cancel context.CancelFunc
++	mu      sync.RWMutex
++	box     *box.Box
++	ctx     context.Context
++	cancel  context.CancelFunc
++	logDone <-chan struct{}
+ 
+ 	users      []model.UserSpec
+ 	nodeConfig *model.NodeSpec
+@@ -92,6 +94,9 @@
+ func (s *SingBox) Start(nodeConfig *model.NodeSpec, users []model.UserSpec, tls kernel.TLSCert) error {
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
++	if s.connTracker != nil {
++		s.connTracker.SetUserMap(buildUserMap(users))
++	}
+ 
+ 	cfgMap := buildConfig(s.cfg, nodeConfig, users, tls)
+ 	data, err := json.Marshal(cfgMap)
+@@ -115,7 +120,25 @@
+ 	oldCancel := s.cancel
+ 	oldCtx := s.ctx
+ 	oldTracker := s.connTracker
+-
++	oldLogDone := s.logDone
++
++	if opts.Log == nil {
++		opts.Log = &option.LogOptions{}
++	}
++	logWriter, logDone, err := newPrivateKernelLog()
++	if err != nil {
++		cancel()
++		return fmt.Errorf("create private kernel log: %w", err)
++	}
++	logStarted := false
++	defer func() {
++		logWriter.Close()
++		if !logStarted {
++			<-logDone
++		}
++	}()
++	// Keep the SDK's severity filtering without enabling its platform services.
++	opts.Log.Output = "/proc/self/fd/" + strconv.Itoa(int(logWriter.Fd()))
+ 	instance, err := box.New(box.Options{
+ 		Context: ctx,
+ 		Options: opts,
+@@ -135,6 +158,8 @@
+ 	s.box = instance
+ 	s.ctx = ctx
+ 	s.cancel = cancel
++	s.logDone = logDone
++	logStarted = true
+ 	s.users = users
+ 	s.nodeConfig = nodeConfig
+ 	s.tls = tls
+@@ -142,8 +167,8 @@
+ 	// Keep cumulative counters across restarts and draining connections.
+ 	if s.connTracker == nil {
+ 		s.connTracker = NewConnTracker(0)
+-	}
+-	s.connTracker.SetUserMap(buildUserMap(users))
++		s.connTracker.SetUserMap(buildUserMap(users))
++	}
+ 	if s.speedLimitFunc != nil {
+ 		s.connTracker.SetSpeedLimitFunc(s.speedLimitFunc)
+ 	}
+@@ -156,7 +181,7 @@
+ 
+ 	// Recycle old instance in background — drain then close.
+ 	if oldBox != nil {
+-		go recycleOldBox(oldBox, oldCancel, oldCtx, oldTracker)
++		go recycleOldBox(oldBox, oldCancel, oldCtx, oldTracker, oldLogDone)
+ 	}
+ 
+ 	nlog.Core().Debug("sing-box started", "users", len(users))
+@@ -166,7 +191,7 @@
+ // recycleOldBox gracefully shuts down a previous sing-box instance in the
+ // background. It closes listen sockets first, waits for connections to drain,
+ // then hard-closes. This avoids blocking the new instance's startup.
+-func recycleOldBox(oldBox *box.Box, oldCancel context.CancelFunc, oldCtx context.Context, oldTracker *ConnTracker) {
++func recycleOldBox(oldBox *box.Box, oldCancel context.CancelFunc, oldCtx context.Context, oldTracker *ConnTracker, oldLogDone <-chan struct{}) {
+ 	// Step 1: close listen sockets so no new connections arrive on old ports.
+ 	if im := service.FromContext[adapter.InboundManager](oldCtx); im != nil {
+ 		_ = im.Close()
+@@ -185,6 +210,9 @@
+ 
+ 	// Step 3: hard-close everything.
+ 	oldBox.Close()
++	if oldLogDone != nil {
++		<-oldLogDone
++	}
+ 	if oldCancel != nil {
+ 		oldCancel()
+ 	}
+@@ -200,6 +228,10 @@
+ 
+ 	if s.box == nil {
+ 		return fmt.Errorf("not running")
++	}
++	// A failed SDK reload must not retain credentials revoked by the panel.
++	if s.connTracker != nil {
++		s.connTracker.SetUserMap(buildUserMap(users))
+ 	}
+ 
+ 	cfgMap := buildConfig(s.cfg, nodeConfig, users, tls)
+@@ -303,12 +335,6 @@
+ 		}
+ 	}
+ 
+-	// Trackers remain registered on the Router (which survives ReloadUsers).
+-	// Only update the user map — do NOT re-register or traffic is double-counted.
+-	if s.connTracker != nil {
+-		s.connTracker.SetUserMap(buildUserMap(users))
+-	}
+-
+ 	nlog.Core().Debug("sing-box reloaded", "users", len(users))
+ 	s.users = users
+ 	s.nodeConfig = nodeConfig
+@@ -352,19 +378,17 @@
+ 		_ = im.Close()
+ 	}
+ 
+-	// Step 2: wait for in-flight connections to drain naturally (best-effort).
+-	if s.connTracker != nil {
+-		deadline := time.Now().Add(drainTimeout)
+-		for time.Now().Before(deadline) {
+-			if s.connTracker.ActiveCount() == 0 {
+-				break
+-			}
+-			time.Sleep(100 * time.Millisecond)
+-		}
+-	}
+-
+-	// Step 3: hard-close everything that is still open.
++	// Stop also revokes users; keep counters for the final sample.
++	if s.connTracker != nil {
++		s.connTracker.SetUserMap(nil)
++	}
++
++	// Close the router and outbounds after revoking tracked connections.
+ 	s.box.Close()
++	if s.logDone != nil {
++		<-s.logDone
++		s.logDone = nil
++	}
+ 	s.box = nil
+ 	if s.cancel != nil {
+ 		s.cancel()
+@@ -524,6 +548,9 @@
+ // reloadInboundsLocked hot-swaps inbound users using UpdatableInbound.
+ // Must be called with s.mu held.
+ func (s *SingBox) reloadInboundsLocked(users []model.UserSpec) error {
++	if s.connTracker != nil {
++		s.connTracker.SetUserMap(buildUserMap(users))
++	}
+ 	cfgMap := buildConfig(s.cfg, s.nodeConfig, users, s.tls)
+ 	data, err := json.Marshal(cfgMap)
+ 	if err != nil {
+@@ -607,10 +634,6 @@
+ 		}
+ 	}
+ 
+-	if s.connTracker != nil {
+-		s.connTracker.SetUserMap(buildUserMap(users))
+-	}
+-
+ 	nlog.Core().Debug("sing-box users hot-swapped", "users", len(users))
+ 	return nil
+ }
+diff --git a/internal/panel/client.go b/internal/panel/client.go
+--- a/internal/panel/client.go
++++ b/internal/panel/client.go
+@@ -84,7 +84,7 @@
+ 
+ // Handshake calls the new v2 API to get WS config + initial data in one shot.
+ func (c *Client) Handshake() (*HandshakeResponse, error) {
+-	payload := map[string]interface{}{"report_protocol": TrafficProtocol}
++	payload := map[string]interface{}{"report_protocol": TrafficProtocol, "access_protocol": AccessProtocol}
+ 	c.injectAuth(payload)
+ 	body, _ := json.Marshal(payload)
+ 	resp, err := c.doRequest("POST", "/api/v2/server/handshake", body, "")
+@@ -104,6 +104,9 @@
+ 	}
+ 	if hs.Reporting.Protocol != TrafficProtocol || hs.Reporting.MaxEntries != 1000 || hs.WebSocket.Enabled {
+ 		return nil, fmt.Errorf("panel does not support the required reliable traffic protocol")
++	}
++	if hs.Authorization.Protocol != AccessProtocol {
++		return nil, fmt.Errorf("panel does not support the required authorization protocol")
+ 	}
+ 	return &hs, nil
+ }
+@@ -233,6 +236,9 @@
+ 		return nil, nil
+ 	}
+ 	if resp.StatusCode != http.StatusOK {
++		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusConflict {
++			return nil, &AccessDeniedError{StatusCode: resp.StatusCode}
++		}
+ 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+ 		return nil, fmt.Errorf("status %d: %s", resp.StatusCode, body)
+ 	}
+@@ -271,6 +277,9 @@
+ 		return nil, nil
+ 	}
+ 	if resp.StatusCode != http.StatusOK {
++		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusConflict {
++			return nil, &AccessDeniedError{StatusCode: resp.StatusCode}
++		}
+ 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+ 		return nil, fmt.Errorf("status %d: %s", resp.StatusCode, body)
+ 	}
+@@ -450,7 +459,11 @@
+ 	resp, err := c.httpClient.Do(req)
+ 	if err != nil {
+ 		c.apiFailure.Add(1)
+-		return nil, err
++		// net/http wraps GET failures with the full URL, including the API key.
++		if requestError, ok := err.(*url.Error); ok {
++			err = requestError.Err
++		}
++		return nil, fmt.Errorf("panel %s %s: %w", method, path, err)
+ 	}
+ 
+ 	if resp.StatusCode >= 200 && resp.StatusCode < 400 {
+diff --git a/internal/panel/nanmonee_access.go b/internal/panel/nanmonee_access.go
+new file mode 100644
+--- /dev/null
++++ b/internal/panel/nanmonee_access.go
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package panel
++
++import "fmt"
++
++const AccessProtocol = "nanmonee-access-v1"
++
++// AccessDeniedError distinguishes explicit revocation from a temporary outage.
++type AccessDeniedError struct{ StatusCode int }
++
++func (e *AccessDeniedError) Error() string {
++	return fmt.Sprintf("node authorization denied: status %d", e.StatusCode)
++}
+diff --git a/internal/panel/nanmonee_traffic_test.go b/internal/panel/nanmonee_traffic_test.go
+--- a/internal/panel/nanmonee_traffic_test.go
++++ b/internal/panel/nanmonee_traffic_test.go
+@@ -6,6 +6,7 @@
+ 	"encoding/json"
+ 	"net/http"
+ 	"net/http/httptest"
++	"strings"
+ 	"testing"
+ 
+ 	"github.com/cedar2025/xboard-node/internal/config"
+@@ -64,11 +65,13 @@
+ 		`{"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":999}}`,
+ 		`{"websocket":{"enabled":true},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`,
+ 		`{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`,
++		`{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000},"authorization":{"protocol":"nanmonee-access-v1"}}`,
++		`{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000},"authorization":{"protocol":"nanmonee-access-v2"}}`,
+ 	} {
+ 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+ 			var body map[string]interface{}
+ 			json.NewDecoder(r.Body).Decode(&body)
+-			if body["report_protocol"] != TrafficProtocol || body["token"] != "test-token" {
++			if body["report_protocol"] != TrafficProtocol || body["access_protocol"] != AccessProtocol || body["token"] != "test-token" {
+ 				t.Error("handshake negotiation missing")
+ 			}
+ 			w.Write([]byte(response))
+@@ -76,8 +79,18 @@
+ 		client := NewClient(config.PanelConfig{URL: server.URL, Token: "test-token", NodeID: 1, NodeType: "vless"})
+ 		_, err := client.Handshake()
+ 		server.Close()
+-		if (err == nil) != (response == `{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`) {
++		if (err == nil) != (response == `{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000},"authorization":{"protocol":"nanmonee-access-v1"}}`) {
+ 			t.Fatalf("unexpected negotiation: %v", err)
+ 		}
+ 	}
+ }
++
++func TestNanmoneeTransportFailureKeepsReasonWithoutLoggingAuthQuery(t *testing.T) {
++	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
++	server.Close()
++	client := NewClient(config.PanelConfig{URL: server.URL, Token: "secret-transport-token", NodeID: 1, NodeType: "vless"})
++	_, err := client.GetUsers()
++	if err == nil || strings.Contains(err.Error(), "secret-transport-token") || !strings.Contains(err.Error(), "connection refused") {
++		t.Fatalf("unsafe or missing transport reason: %v", err)
++	}
++}
+diff --git a/internal/panel/types.go b/internal/panel/types.go
+--- a/internal/panel/types.go
++++ b/internal/panel/types.go
+@@ -32,6 +32,9 @@
+ 		Protocol   string `json:"protocol"`
+ 		MaxEntries int    `json:"max_entries"`
+ 	} `json:"reporting"`
++	Authorization struct {
++		Protocol string `json:"protocol"`
++	} `json:"authorization"`
+ }
+ 
+ func (h *HandshakeResponse) UnmarshalJSON(data []byte) error {
+diff --git a/internal/service/service.go b/internal/service/service.go
+--- a/internal/service/service.go
++++ b/internal/service/service.go
+@@ -779,9 +779,8 @@
+ 	added, removed, err := s.kernel.UpdateUsers(users)
+ 	if err != nil {
+ 		nlog.Core().Warn(fmt.Sprintf("UpdateUsers failed, restarting kernel: %v", err))
+-		if !s.startKernel(s.lastConfig, users) {
+-			s.restoreUserState(prevUsers, prevHash)
+-		}
++		// Retain accepted authorizations so later reloads cannot revive old users.
++		s.startKernel(s.lastConfig, users)
+ 		return
+ 	}
+ 	if newHash != "" {
+diff --git a/internal/service/service_test.go b/internal/service/service_test.go
+--- a/internal/service/service_test.go
++++ b/internal/service/service_test.go
+@@ -34,8 +34,8 @@
+ 	deviceLimitFunc func(string) (int, bool)
+ }
+ 
+-func (f *fakeKernel) Name() string { return "fake" }
+-func (f *fakeKernel) Protocols() []string { return []string{"vless"} }
++func (f *fakeKernel) Name() string                      { return "fake" }
++func (f *fakeKernel) Protocols() []string               { return []string{"vless"} }
+ func (f *fakeKernel) Capabilities() kernel.Capabilities { return kernel.Capabilities{} }
+ func (f *fakeKernel) Start(nodeConfig *model.NodeSpec, users []model.UserSpec, tls kernel.TLSCert) error {
+ 	_, _, _ = nodeConfig, users, tls
+@@ -46,7 +46,7 @@
+ 	f.running = true
+ 	return nil
+ }
+-func (f *fakeKernel) Stop() { f.running = false }
++func (f *fakeKernel) Stop()           { f.running = false }
+ func (f *fakeKernel) IsRunning() bool { return f.running }
+ func (f *fakeKernel) Reload(nodeConfig *model.NodeSpec, users []model.UserSpec, tls kernel.TLSCert) error {
+ 	_, _, _ = nodeConfig, users, tls
+@@ -92,9 +92,9 @@
+ 	return nil
+ }
+ func (f *fakeKernel) SetSpeedLimitFunc(fn func(uuid string) *rate.Limiter) { f.speedLimitFunc = fn }
+-func (f *fakeKernel) SetDeviceLimitFunc(fn func(uuid string) (int, bool)) { f.deviceLimitFunc = fn }
+-func (f *fakeKernel) UpdateGlobalDevices(users map[int][]string) { _ = users }
+-func (f *fakeKernel) ClearGlobalDevices() {}
++func (f *fakeKernel) SetDeviceLimitFunc(fn func(uuid string) (int, bool))  { f.deviceLimitFunc = fn }
++func (f *fakeKernel) UpdateGlobalDevices(users map[int][]string)           { _ = users }
++func (f *fakeKernel) ClearGlobalDevices()                                  {}
+ 
+ func newTestService(k *fakeKernel) *Service {
+ 	sharedLimiter := limiter.New()
+@@ -139,7 +139,7 @@
+ 	}
+ }
+ 
+-func TestApplyUserUpdateRestoresStateWhenKernelAndRestartFail(t *testing.T) {
++func TestApplyUserUpdateKeepsAcceptedAuthorizationsWhenKernelAndRestartFail(t *testing.T) {
+ 	k := &fakeKernel{
+ 		running:   true,
+ 		updateErr: errors.New("update failed"),
+@@ -149,7 +149,6 @@
+ 	s.lastConfig = &model.NodeSpec{Protocol: "vless"}
+ 	oldUsers := []model.UserSpec{{ID: 1, UUID: "uuid-old", SpeedLimit: 4}}
+ 	s.updateUserState(oldUsers)
+-	oldHash := s.lastUserHash
+ 
+ 	newUsers := []model.UserSpec{{ID: 2, UUID: "uuid-new", SpeedLimit: 8}}
+ 	s.applyUserUpdate(context.Background(), newUsers, computeUserHash(newUsers))
+@@ -157,17 +156,17 @@
+ 	if got := k.startCalls; got != 1 {
+ 		t.Fatalf("Start call count = %d, want 1", got)
+ 	}
+-	if len(s.lastUsers) != 1 || s.lastUsers[0].UUID != "uuid-old" {
+-		t.Fatalf("lastUsers = %#v, want restored old users", s.lastUsers)
+-	}
+-	if s.lastUserHash != oldHash {
+-		t.Fatalf("lastUserHash = %q, want %q", s.lastUserHash, oldHash)
+-	}
+-	if s.speedTracker.GetLimiter("uuid-old") == nil {
+-		t.Fatal("expected old limiter to be restored after rollback")
+-	}
+-	if s.speedTracker.GetLimiter("uuid-new") != nil {
+-		t.Fatal("expected new limiter to be removed after rollback")
++	if len(s.lastUsers) != 1 || s.lastUsers[0].UUID != "uuid-new" {
++		t.Fatalf("lastUsers = %#v, want accepted new users", s.lastUsers)
++	}
++	if s.lastUserHash != computeUserHash(newUsers) {
++		t.Fatalf("lastUserHash = %q, want accepted snapshot hash", s.lastUserHash)
++	}
++	if s.speedTracker.GetLimiter("uuid-old") != nil {
++		t.Fatal("revoked user's limiter was revived")
++	}
++	if s.speedTracker.GetLimiter("uuid-new") == nil {
++		t.Fatal("accepted user's limiter was discarded")
+ 	}
+ }
+ 
+@@ -198,7 +197,6 @@
+ 	}
+ }
+ 
+-
+ func TestValidateNodeRuntimeRejectsUnsupportedDNSProvider(t *testing.T) {
+ 	cfg := &config.Config{Kernel: config.KernelConfig{Type: "singbox"}}
+ 	err := validateNodeRuntime(cfg, []string{"http"}, &model.NodeSpec{

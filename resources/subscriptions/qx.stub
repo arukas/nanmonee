@@ -1,0 +1,10 @@
+[general]
+
+[policy]
+static = Nanmonee, {{node_names}}
+
+[server_local]
+{{nodes}}
+
+[filter_local]
+final, Nanmonee

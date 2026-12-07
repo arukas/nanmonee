@@ -1,0 +1,5247 @@
+diff --git a/go.mod b/go.mod
+index 0943a57..d1e6aae 100644
+--- a/go.mod
++++ b/go.mod
+@@ -264,3 +264,5 @@ require (
+ replace github.com/sagernet/sing-box => github.com/cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295
+ 
+ replace github.com/xtls/xray-core => github.com/cedar2025/Xray-core v0.0.0-20260409213332-f47935539965
++
++replace github.com/sagernet/sing-vmess => ./third_party/sing-vmess
+diff --git a/third_party/sing-vmess/.github/renovate.json b/third_party/sing-vmess/.github/renovate.json
+new file mode 100644
+index 0000000..6612115
+--- /dev/null
++++ b/third_party/sing-vmess/.github/renovate.json
+@@ -0,0 +1,19 @@
++{
++  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
++  "commitMessagePrefix": "[dependencies]",
++  "extends": [
++    "config:base",
++    ":disableRateLimiting"
++  ],
++  "golang": {
++    "enabled": false
++  },
++  "packageRules": [
++    {
++      "matchManagers": [
++        "github-actions"
++      ],
++      "groupName": "github-actions"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/third_party/sing-vmess/.github/update_dependencies.sh b/third_party/sing-vmess/.github/update_dependencies.sh
+new file mode 100644
+index 0000000..4702ddf
+--- /dev/null
++++ b/third_party/sing-vmess/.github/update_dependencies.sh
+@@ -0,0 +1,5 @@
++#!/usr/bin/env bash
++
++PROJECTS=$(dirname "$0")/../..
++go get -x github.com/sagernet/$1@$(git -C $PROJECTS/$1 rev-parse HEAD)
++go mod tidy
+diff --git a/third_party/sing-vmess/.github/workflows/lint.yml b/third_party/sing-vmess/.github/workflows/lint.yml
+new file mode 100644
+index 0000000..c682b25
+--- /dev/null
++++ b/third_party/sing-vmess/.github/workflows/lint.yml
+@@ -0,0 +1,40 @@
++name: lint
++
++on:
++  push:
++    branches:
++      - main
++      - dev
++    paths-ignore:
++      - '**.md'
++      - '.github/**'
++      - '!.github/workflows/lint.yml'
++  pull_request:
++    branches:
++      - main
++      - dev
++
++jobs:
++  build:
++    name: Build
++    runs-on: ubuntu-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ^1.23
++      - name: Cache go module
++        uses: actions/cache@v4
++        with:
++          path: |
++            ~/go/pkg/mod
++          key: go-${{ hashFiles('**/go.sum') }}
++      - name: golangci-lint
++        uses: golangci/golangci-lint-action@v6
++        with:
++          version: latest
++          args: .
+\ No newline at end of file
+diff --git a/third_party/sing-vmess/.github/workflows/test.yml b/third_party/sing-vmess/.github/workflows/test.yml
+new file mode 100644
+index 0000000..3afe968
+--- /dev/null
++++ b/third_party/sing-vmess/.github/workflows/test.yml
+@@ -0,0 +1,112 @@
++name: test
++
++on:
++  push:
++    branches:
++      - main
++      - dev
++    paths-ignore:
++      - '**.md'
++      - '.github/**'
++      - '!.github/workflows/debug.yml'
++  pull_request:
++    branches:
++      - main
++      - dev
++
++jobs:
++  build:
++    name: Linux
++    runs-on: ubuntu-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ^1.23
++      - name: Build
++        run: |
++          make test
++  build_go120:
++    name: Linux (Go 1.20)
++    runs-on: ubuntu-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ~1.20
++        continue-on-error: true
++      - name: Build
++        run: |
++          make test
++  build_go121:
++    name: Linux (Go 1.21)
++    runs-on: ubuntu-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ~1.21
++        continue-on-error: true
++      - name: Build
++        run: |
++          make test
++  build_go122:
++    name: Linux (Go 1.22)
++    runs-on: ubuntu-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ~1.22
++        continue-on-error: true
++      - name: Build
++        run: |
++          make test
++  build_windows:
++    name: Windows
++    runs-on: windows-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ^1.23
++        continue-on-error: true
++      - name: Build
++        run: |
++          make test
++  build_darwin:
++    name: macOS
++    runs-on: macos-latest
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: ^1.23
++        continue-on-error: true
++      - name: Build
++        run: |
++          make test
+\ No newline at end of file
+diff --git a/third_party/sing-vmess/.gitignore b/third_party/sing-vmess/.gitignore
+new file mode 100644
+index 0000000..f7f8ac3
+--- /dev/null
++++ b/third_party/sing-vmess/.gitignore
+@@ -0,0 +1,2 @@
++/.idea/
++/vendor/
+diff --git a/third_party/sing-vmess/.golangci.yml b/third_party/sing-vmess/.golangci.yml
+new file mode 100644
+index 0000000..eecfec3
+--- /dev/null
++++ b/third_party/sing-vmess/.golangci.yml
+@@ -0,0 +1,20 @@
++linters:
++  disable-all: true
++  enable:
++    - gofumpt
++    - govet
++    - gci
++    - staticcheck
++    - paralleltest
++    - ineffassign
++
++linters-settings:
++  gci:
++    custom-order: true
++    sections:
++      - standard
++      - prefix(github.com/sagernet/)
++      - default
++
++run:
++  go: "1.23"
+\ No newline at end of file
+diff --git a/third_party/sing-vmess/LICENSE b/third_party/sing-vmess/LICENSE
+new file mode 100644
+index 0000000..3e3e29e
+--- /dev/null
++++ b/third_party/sing-vmess/LICENSE
+@@ -0,0 +1,14 @@
++Copyright (C) 2022 by nekohasekai <contact-sagernet@sekai.icu>
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with this program. If not, see <http://www.gnu.org/licenses/>.
+\ No newline at end of file
+diff --git a/third_party/sing-vmess/Makefile b/third_party/sing-vmess/Makefile
+new file mode 100644
+index 0000000..e47456e
+--- /dev/null
++++ b/third_party/sing-vmess/Makefile
+@@ -0,0 +1,21 @@
++fmt:
++	@gofumpt -l -w .
++	@gofmt -s -w .
++	@gci write --custom-order -s standard -s "prefix(github.com/sagernet/)" -s "default" .
++
++fmt_install:
++	go install -v mvdan.cc/gofumpt@latest
++	go install -v github.com/daixiang0/gci@latest
++
++lint:
++	GOOS=linux golangci-lint run ./...
++	GOOS=android golangci-lint run ./...
++	GOOS=windows golangci-lint run ./...
++	GOOS=darwin golangci-lint run ./...
++	GOOS=freebsd golangci-lint run ./...
++
++lint_install:
++	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
++
++test:
++	go test -v ./...
+\ No newline at end of file
+diff --git a/third_party/sing-vmess/README.md b/third_party/sing-vmess/README.md
+new file mode 100644
+index 0000000..526f8cb
+--- /dev/null
++++ b/third_party/sing-vmess/README.md
+@@ -0,0 +1,22 @@
++# sing-vmess
++
++Some confusing protocol.
++
++### Features
++
++100% compatible with `v2ray-core`.
++
++* Stream length chunk with padding and masking
++* AEAD length chunk with padding
++* Stream chunk
++* AEAD chunk
++* Legacy client
++* AEAD client
++* Legacy server
++* AEAD server
++
++Extra features:
++
++* Mux server
++* XUDP client
++* VLESS client
+diff --git a/third_party/sing-vmess/chunk_aead.go b/third_party/sing-vmess/chunk_aead.go
+new file mode 100644
+index 0000000..284b747
+--- /dev/null
++++ b/third_party/sing-vmess/chunk_aead.go
+@@ -0,0 +1,129 @@
++package vmess
++
++import (
++	"crypto/cipher"
++	"encoding/binary"
++	"io"
++
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type AEADReader struct {
++	upstream   N.ExtendedReader
++	cipher     cipher.AEAD
++	nonce      []byte
++	nonceCount uint16
++}
++
++func NewAEADReader(upstream io.Reader, cipher cipher.AEAD, nonce []byte) *AEADReader {
++	readNonce := make([]byte, cipher.NonceSize())
++	copy(readNonce, nonce)
++	return &AEADReader{
++		upstream: bufio.NewExtendedReader(upstream),
++		cipher:   cipher,
++		nonce:    readNonce,
++	}
++}
++
++func NewAes128GcmReader(upstream io.Reader, key []byte, nonce []byte) *AEADReader {
++	return NewAEADReader(upstream, newAesGcm(key), nonce)
++}
++
++func NewChacha20Poly1305Reader(upstream io.Reader, key []byte, nonce []byte) *AEADReader {
++	return NewAEADReader(upstream, newChacha20Poly1305(GenerateChacha20Poly1305Key(key)), nonce)
++}
++
++func (r *AEADReader) Read(p []byte) (n int, err error) {
++	n, err = r.upstream.Read(p)
++	if err != nil {
++		return
++	}
++	binary.BigEndian.PutUint16(r.nonce, r.nonceCount)
++	r.nonceCount += 1
++	_, err = r.cipher.Open(p[:0], r.nonce, p[:n], nil)
++	if err != nil {
++		return
++	}
++	n -= CipherOverhead
++	return
++}
++
++func (r *AEADReader) ReadBuffer(buffer *buf.Buffer) error {
++	err := r.upstream.ReadBuffer(buffer)
++	if err != nil {
++		return err
++	}
++	binary.BigEndian.PutUint16(r.nonce, r.nonceCount)
++	r.nonceCount += 1
++	_, err = r.cipher.Open(buffer.Index(0), r.nonce, buffer.Bytes(), nil)
++	if err != nil {
++		return err
++	}
++	buffer.Truncate(buffer.Len() - CipherOverhead)
++	return nil
++}
++
++func (r *AEADReader) Upstream() any {
++	return r.upstream
++}
++
++type AEADWriter struct {
++	upstream   N.ExtendedWriter
++	cipher     cipher.AEAD
++	nonce      []byte
++	nonceCount uint16
++}
++
++func NewAEADWriter(upstream io.Writer, cipher cipher.AEAD, nonce []byte) *AEADWriter {
++	writeNonce := make([]byte, cipher.NonceSize())
++	copy(writeNonce, nonce)
++	return &AEADWriter{
++		upstream: bufio.NewExtendedWriter(upstream),
++		cipher:   cipher,
++		nonce:    writeNonce,
++	}
++}
++
++func NewAes128GcmWriter(upstream io.Writer, key []byte, nonce []byte) *AEADWriter {
++	return NewAEADWriter(upstream, newAesGcm(key), nonce)
++}
++
++func NewChacha20Poly1305Writer(upstream io.Writer, key []byte, nonce []byte) *AEADWriter {
++	return NewAEADWriter(upstream, newChacha20Poly1305(GenerateChacha20Poly1305Key(key)), nonce)
++}
++
++func (w *AEADWriter) Write(p []byte) (n int, err error) {
++	// TODO: fix stack buffer
++	return bufio.WriteBuffer(w, buf.As(p))
++	/*_buffer := buf.StackNewSize(len(p) + CipherOverhead)
++	defer common.KeepAlive(_buffer)
++	buffer := _buffer
++	defer buffer.Release()
++	binary.BigEndian.PutUint16(w.nonce, w.nonceCount)
++	w.nonceCount += 1
++	w.cipher.Seal(buffer.Index(0), w.nonce, p, nil)
++	buffer.Truncate(buffer.FreeLen())
++	_, err = w.upstream.Write(buffer.Bytes())
++	if err == nil {
++		n = len(p)
++	}
++	return*/
++}
++
++func (w *AEADWriter) WriteBuffer(buffer *buf.Buffer) error {
++	binary.BigEndian.PutUint16(w.nonce, w.nonceCount)
++	w.nonceCount += 1
++	w.cipher.Seal(buffer.Index(0), w.nonce, buffer.Bytes(), nil)
++	buffer.Extend(CipherOverhead)
++	return w.upstream.WriteBuffer(buffer)
++}
++
++func (w *AEADWriter) RearHeadroom() int {
++	return CipherOverhead
++}
++
++func (w *AEADWriter) Upstream() any {
++	return w.upstream
++}
+diff --git a/third_party/sing-vmess/chunk_length_aead.go b/third_party/sing-vmess/chunk_length_aead.go
+new file mode 100644
+index 0000000..38a93c3
+--- /dev/null
++++ b/third_party/sing-vmess/chunk_length_aead.go
+@@ -0,0 +1,210 @@
++package vmess
++
++import (
++	"crypto/cipher"
++	"crypto/rand"
++	"encoding/binary"
++	"io"
++	"sync"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	N "github.com/sagernet/sing/common/network"
++
++	"golang.org/x/crypto/sha3"
++)
++
++type AEADChunkReader struct {
++	upstream      io.Reader
++	cipher        cipher.AEAD
++	globalPadding sha3.ShakeHash
++	nonce         []byte
++	nonceCount    uint16
++}
++
++func NewAEADChunkReader(upstream io.Reader, cipher cipher.AEAD, nonce []byte, globalPadding sha3.ShakeHash) *AEADChunkReader {
++	readNonce := make([]byte, cipher.NonceSize())
++	copy(readNonce, nonce)
++	return &AEADChunkReader{
++		upstream:      upstream,
++		cipher:        cipher,
++		nonce:         readNonce,
++		globalPadding: globalPadding,
++	}
++}
++
++func NewAes128GcmChunkReader(upstream io.Reader, key []byte, nonce []byte, globalPadding sha3.ShakeHash) *AEADChunkReader {
++	return NewAEADChunkReader(upstream, newAesGcm(KDF(key, "auth_len")[:16]), nonce, globalPadding)
++}
++
++func NewChacha20Poly1305ChunkReader(upstream io.Reader, key []byte, nonce []byte, globalPadding sha3.ShakeHash) *AEADChunkReader {
++	return NewAEADChunkReader(upstream, newChacha20Poly1305(GenerateChacha20Poly1305Key(KDF(key, "auth_len")[:16])), nonce, globalPadding)
++}
++
++func (r *AEADChunkReader) Read(p []byte) (n int, err error) {
++	if cap(p) < 2+CipherOverhead {
++		return 0, E.Extend(io.ErrShortBuffer, "AEAD chunk need ", 2+CipherOverhead)
++	}
++	_, err = io.ReadFull(r.upstream, p[:2+CipherOverhead])
++	if err != nil {
++		return
++	}
++	binary.BigEndian.PutUint16(r.nonce, r.nonceCount)
++	r.nonceCount += 1
++	_, err = r.cipher.Open(p[:0], r.nonce, p[:2+CipherOverhead], nil)
++	if err != nil {
++		return
++	}
++	length := binary.BigEndian.Uint16(p[:2])
++	length += CipherOverhead
++	dataLen := int(length)
++	var paddingLen int
++	if r.globalPadding != nil {
++		var hashCode uint16
++		common.Must(binary.Read(r.globalPadding, binary.BigEndian, &hashCode))
++		paddingLen = int(hashCode % 64)
++		dataLen -= paddingLen
++	}
++	if dataLen < 0 {
++		err = E.Extend(ErrBadLengthChunk, "length=", length, ", padding=", paddingLen)
++		return
++	}
++	if dataLen == 0 {
++		err = io.EOF
++		return
++	}
++	var readLen int
++	readLen = len(p)
++	if readLen > dataLen {
++		readLen = dataLen
++	} else if readLen < dataLen {
++		return 0, E.Extend(io.ErrShortBuffer, "AEAD chunk need ", dataLen)
++	}
++	n, err = io.ReadFull(r.upstream, p[:readLen])
++	if err != nil {
++		return
++	}
++	_, err = io.CopyN(io.Discard, r.upstream, int64(paddingLen))
++	return
++}
++
++func (r *AEADChunkReader) Upstream() any {
++	return r.upstream
++}
++
++type AEADChunkWriter struct {
++	upstream      N.ExtendedWriter
++	cipher        cipher.AEAD
++	globalPadding sha3.ShakeHash
++	nonce         []byte
++	nonceCount    uint16
++	hashAccess    sync.Mutex
++	writeAccess   sync.Mutex
++}
++
++func NewAEADChunkWriter(upstream io.Writer, cipher cipher.AEAD, nonce []byte, globalPadding sha3.ShakeHash) *AEADChunkWriter {
++	writeNonce := make([]byte, cipher.NonceSize())
++	copy(writeNonce, nonce)
++	return &AEADChunkWriter{
++		upstream:      bufio.NewExtendedWriter(upstream),
++		cipher:        cipher,
++		nonce:         writeNonce,
++		globalPadding: globalPadding,
++	}
++}
++
++func NewAes128GcmChunkWriter(upstream io.Writer, key []byte, nonce []byte, globalPadding sha3.ShakeHash) *AEADChunkWriter {
++	return NewAEADChunkWriter(upstream, newAesGcm(KDF(key, "auth_len")[:16]), nonce, globalPadding)
++}
++
++func NewChacha20Poly1305ChunkWriter(upstream io.Writer, key []byte, nonce []byte, globalPadding sha3.ShakeHash) *AEADChunkWriter {
++	return NewAEADChunkWriter(upstream, newChacha20Poly1305(GenerateChacha20Poly1305Key(KDF(key, "auth_len")[:16])), nonce, globalPadding)
++}
++
++func (w *AEADChunkWriter) Write(p []byte) (n int, err error) {
++	dataLength := uint16(len(p))
++	var paddingLen uint16
++	if w.globalPadding != nil {
++		w.hashAccess.Lock()
++		var hashCode uint16
++		common.Must(binary.Read(w.globalPadding, binary.BigEndian, &hashCode))
++		paddingLen = hashCode % MaxPaddingSize
++		dataLength += paddingLen
++		w.hashAccess.Unlock()
++	}
++	dataLength -= CipherOverhead
++
++	lengthBuffer := buf.NewSize(2 + CipherOverhead)
++	binary.BigEndian.PutUint16(lengthBuffer.Extend(2), dataLength)
++
++	binary.BigEndian.PutUint16(w.nonce, w.nonceCount)
++	w.nonceCount += 1
++	w.cipher.Seal(lengthBuffer.Index(0), w.nonce, lengthBuffer.Bytes(), nil)
++	lengthBuffer.Extend(CipherOverhead)
++
++	w.writeAccess.Lock()
++	_, err = lengthBuffer.WriteTo(w.upstream)
++	if err != nil {
++		return
++	}
++
++	lengthBuffer.Release()
++
++	n, err = w.upstream.Write(p)
++	if err != nil {
++		return
++	}
++	if paddingLen > 0 {
++		_, err = io.CopyN(w.upstream, rand.Reader, int64(paddingLen))
++		if err != nil {
++			return
++		}
++	}
++	w.writeAccess.Unlock()
++	return
++}
++
++func (w *AEADChunkWriter) WriteBuffer(buffer *buf.Buffer) error {
++	dataLength := uint16(buffer.Len())
++	var paddingLen uint16
++	if w.globalPadding != nil {
++		w.hashAccess.Lock()
++		var hashCode uint16
++		common.Must(binary.Read(w.globalPadding, binary.BigEndian, &hashCode))
++		paddingLen = hashCode % MaxPaddingSize
++		dataLength += paddingLen
++		w.hashAccess.Unlock()
++	}
++	dataLength -= CipherOverhead
++	lengthBuffer := buffer.ExtendHeader(2 + CipherOverhead)
++	binary.BigEndian.PutUint16(lengthBuffer, dataLength)
++	binary.BigEndian.PutUint16(w.nonce, w.nonceCount)
++	w.nonceCount += 1
++	w.cipher.Seal(lengthBuffer[:0], w.nonce, lengthBuffer[:2], nil)
++	if paddingLen > 0 {
++		_, err := buffer.ReadFullFrom(rand.Reader, int(paddingLen))
++		if err != nil {
++			buffer.Release()
++			return err
++		}
++	}
++	return w.upstream.WriteBuffer(buffer)
++}
++
++func (w *AEADChunkWriter) FrontHeadroom() int {
++	return 2 + CipherOverhead
++}
++
++func (w *AEADChunkWriter) RearHeadroom() int {
++	if w.globalPadding != nil {
++		return CipherOverhead + MaxPaddingSize
++	} else {
++		return CipherOverhead
++	}
++}
++
++func (w *AEADChunkWriter) Upstream() any {
++	return w.upstream
++}
+diff --git a/third_party/sing-vmess/chunk_length_stream.go b/third_party/sing-vmess/chunk_length_stream.go
+new file mode 100644
+index 0000000..3a36041
+--- /dev/null
++++ b/third_party/sing-vmess/chunk_length_stream.go
+@@ -0,0 +1,219 @@
++package vmess
++
++import (
++	"crypto/rand"
++	"encoding/binary"
++	"io"
++	"sync"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	N "github.com/sagernet/sing/common/network"
++
++	"golang.org/x/crypto/sha3"
++)
++
++var ErrBadLengthChunk = E.New("bad length chunk")
++
++type StreamChunkReader struct {
++	upstream      io.Reader
++	chunkMasking  sha3.ShakeHash
++	globalPadding sha3.ShakeHash
++}
++
++func NewStreamChunkReader(upstream io.Reader, chunkMasking sha3.ShakeHash, globalPadding sha3.ShakeHash) *StreamChunkReader {
++	return &StreamChunkReader{
++		upstream:      upstream,
++		chunkMasking:  chunkMasking,
++		globalPadding: globalPadding,
++	}
++}
++
++func (r *StreamChunkReader) Read(p []byte) (n int, err error) {
++	var length uint16
++	err = binary.Read(r.upstream, binary.BigEndian, &length)
++	if err != nil {
++		return
++	}
++	var paddingLen int
++	if r.globalPadding != nil {
++		var hashCode uint16
++		common.Must(binary.Read(r.globalPadding, binary.BigEndian, &hashCode))
++		paddingLen = int(hashCode % 64)
++	}
++	if r.chunkMasking != nil {
++		var hashCode uint16
++		common.Must(binary.Read(r.chunkMasking, binary.BigEndian, &hashCode))
++		length ^= hashCode
++	}
++	dataLen := int(length)
++	if paddingLen > 0 {
++		dataLen -= paddingLen
++	}
++	if dataLen < 0 {
++		err = E.Extend(ErrBadLengthChunk, "length=", length, ", padding=", paddingLen)
++		return
++	}
++	if dataLen == 0 {
++		err = io.EOF
++		return
++	}
++	var readLen int
++	readLen = len(p)
++	if readLen > dataLen {
++		readLen = dataLen
++	} else if readLen < dataLen {
++		return 0, E.Extend(io.ErrShortBuffer, "stream chunk need ", dataLen)
++	}
++	n, err = io.ReadFull(r.upstream, p[:readLen])
++	if err != nil {
++		return
++	}
++	_, err = io.CopyN(io.Discard, r.upstream, int64(paddingLen))
++	return
++}
++
++func (r *StreamChunkReader) Upstream() any {
++	return r.upstream
++}
++
++type StreamChunkWriter struct {
++	upstream      N.ExtendedWriter
++	chunkMasking  sha3.ShakeHash
++	globalPadding sha3.ShakeHash
++	hashAccess    sync.Mutex
++	writeAccess   sync.Mutex
++}
++
++func NewStreamChunkWriter(upstream io.Writer, chunkMasking sha3.ShakeHash, globalPadding sha3.ShakeHash) *StreamChunkWriter {
++	return &StreamChunkWriter{
++		upstream:      bufio.NewExtendedWriter(upstream),
++		chunkMasking:  chunkMasking,
++		globalPadding: globalPadding,
++	}
++}
++
++func (w *StreamChunkWriter) Write(p []byte) (n int, err error) {
++	dataLen := uint16(len(p))
++	var paddingLen uint16
++	if w.globalPadding != nil || w.chunkMasking != nil {
++		w.hashAccess.Lock()
++		if w.globalPadding != nil {
++			var hashCode uint16
++			common.Must(binary.Read(w.globalPadding, binary.BigEndian, &hashCode))
++			paddingLen = hashCode % MaxPaddingSize
++			dataLen += paddingLen
++		}
++		if w.chunkMasking != nil {
++			var hashCode uint16
++			common.Must(binary.Read(w.chunkMasking, binary.BigEndian, &hashCode))
++			dataLen ^= hashCode
++		}
++		w.hashAccess.Unlock()
++	}
++	w.writeAccess.Lock()
++	err = binary.Write(w.upstream, binary.BigEndian, dataLen)
++	if err != nil {
++		return
++	}
++	n, err = w.upstream.Write(p)
++	if err != nil {
++		return
++	}
++	if paddingLen > 0 {
++		_, err = io.CopyN(w.upstream, rand.Reader, int64(paddingLen))
++		if err != nil {
++			return
++		}
++	}
++	w.writeAccess.Unlock()
++	return
++}
++
++func (w *StreamChunkWriter) WriteBuffer(buffer *buf.Buffer) error {
++	dataLen := uint16(buffer.Len())
++	var paddingLen uint16
++	if w.globalPadding != nil || w.chunkMasking != nil {
++		w.hashAccess.Lock()
++		if w.globalPadding != nil {
++			var hashCode uint16
++			common.Must(binary.Read(w.globalPadding, binary.BigEndian, &hashCode))
++			paddingLen = hashCode % MaxPaddingSize
++			dataLen += paddingLen
++		}
++		if w.chunkMasking != nil {
++			var hashCode uint16
++			common.Must(binary.Read(w.chunkMasking, binary.BigEndian, &hashCode))
++			dataLen ^= hashCode
++		}
++		w.hashAccess.Unlock()
++	}
++	binary.BigEndian.PutUint16(buffer.ExtendHeader(2), dataLen)
++	if paddingLen > 0 {
++		_, err := buffer.ReadFullFrom(rand.Reader, int(paddingLen))
++		if err != nil {
++			buffer.Release()
++			return err
++		}
++	}
++	return w.upstream.WriteBuffer(buffer)
++}
++
++func (w *StreamChunkWriter) WriteWithChecksum(checksum uint32, p []byte) (n int, err error) {
++	dataLen := uint16(4 + len(p))
++	var paddingLen uint16
++	if w.globalPadding != nil || w.chunkMasking != nil {
++		w.hashAccess.Lock()
++		if w.globalPadding != nil {
++			var hashCode uint16
++			common.Must(binary.Read(w.globalPadding, binary.BigEndian, &hashCode))
++			paddingLen = hashCode % MaxPaddingSize
++			dataLen += paddingLen
++		}
++		if w.chunkMasking != nil {
++			var hashCode uint16
++			common.Must(binary.Read(w.chunkMasking, binary.BigEndian, &hashCode))
++			dataLen ^= hashCode
++		}
++		w.hashAccess.Unlock()
++	}
++	w.writeAccess.Lock()
++	err = binary.Write(w.upstream, binary.BigEndian, dataLen)
++	if err != nil {
++		return
++	}
++	err = binary.Write(w.upstream, binary.BigEndian, checksum)
++	if err != nil {
++		return
++	}
++	n, err = w.upstream.Write(p)
++	if err != nil {
++		return
++	}
++	if paddingLen > 0 {
++		_, err = io.CopyN(w.upstream, rand.Reader, int64(paddingLen))
++		if err != nil {
++			return
++		}
++	}
++	w.writeAccess.Unlock()
++	return
++}
++
++func (w *StreamChunkWriter) FrontHeadroom() int {
++	return 2
++}
++
++func (w *StreamChunkWriter) RearHeadroom() int {
++	if w.globalPadding != nil {
++		return MaxPaddingSize
++	} else {
++		return 0
++	}
++}
++
++func (w *StreamChunkWriter) Upstream() any {
++	return w.upstream
++}
+diff --git a/third_party/sing-vmess/chunk_stream.go b/third_party/sing-vmess/chunk_stream.go
+new file mode 100644
+index 0000000..f01459c
+--- /dev/null
++++ b/third_party/sing-vmess/chunk_stream.go
+@@ -0,0 +1,70 @@
++package vmess
++
++import (
++	"crypto/cipher"
++	"io"
++
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type StreamReader struct {
++	upstream N.ExtendedReader
++	cipher   cipher.Stream
++}
++
++func NewStreamReader(upstream io.Reader, key []byte, iv []byte) *StreamReader {
++	return &StreamReader{
++		upstream: bufio.NewExtendedReader(upstream),
++		cipher:   newAesStream(key, iv, cipher.NewCFBDecrypter),
++	}
++}
++
++func (r *StreamReader) Read(p []byte) (n int, err error) {
++	n, err = r.upstream.Read(p)
++	if err != nil {
++		return
++	}
++	r.cipher.XORKeyStream(p[:n], p[:n])
++	return
++}
++
++func (r *StreamReader) ReadBuffer(buffer *buf.Buffer) error {
++	err := r.upstream.ReadBuffer(buffer)
++	if err != nil {
++		return err
++	}
++	r.cipher.XORKeyStream(buffer.Bytes(), buffer.Bytes())
++	return nil
++}
++
++func (r *StreamReader) Upstream() any {
++	return r.upstream
++}
++
++type StreamWriter struct {
++	upstream N.ExtendedWriter
++	cipher   cipher.Stream
++}
++
++func NewStreamWriter(upstream io.Writer, key []byte, iv []byte) *StreamWriter {
++	return &StreamWriter{
++		upstream: bufio.NewExtendedWriter(upstream),
++		cipher:   newAesStream(key, iv, cipher.NewCFBEncrypter),
++	}
++}
++
++func (w *StreamWriter) Write(p []byte) (n int, err error) {
++	w.cipher.XORKeyStream(p, p)
++	return w.upstream.Write(p)
++}
++
++func (w *StreamWriter) WriteBuffer(buffer *buf.Buffer) error {
++	w.cipher.XORKeyStream(buffer.Bytes(), buffer.Bytes())
++	return w.upstream.WriteBuffer(buffer)
++}
++
++func (w *StreamWriter) Upstream() any {
++	return w.upstream
++}
+diff --git a/third_party/sing-vmess/chunk_stream_checksum.go b/third_party/sing-vmess/chunk_stream_checksum.go
+new file mode 100644
+index 0000000..55ec304
+--- /dev/null
++++ b/third_party/sing-vmess/chunk_stream_checksum.go
+@@ -0,0 +1,81 @@
++package vmess
++
++import (
++	"encoding/binary"
++	"hash/fnv"
++	"io"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type StreamChecksumReader struct {
++	upstream N.ExtendedReader
++}
++
++func NewStreamChecksumReader(reader io.Reader) *StreamChecksumReader {
++	return &StreamChecksumReader{bufio.NewExtendedReader(reader)}
++}
++
++func (r *StreamChecksumReader) Read(p []byte) (n int, err error) {
++	n, err = r.upstream.Read(p)
++	if err != nil {
++		return
++	}
++	hash := fnv.New32a()
++	common.Must1(hash.Write(p[4:n]))
++	if hash.Sum32() != binary.BigEndian.Uint32(p) {
++		return 0, ErrInvalidChecksum
++	}
++	n = copy(p, p[4:n])
++	return
++}
++
++func (r *StreamChecksumReader) ReadBuffer(buffer *buf.Buffer) error {
++	err := r.upstream.ReadBuffer(buffer)
++	if err != nil {
++		return err
++	}
++	hash := fnv.New32a()
++	common.Must1(hash.Write(buffer.From(4)))
++	if hash.Sum32() != binary.BigEndian.Uint32(buffer.To(4)) {
++		return ErrInvalidChecksum
++	}
++	buffer.Advance(4)
++	return nil
++}
++
++func (r *StreamChecksumReader) Upstream() any {
++	return r.upstream
++}
++
++type StreamChecksumWriter struct {
++	upstream *StreamChunkWriter
++}
++
++func NewStreamChecksumWriter(upstream *StreamChunkWriter) *StreamChecksumWriter {
++	return &StreamChecksumWriter{upstream}
++}
++
++func (w *StreamChecksumWriter) Write(p []byte) (n int, err error) {
++	hash := fnv.New32a()
++	common.Must1(hash.Write(p))
++	return w.upstream.WriteWithChecksum(hash.Sum32(), p)
++}
++
++func (w *StreamChecksumWriter) WriteBuffer(buffer *buf.Buffer) error {
++	hash := fnv.New32a()
++	common.Must1(hash.Write(buffer.Bytes()))
++	hash.Sum(buffer.ExtendHeader(4)[:0])
++	return common.Error(w.upstream.Write(buffer.Bytes()))
++}
++
++func (w *StreamChecksumWriter) FrontHeadroom() int {
++	return 4
++}
++
++func (w *StreamChecksumWriter) Upstream() any {
++	return w.upstream
++}
+diff --git a/third_party/sing-vmess/client.go b/third_party/sing-vmess/client.go
+new file mode 100644
+index 0000000..a247a0a
+--- /dev/null
++++ b/third_party/sing-vmess/client.go
+@@ -0,0 +1,550 @@
++package vmess
++
++import (
++	"crypto/cipher"
++	"crypto/hmac"
++	"crypto/md5"
++	"crypto/rand"
++	"crypto/sha256"
++	"encoding/binary"
++	"hash/fnv"
++	"io"
++	mRand "math/rand"
++	"net"
++	"time"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++
++	"github.com/gofrs/uuid/v5"
++)
++
++type Client struct {
++	key                 [16]byte
++	security            byte
++	globalPadding       bool
++	authenticatedLength bool
++	time                TimeFunc
++	alterId             int
++	alterKey            [16]byte
++}
++
++func NewClient(userId string, security string, alterId int, options ...ClientOption) (*Client, error) {
++	user, err := uuid.FromString(userId)
++	if err != nil {
++		user = uuid.NewV5(uuid.Nil, userId)
++	}
++
++	var rawSecurity byte
++	switch security {
++	case "auto":
++		rawSecurity = AutoSecurityType()
++	case "none", "zero":
++		rawSecurity = SecurityTypeNone
++	case "aes-128-cfb":
++		rawSecurity = SecurityTypeLegacy
++	case "aes-128-gcm":
++		rawSecurity = SecurityTypeAes128Gcm
++	case "chacha20-poly1305":
++		rawSecurity = SecurityTypeChacha20Poly1305
++	default:
++		return nil, E.Extend(ErrUnsupportedSecurityType, security)
++	}
++	client := &Client{
++		key:      Key(user),
++		security: rawSecurity,
++		time:     time.Now,
++		alterId:  alterId,
++	}
++	if alterId > 0 {
++		client.alterKey = AlterId(user)
++	}
++	for _, option := range options {
++		option(client)
++	}
++	return client, nil
++}
++
++func (c *Client) DialConn(upstream net.Conn, destination M.Socksaddr) (N.ExtendedConn, error) {
++	conn := &clientConn{c.dialRaw(upstream, CommandTCP, destination)}
++	return conn, conn.writeHandshake(nil)
++}
++
++func (c *Client) DialEarlyConn(upstream net.Conn, destination M.Socksaddr) N.ExtendedConn {
++	return &clientConn{c.dialRaw(upstream, CommandTCP, destination)}
++}
++
++type PacketConn interface {
++	net.Conn
++	N.NetPacketConn
++}
++
++func (c *Client) DialPacketConn(upstream net.Conn, destination M.Socksaddr) (PacketConn, error) {
++	conn := &clientPacketConn{clientConn{c.dialRaw(upstream, CommandUDP, destination)}, destination}
++	return conn, conn.writeHandshake(nil)
++}
++
++func (c *Client) DialEarlyPacketConn(upstream net.Conn, destination M.Socksaddr) PacketConn {
++	return &clientPacketConn{clientConn{c.dialRaw(upstream, CommandUDP, destination)}, destination}
++}
++
++func (c *Client) DialXUDPPacketConn(upstream net.Conn, destination M.Socksaddr) (PacketConn, error) {
++	conn := &clientConn{c.dialRaw(upstream, CommandMux, destination)}
++	err := conn.writeHandshake(nil)
++	if err != nil {
++		return nil, err
++	}
++	return NewXUDPConn(conn, destination), nil
++}
++
++func (c *Client) DialEarlyXUDPPacketConn(upstream net.Conn, destination M.Socksaddr) PacketConn {
++	return NewXUDPConn(&clientConn{c.dialRaw(upstream, CommandMux, destination)}, destination)
++}
++
++var (
++	_ N.EarlyReader = (*rawClientConn)(nil)
++	_ N.EarlyWriter = (*rawClientConn)(nil)
++)
++
++type rawClientConn struct {
++	*Client
++	net.Conn
++	command     byte
++	security    byte
++	option      byte
++	destination M.Socksaddr
++
++	requestKey     [16]byte
++	requestNonce   [16]byte
++	responseHeader byte
++
++	readBuffer bool
++	reader     N.ExtendedReader
++	writer     N.ExtendedWriter
++}
++
++func (c *Client) dialRaw(upstream net.Conn, command byte, destination M.Socksaddr) rawClientConn {
++	conn := rawClientConn{
++		Client:      c,
++		Conn:        upstream,
++		command:     command,
++		destination: destination,
++	}
++	common.Must1(io.ReadFull(rand.Reader, conn.requestKey[:]))
++	common.Must1(io.ReadFull(rand.Reader, conn.requestNonce[:]))
++
++	security := c.security
++	var option byte
++
++	switch security {
++	case SecurityTypeNone:
++		if command == CommandUDP {
++			option = RequestOptionChunkStream
++		}
++	case SecurityTypeLegacy:
++		option = RequestOptionChunkStream
++	case SecurityTypeAes128Gcm, SecurityTypeChacha20Poly1305:
++		option = RequestOptionChunkStream | RequestOptionChunkMasking
++		if c.globalPadding {
++			option |= RequestOptionGlobalPadding
++		}
++		if c.authenticatedLength {
++			option |= RequestOptionAuthenticatedLength
++		}
++	}
++
++	if option&RequestOptionChunkStream != 0 && command == CommandTCP || command == CommandMux {
++		conn.readBuffer = true
++	}
++
++	conn.security = security
++	conn.option = option
++	return conn
++}
++
++func (c *rawClientConn) NeedHandshakeForRead() bool {
++	return c.reader == nil
++}
++
++func (c *rawClientConn) NeedHandshakeForWrite() bool {
++	return c.writer == nil
++}
++
++func (c *rawClientConn) writeHandshake(payload []byte) error {
++	paddingLen := mRand.Intn(16)
++
++	var headerLen int
++	headerLen += 1  // version
++	headerLen += 16 // request iv
++	headerLen += 16 // request key
++	headerLen += 1  // response header
++	headerLen += 1  // option
++	headerLen += 1  // padding<<4 || security
++	headerLen += 1  // reversed
++	headerLen += 1  // command
++	if c.command != CommandMux {
++		headerLen += AddressSerializer.AddrPortLen(c.destination)
++	}
++	headerLen += paddingLen
++	headerLen += 4 // fnv1a hash
++
++	if c.alterId > 0 {
++		var requestLen int
++		requestLen += 16 // alter id
++		requestLen += headerLen
++
++		requestBuffer := buf.NewSize(requestLen)
++		defer requestBuffer.Release()
++
++		timestamp := uint64(c.time().Unix())
++		idHash := hmac.New(md5.New, c.alterKey[:])
++		common.Must(binary.Write(idHash, binary.BigEndian, timestamp))
++		idHash.Sum(requestBuffer.Extend(md5.Size)[:0])
++
++		headerBuffer := buf.With(requestBuffer.Extend(headerLen))
++		err := c.encodeHeader(headerBuffer, paddingLen)
++		if err != nil {
++			return err
++		}
++
++		timeHash := md5.New()
++		common.Must(binary.Write(timeHash, binary.BigEndian, timestamp))
++		common.Must(binary.Write(timeHash, binary.BigEndian, timestamp))
++		common.Must(binary.Write(timeHash, binary.BigEndian, timestamp))
++		common.Must(binary.Write(timeHash, binary.BigEndian, timestamp))
++		newAesStream(c.key[:], timeHash.Sum(nil), cipher.NewCFBEncrypter).XORKeyStream(headerBuffer.Bytes(), headerBuffer.Bytes())
++
++		var writer io.Writer
++		var bufferedWriter *bufio.BufferedWriter
++		if len(payload) > 0 {
++			bufferedWriter = bufio.NewBufferedWriter(c.Conn, buf.New())
++			_, err = bufferedWriter.Write(requestBuffer.Bytes())
++			writer = bufferedWriter
++		} else {
++			writer = c.Conn
++			_, err = c.Conn.Write(requestBuffer.Bytes())
++		}
++		if err != nil {
++			return err
++		}
++		c.writer = bufio.NewExtendedWriter(CreateWriter(writer, nil, c.requestKey[:], c.requestNonce[:], c.requestKey[:], c.requestNonce[:], c.security, c.option))
++		if len(payload) > 0 {
++			_, err = c.writer.Write(payload)
++			if err != nil {
++				return err
++			}
++			err = bufferedWriter.Fallthrough()
++			if err != nil {
++				return err
++			}
++		}
++	} else {
++		const headerLenBufferLen = 2 + CipherOverhead
++
++		var requestLen int
++		requestLen += 16 // auth id
++		requestLen += headerLenBufferLen
++		requestLen += 8 // connection nonce
++		requestLen += headerLen + CipherOverhead
++
++		requestBuffer := buf.NewSize(requestLen)
++		defer requestBuffer.Release()
++
++		AuthID(c.key, c.time(), requestBuffer)
++		authId := requestBuffer.Bytes()
++
++		headerLenBuffer := buf.With(requestBuffer.Extend(headerLenBufferLen))
++		connectionNonce := requestBuffer.WriteRandom(8)
++
++		common.Must(binary.Write(headerLenBuffer, binary.BigEndian, uint16(headerLen)))
++		lengthKey := KDF(c.key[:], KDFSaltConstVMessHeaderPayloadLengthAEADKey, authId, connectionNonce)[:16]
++		lengthNonce := KDF(c.key[:], KDFSaltConstVMessHeaderPayloadLengthAEADIV, authId, connectionNonce)[:12]
++		newAesGcm(lengthKey).Seal(headerLenBuffer.Index(0), lengthNonce, headerLenBuffer.Bytes(), authId)
++
++		headerBuffer := buf.With(requestBuffer.Extend(headerLen + CipherOverhead))
++		c.encodeHeader(headerBuffer, paddingLen)
++		headerKey := KDF(c.key[:], KDFSaltConstVMessHeaderPayloadAEADKey, authId, connectionNonce)[:16]
++		headerNonce := KDF(c.key[:], KDFSaltConstVMessHeaderPayloadAEADIV, authId, connectionNonce)[:12]
++		newAesGcm(headerKey).Seal(headerBuffer.Index(0), headerNonce, headerBuffer.Bytes(), authId)
++
++		var writer io.Writer
++		var bufferedWriter *bufio.BufferedWriter
++		if len(payload) > 0 {
++			bufferedWriter = bufio.NewBufferedWriter(c.Conn, buf.New())
++			writer = bufferedWriter
++		} else {
++			writer = c.Conn
++		}
++		_, err := writer.Write(requestBuffer.Bytes())
++		if err != nil {
++			return err
++		}
++		c.writer = bufio.NewExtendedWriter(CreateWriter(writer, nil, c.requestKey[:], c.requestNonce[:], c.requestKey[:], c.requestNonce[:], c.security, c.option))
++		if len(payload) > 0 {
++			_, err = c.writer.Write(payload)
++			if err != nil {
++				return err
++			}
++			err = bufferedWriter.Fallthrough()
++			if err != nil {
++				return err
++			}
++		}
++	}
++	return nil
++}
++
++func (c *rawClientConn) encodeHeader(headerBuffer *buf.Buffer, paddingLen int) error {
++	common.Must(headerBuffer.WriteByte(Version))
++	common.Must1(headerBuffer.Write(c.requestNonce[:]))
++
++	common.Must1(headerBuffer.Write(c.requestKey[:]))
++	c.responseHeader = headerBuffer.WriteRandom(1)[0]
++	common.Must(headerBuffer.WriteByte(c.option))
++	common.Must(headerBuffer.WriteByte(byte(paddingLen<<4) | c.security))
++	common.Must(headerBuffer.WriteZero())
++	common.Must(headerBuffer.WriteByte(c.command))
++	if c.command != CommandMux {
++		err := AddressSerializer.WriteAddrPort(headerBuffer, c.destination)
++		if err != nil {
++			return err
++		}
++	}
++	if paddingLen > 0 {
++		headerBuffer.Extend(paddingLen)
++	}
++	headerHash := fnv.New32a()
++	common.Must1(headerHash.Write(headerBuffer.Bytes()))
++	headerHash.Sum(headerBuffer.Extend(4)[:0])
++	return nil
++}
++
++func (c *rawClientConn) readResponse() error {
++	if c.alterId > 0 {
++		responseKey := md5.Sum(c.requestKey[:])
++		responseIv := md5.Sum(c.requestNonce[:])
++
++		headerReader := NewStreamReader(c.Conn, responseKey[:], responseIv[:])
++		response := buf.NewSize(4)
++		defer response.Release()
++		_, err := response.ReadFullFrom(headerReader, response.FreeLen())
++		if err != nil {
++			return err
++		}
++
++		if response.Byte(0) != c.responseHeader {
++			return E.New("bad response header")
++		}
++		cmdLen := response.Byte(3)
++		if cmdLen > 0 {
++			_, err = io.CopyN(io.Discard, c.Conn, int64(cmdLen))
++			if err != nil {
++				return err
++			}
++		}
++
++		reader := CreateReader(c.Conn, headerReader, c.requestKey[:], c.requestNonce[:], responseKey[:], responseIv[:], c.security, c.option)
++		if c.readBuffer {
++			reader = bufio.NewChunkReader(reader, ReadChunkSize)
++		}
++		c.reader = bufio.NewExtendedReader(reader)
++	} else {
++		_responseKey := sha256.Sum256(c.requestKey[:])
++		responseKey := _responseKey[:16]
++		_responseNonce := sha256.Sum256(c.requestNonce[:])
++		responseNonce := _responseNonce[:16]
++
++		headerLenKey := KDF(responseKey, KDFSaltConstAEADRespHeaderLenKey)[:16]
++		headerLenNonce := KDF(responseNonce, KDFSaltConstAEADRespHeaderLenIV)[:12]
++		headerLenCipher := newAesGcm(headerLenKey)
++
++		headerLenBuffer := buf.NewSize(2 + CipherOverhead)
++		defer headerLenBuffer.Release()
++
++		_, err := headerLenBuffer.ReadFullFrom(c.Conn, headerLenBuffer.FreeLen())
++		if err != nil {
++			return err
++		}
++
++		_, err = headerLenCipher.Open(headerLenBuffer.Index(0), headerLenNonce, headerLenBuffer.Bytes(), nil)
++		if err != nil {
++			return err
++		}
++
++		var headerLen uint16
++		err = binary.Read(headerLenBuffer, binary.BigEndian, &headerLen)
++		if err != nil {
++			return err
++		}
++
++		headerKey := KDF(responseKey, KDFSaltConstAEADRespHeaderPayloadKey)[:16]
++		headerNonce := KDF(responseNonce, KDFSaltConstAEADRespHeaderPayloadIV)[:12]
++		headerCipher := newAesGcm(headerKey)
++
++		headerBuffer := buf.NewSize(int(headerLen) + CipherOverhead)
++		defer headerBuffer.Release()
++
++		_, err = headerBuffer.ReadFullFrom(c.Conn, headerBuffer.FreeLen())
++		if err != nil {
++			return err
++		}
++
++		_, err = headerCipher.Open(headerBuffer.Index(0), headerNonce, headerBuffer.Bytes(), nil)
++		if err != nil {
++			return err
++		}
++		headerBuffer.Truncate(int(headerLen))
++
++		reader := CreateReader(c.Conn, nil, c.requestKey[:], c.requestNonce[:], responseKey, responseNonce, c.security, c.option)
++		if c.readBuffer {
++			reader = bufio.NewChunkReader(reader, ReadChunkSize)
++		}
++		c.reader = bufio.NewExtendedReader(reader)
++	}
++	return nil
++}
++
++func (c *rawClientConn) Close() error {
++	return common.Close(
++		c.Conn,
++		c.reader,
++	)
++}
++
++func (c *rawClientConn) FrontHeadroom() int {
++	return MaxFrontHeadroom
++}
++
++func (c *rawClientConn) RearHeadroom() int {
++	return MaxRearHeadroom
++}
++
++func (c *rawClientConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *rawClientConn) Upstream() any {
++	return c.Conn
++}
++
++type clientConn struct {
++	rawClientConn
++}
++
++func (c *clientConn) Read(p []byte) (n int, err error) {
++	if c.reader == nil {
++		err = c.readResponse()
++		if err != nil {
++			return
++		}
++	}
++	return c.reader.Read(p)
++}
++
++func (c *clientConn) Write(p []byte) (n int, err error) {
++	if c.writer == nil {
++		err = c.writeHandshake(p)
++		if err == nil {
++			n = len(p)
++		}
++		return
++	}
++	return c.writer.Write(p)
++}
++
++func (c *clientConn) ReadBuffer(buffer *buf.Buffer) error {
++	if c.reader == nil {
++		err := c.readResponse()
++		if err != nil {
++			return err
++		}
++	}
++	return c.reader.ReadBuffer(buffer)
++}
++
++func (c *clientConn) WriteBuffer(buffer *buf.Buffer) error {
++	if c.writer == nil {
++		return c.writeHandshake(buffer.Bytes())
++	}
++	return c.writer.WriteBuffer(buffer)
++}
++
++/*func (c *clientConn) ReadFrom(r io.Reader) (n int64, err error) {
++	if c.writer == nil {
++		err = c.writeHandshake(nil)
++		if err != nil {
++			return
++		}
++	}
++	return bufio.Copy(c.writer, r)
++}*/
++
++func (c *clientConn) WriteTo(w io.Writer) (n int64, err error) {
++	if c.reader == nil {
++		err = c.readResponse()
++		if err != nil {
++			return
++		}
++	}
++	return bufio.Copy(w, c.reader)
++}
++
++type clientPacketConn struct {
++	clientConn
++	destination M.Socksaddr
++}
++
++func (c *clientPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	if c.reader == nil {
++		err = c.readResponse()
++		if err != nil {
++			return
++		}
++	}
++	n, err = c.reader.Read(p)
++	if err != nil {
++		return
++	}
++	addr = c.destination.UDPAddr()
++	return
++}
++
++func (c *clientPacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	if c.writer == nil {
++		err = c.writeHandshake(nil)
++		if err != nil {
++			return
++		}
++	}
++	return c.writer.Write(p)
++}
++
++func (c *clientPacketConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksaddr, err error) {
++	if c.reader == nil {
++		err = c.readResponse()
++		if err != nil {
++			return
++		}
++	}
++	err = c.reader.ReadBuffer(buffer)
++	if err != nil {
++		return
++	}
++	destination = c.destination
++	return
++}
++
++func (c *clientPacketConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	if c.writer == nil {
++		err := c.writeHandshake(nil)
++		if err != nil {
++			buffer.Release()
++			return err
++		}
++	}
++	return c.writer.WriteBuffer(buffer)
++}
+diff --git a/third_party/sing-vmess/client_option.go b/third_party/sing-vmess/client_option.go
+new file mode 100644
+index 0000000..9cf7cc1
+--- /dev/null
++++ b/third_party/sing-vmess/client_option.go
+@@ -0,0 +1,21 @@
++package vmess
++
++type ClientOption func(*Client)
++
++func ClientWithGlobalPadding() ClientOption {
++	return func(client *Client) {
++		client.globalPadding = true
++	}
++}
++
++func ClientWithAuthenticatedLength() ClientOption {
++	return func(client *Client) {
++		client.authenticatedLength = true
++	}
++}
++
++func ClientWithTimeFunc(timeFunc TimeFunc) ClientOption {
++	return func(client *Client) {
++		client.time = timeFunc
++	}
++}
+diff --git a/third_party/sing-vmess/go.mod b/third_party/sing-vmess/go.mod
+new file mode 100644
+index 0000000..531a4ec
+--- /dev/null
++++ b/third_party/sing-vmess/go.mod
+@@ -0,0 +1,18 @@
++module github.com/sagernet/sing-vmess
++
++go 1.20
++
++require (
++	github.com/gofrs/uuid/v5 v5.3.2
++	github.com/metacubex/utls v1.7.3
++	github.com/sagernet/sing v0.7.8-0.20250909124511-ab3827767cea
++	golang.org/x/crypto v0.33.0
++)
++
++require (
++	github.com/andybalholm/brotli v1.0.6 // indirect
++	github.com/cloudflare/circl v1.3.7 // indirect
++	github.com/klauspost/compress v1.17.9 // indirect
++	golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e // indirect
++	golang.org/x/sys v0.30.0 // indirect
++)
+diff --git a/third_party/sing-vmess/go.sum b/third_party/sing-vmess/go.sum
+new file mode 100644
+index 0000000..028627b
+--- /dev/null
++++ b/third_party/sing-vmess/go.sum
+@@ -0,0 +1,22 @@
++github.com/andybalholm/brotli v1.0.6 h1:Yf9fFpf49Zrxb9NlQaluyE92/+X7UVHlhMNJN2sxfOI=
++github.com/andybalholm/brotli v1.0.6/go.mod h1:fO7iG3H7G2nSZ7m0zPUDn85XEX2GTukHGRSepvi9Eig=
++github.com/cloudflare/circl v1.3.7 h1:qlCDlTPz2n9fu58M0Nh1J/JzcFpfgkFHHX3O35r5vcU=
++github.com/cloudflare/circl v1.3.7/go.mod h1:sRTcRWXGLrKw6yIGJ+l7amYJFfAXbZG0kBSc8r4zxgA=
++github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
++github.com/gofrs/uuid/v5 v5.3.2 h1:2jfO8j3XgSwlz/wHqemAEugfnTlikAYHhnqQ8Xh4fE0=
++github.com/gofrs/uuid/v5 v5.3.2/go.mod h1:CDOjlDMVAtN56jqyRUZh58JT31Tiw7/oQyEXZV+9bD8=
++github.com/klauspost/compress v1.17.9 h1:6KIumPrER1LHsvBVuDa0r5xaG0Es51mhhB9BQB2qeMA=
++github.com/klauspost/compress v1.17.9/go.mod h1:Di0epgTjJY877eYKx5yC51cX2A2Vl2ibi7bDH9ttBbw=
++github.com/metacubex/utls v1.7.3 h1:yDcMEWojFh+t8rU9X0HPcZDPAoFze/rIIyssqivzj8A=
++github.com/metacubex/utls v1.7.3/go.mod h1:oknYT0qTOwE4hjPmZOEpzVdefnW7bAdGLvZcqmk4TLU=
++github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
++github.com/sagernet/sing v0.7.8-0.20250909124511-ab3827767cea h1:vkWFzPVlqnKq3FMpmh43ZVDbqHWapbv0Sh3vQc8oo7o=
++github.com/sagernet/sing v0.7.8-0.20250909124511-ab3827767cea/go.mod h1:ARkL0gM13/Iv5VCZmci/NuoOlePoIsW0m7BWfln/Hak=
++github.com/stretchr/testify v1.9.0 h1:HtqpIVDClZ4nwg75+f6Lvsy/wHu+3BoSGCbBAcpTsTg=
++golang.org/x/crypto v0.33.0 h1:IOBPskki6Lysi0lo9qQvbxiQ+FvsCC/YWOecCHAixus=
++golang.org/x/crypto v0.33.0/go.mod h1:bVdXmD7IV/4GdElGPozy6U7lWdRXA4qyRVGJV57uQ5M=
++golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e h1:I88y4caeGeuDQxgdoFPUq097j7kNfw6uvuiNxUBfcBk=
++golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e/go.mod h1:akd2r19cwCdwSwWeIdzYQGa/EZZyqcOdwWiwj5L5eKQ=
++golang.org/x/sys v0.30.0 h1:QjkSwP/36a20jFYWkSue1YwXzLmsV5Gfq7Eiy72C1uc=
++golang.org/x/sys v0.30.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
++gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
+diff --git a/third_party/sing-vmess/kdf.go b/third_party/sing-vmess/kdf.go
+new file mode 100644
+index 0000000..8ad241b
+--- /dev/null
++++ b/third_party/sing-vmess/kdf.go
+@@ -0,0 +1,30 @@
++package vmess
++
++import (
++	"crypto/hmac"
++	"crypto/sha256"
++	"hash"
++)
++
++func KDF(key []byte, salt string, path ...[]byte) []byte {
++	hmacCreator := &hMacCreator{value: []byte(KDFSaltConstVMessAEADKDF)}
++	hmacCreator = &hMacCreator{value: []byte(salt), parent: hmacCreator}
++	for _, v := range path {
++		hmacCreator = &hMacCreator{value: v, parent: hmacCreator}
++	}
++	hmacf := hmacCreator.Create()
++	hmacf.Write(key)
++	return hmacf.Sum(nil)
++}
++
++type hMacCreator struct {
++	parent *hMacCreator
++	value  []byte
++}
++
++func (h *hMacCreator) Create() hash.Hash {
++	if h.parent == nil {
++		return hmac.New(sha256.New, h.value)
++	}
++	return hmac.New(h.parent.Create, h.value)
++}
+diff --git a/third_party/sing-vmess/mux.go b/third_party/sing-vmess/mux.go
+new file mode 100644
+index 0000000..6e72c20
+--- /dev/null
++++ b/third_party/sing-vmess/mux.go
+@@ -0,0 +1,553 @@
++package vmess
++
++import (
++	std_bufio "bufio"
++	"context"
++	"encoding/binary"
++	"io"
++	"net"
++	"os"
++	"sync"
++	"sync/atomic"
++	"time"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++func HandleMuxConnection(ctx context.Context, conn net.Conn, source M.Socksaddr, handler Handler) error {
++	ctx, cancel := context.WithCancelCause(ctx)
++	session := &serverSession{
++		ctx:          ctx,
++		source:       source,
++		conn:         conn,
++		directWriter: bufio.NewExtendedWriter(conn),
++		handler:      handler,
++		streams:      make(map[uint16]*serverStream),
++		writer:       std_bufio.NewWriter(conn),
++	}
++	go func() {
++		<-ctx.Done()
++		session.cleanup(ctx.Err())
++	}()
++	return session.recvLoop(cancel)
++}
++
++type serverSession struct {
++	ctx          context.Context
++	source       M.Socksaddr
++	conn         net.Conn
++	directWriter N.ExtendedWriter
++	handler      Handler
++	streamAccess sync.RWMutex
++	streams      map[uint16]*serverStream
++	writer       *std_bufio.Writer
++	writeAccess  sync.Mutex
++	writeRace    uint32
++}
++
++type serverStream struct {
++	network     byte
++	destination M.Socksaddr
++	pipe        *io.PipeWriter
++}
++
++func (c *serverSession) recvLoop(cancel context.CancelCauseFunc) error {
++	for {
++		err := c.recv()
++		if err != nil {
++			cancel(err)
++			return E.Cause(err, "mux connection closed")
++		}
++	}
++}
++
++func (c *serverSession) cleanup(err error) {
++	c.streamAccess.Lock()
++	for _, stream := range c.streams {
++		_ = stream.pipe.CloseWithError(err)
++	}
++	c.streamAccess.Unlock()
++}
++
++func (c *serverSession) recv() error {
++	var length uint16
++	err := binary.Read(c.conn, binary.BigEndian, &length)
++	if err != nil {
++		return E.Cause(err, "read frame header")
++	}
++
++	var sessionID uint16
++	err = binary.Read(c.conn, binary.BigEndian, &sessionID)
++	if err != nil {
++		return err
++	}
++
++	var status byte
++	err = binary.Read(c.conn, binary.BigEndian, &status)
++	if err != nil {
++		return err
++	}
++
++	var option byte
++	err = binary.Read(c.conn, binary.BigEndian, &option)
++	if err != nil {
++		return err
++	}
++
++	var network byte
++	var destination M.Socksaddr
++	if length > 4 {
++		limitReader := io.LimitReader(c.conn, int64(length-4))
++		err = binary.Read(limitReader, binary.BigEndian, &network)
++		if err != nil {
++			return err
++		}
++		destination, err = AddressSerializer.ReadAddrPort(limitReader)
++		if err != nil {
++			return err
++		}
++		if limitReader.(*io.LimitedReader).N > 0 {
++			_, err = io.Copy(io.Discard, limitReader)
++			if err != nil {
++				return err
++			}
++		}
++	}
++
++	var stream *serverStream
++	switch status {
++	case StatusNew:
++		pipeIn, pipeOut := io.Pipe()
++		stream = &serverStream{
++			network,
++			destination,
++			pipeOut,
++		}
++		c.streamAccess.Lock()
++		c.streams[sessionID] = stream
++		c.streamAccess.Unlock()
++		switch network {
++		case NetworkTCP, NetworkUDP:
++		default:
++			return E.New("bad network: ", network)
++		}
++		go func() {
++			if network == NetworkTCP {
++				conn := &serverMuxConn{
++					sessionID,
++					pipeIn,
++					c,
++				}
++				c.handler.NewConnectionEx(c.ctx, conn, c.source, destination, nil)
++			} else {
++				conn := &serverMuxPacketConn{
++					sessionID,
++					pipeIn,
++					c,
++					destination,
++				}
++				c.handler.NewPacketConnectionEx(c.ctx, conn, c.source, destination, nil)
++			}
++		}()
++	case StatusKeep:
++		var loaded bool
++		c.streamAccess.Lock()
++		stream, loaded = c.streams[sessionID]
++		c.streamAccess.Unlock()
++		if !loaded {
++			go c.syncClose(sessionID, true)
++		}
++	case StatusEnd:
++		if option&OptionError == OptionError {
++			err = E.New("remote closed wth error")
++		}
++		c.localClose(sessionID, err)
++	case StatusKeepAlive:
++	default:
++		return E.New("bad session status: ", status)
++	}
++
++	if option&OptionData != OptionData {
++		return nil
++	}
++
++	err = binary.Read(c.conn, binary.BigEndian, &length)
++	if err != nil {
++		return err
++	}
++
++	if length == 0 {
++		return nil
++	}
++
++	if stream == nil {
++		return common.Error(io.CopyN(io.Discard, c.conn, int64(length)))
++	}
++
++	data := buf.NewSize(int(length))
++	defer data.Release()
++
++	_, err = data.ReadFullFrom(c.conn, int(length))
++	if err != nil {
++		return err
++	}
++
++	if !destination.IsValid() {
++		destination = stream.destination
++	}
++
++	err = c.recvTo(stream, data, destination)
++	if err != nil {
++		return c.close(sessionID, err)
++	}
++
++	return nil
++}
++
++func (c *serverSession) recvTo(stream *serverStream, data *buf.Buffer, destination M.Socksaddr) error {
++	if stream.network == NetworkTCP {
++		return common.Error(stream.pipe.Write(data.Bytes()))
++	} else {
++		err := binary.Write(stream.pipe, binary.BigEndian, uint16(data.Len()))
++		if err != nil {
++			return err
++		}
++		_, err = stream.pipe.Write(data.Bytes())
++		if err != nil {
++			return err
++		}
++		err = AddressSerializer.WriteAddrPort(stream.pipe, destination)
++		if err != nil {
++			return err
++		}
++		return nil
++	}
++}
++
++func (c *serverSession) syncWrite(sessionID uint16, data []byte) (int, error) {
++	writeRace := atomic.AddUint32(&c.writeRace, 1)
++	c.writeAccess.Lock()
++	defer c.writeAccess.Unlock()
++	err := c.writeFrame(sessionID, data)
++	if err != nil {
++		return 0, err
++	}
++	if writeRace == atomic.LoadUint32(&c.writeRace) {
++		err = c.writer.Flush()
++		if err != nil {
++			return 0, err
++		}
++	}
++	return len(data), nil
++}
++
++func (c *serverSession) writeFrame(sessionID uint16, data []byte) error {
++	err := binary.Write(c.writer, binary.BigEndian, uint16(4))
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, sessionID)
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint8(StatusKeep))
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint8(OptionData))
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint16(len(data)))
++	if err != nil {
++		return err
++	}
++	return common.Error(c.writer.Write(data))
++}
++
++func (c *serverSession) syncWritePacket(sessionID uint16, data []byte, destination M.Socksaddr) (int, error) {
++	writeRace := atomic.AddUint32(&c.writeRace, 1)
++	c.writeAccess.Lock()
++	defer c.writeAccess.Unlock()
++	err := c.writePacketFrame(sessionID, data, destination)
++	if err != nil {
++		return 0, err
++	}
++	if writeRace == atomic.LoadUint32(&c.writeRace) {
++		err = c.writer.Flush()
++		if err != nil {
++			return 0, err
++		}
++	}
++	return len(data), nil
++}
++
++func (c *serverSession) writePacketFrame(sessionID uint16, data []byte, destination M.Socksaddr) error {
++	err := binary.Write(c.writer, binary.BigEndian, uint16(5+AddressSerializer.AddrPortLen(destination)))
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, sessionID)
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint8(StatusKeep))
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint8(OptionData))
++	if err != nil {
++		return err
++	}
++	if destination.IsValid() {
++		err = binary.Write(c.writer, binary.BigEndian, uint8(NetworkUDP))
++		if err != nil {
++			return err
++		}
++		err = AddressSerializer.WriteAddrPort(c.writer, destination)
++		if err != nil {
++			return err
++		}
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint16(len(data)))
++	if err != nil {
++		return err
++	}
++	return common.Error(c.writer.Write(data))
++}
++
++func (c *serverSession) close(sessionID uint16, err error) error {
++	if c.localClose(sessionID, err) {
++		return c.syncClose(sessionID, err != nil)
++	}
++	return nil
++}
++
++func (c *serverSession) localClose(sessionID uint16, err error) bool {
++	var closed bool
++	c.streamAccess.Lock()
++	if session, loaded := c.streams[sessionID]; loaded {
++		delete(c.streams, sessionID)
++		_ = session.pipe.CloseWithError(err)
++		closed = true
++	}
++	c.streamAccess.Unlock()
++	return closed
++}
++
++func (c *serverSession) syncClose(sessionID uint16, hasError bool) error {
++	writeRace := atomic.AddUint32(&c.writeRace, 1)
++	c.writeAccess.Lock()
++	defer c.writeAccess.Unlock()
++	err := c.writeCloseFrame(sessionID, hasError)
++	if err != nil {
++		return err
++	}
++	if writeRace == atomic.LoadUint32(&c.writeRace) {
++		err = c.writer.Flush()
++		if err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func (c *serverSession) writeCloseFrame(sessionID uint16, hasError bool) error {
++	err := binary.Write(c.writer, binary.BigEndian, uint16(4))
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, sessionID)
++	if err != nil {
++		return err
++	}
++	err = binary.Write(c.writer, binary.BigEndian, uint8(StatusEnd))
++	if err != nil {
++		return err
++	}
++	var option uint8
++	if hasError {
++		option = OptionError
++	}
++	err = binary.Write(c.writer, binary.BigEndian, option)
++	return err
++}
++
++type serverMuxConn struct {
++	sessionID uint16
++	pipe      *io.PipeReader
++	session   *serverSession
++}
++
++func (c *serverMuxConn) Read(b []byte) (n int, err error) {
++	return c.pipe.Read(b)
++}
++
++func (c *serverMuxConn) Write(b []byte) (n int, err error) {
++	return c.session.syncWrite(c.sessionID, b)
++}
++
++func (c *serverMuxConn) WriteBuffer(buffer *buf.Buffer) error {
++	dataLen := buffer.Len()
++	header := buf.With(buffer.ExtendHeader(8))
++	common.Must(
++		binary.Write(header, binary.BigEndian, uint16(4)),
++		binary.Write(header, binary.BigEndian, c.sessionID),
++		binary.Write(header, binary.BigEndian, uint8(StatusKeep)),
++		binary.Write(header, binary.BigEndian, uint8(OptionData)),
++		binary.Write(header, binary.BigEndian, uint16(dataLen)),
++	)
++	return c.session.directWriter.WriteBuffer(buffer)
++}
++
++func (c *serverMuxConn) FrontHeadroom() int {
++	return 8
++}
++
++func (c *serverMuxConn) UpstreamWriter() any {
++	return c.session.directWriter
++}
++
++func (c *serverMuxConn) Close() error {
++	return c.session.close(c.sessionID, nil)
++}
++
++func (c *serverMuxConn) LocalAddr() net.Addr {
++	return M.Socksaddr{}
++}
++
++func (c *serverMuxConn) RemoteAddr() net.Addr {
++	return M.Socksaddr{}
++}
++
++func (c *serverMuxConn) SetDeadline(t time.Time) error {
++	return os.ErrInvalid
++}
++
++func (c *serverMuxConn) SetReadDeadline(t time.Time) error {
++	return os.ErrInvalid
++}
++
++func (c *serverMuxConn) SetWriteDeadline(t time.Time) error {
++	return os.ErrInvalid
++}
++
++func (c *serverMuxConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++var _ PacketConn = (*serverMuxPacketConn)(nil)
++
++type serverMuxPacketConn struct {
++	sessionID   uint16
++	pipe        *io.PipeReader
++	session     *serverSession
++	destination M.Socksaddr
++}
++
++func (c *serverMuxPacketConn) Read(b []byte) (n int, err error) {
++	n, _, err = c.ReadFrom(b)
++	return
++}
++
++func (c *serverMuxPacketConn) Write(b []byte) (n int, err error) {
++	return c.WriteTo(b, c.destination)
++}
++
++func (c *serverMuxPacketConn) RemoteAddr() net.Addr {
++	return c.destination.UDPAddr()
++}
++
++func (c *serverMuxPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	var length uint16
++	err = binary.Read(c.pipe, binary.BigEndian, &length)
++	if err != nil {
++		return
++	}
++	if int(length) > len(p) {
++		return 0, nil, E.Extend(io.ErrShortBuffer, "mux need ", length)
++	}
++	n, err = io.ReadFull(c.pipe, p[:length])
++	if err == nil {
++		addr, err = AddressSerializer.ReadAddrPort(c.pipe)
++	}
++	return
++}
++
++func (c *serverMuxPacketConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksaddr, err error) {
++	var length uint16
++	err = binary.Read(c.pipe, binary.BigEndian, &length)
++	if err != nil {
++		return
++	}
++	if int(length) > buffer.FreeLen() {
++		return M.Socksaddr{}, E.Extend(io.ErrShortBuffer, "mux need ", length)
++	}
++	_, err = buffer.ReadFullFrom(c.pipe, int(length))
++	if err == nil {
++		destination, err = AddressSerializer.ReadAddrPort(c.pipe)
++		if err == nil {
++			destination = destination.Unwrap()
++		}
++	}
++	return
++}
++
++func (c *serverMuxPacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	return c.session.syncWritePacket(c.sessionID, p, M.SocksaddrFromNet(addr))
++}
++
++func (c *serverMuxPacketConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	dataLen := buffer.Len()
++	header := buf.With(buffer.ExtendHeader(9 + AddressSerializer.AddrPortLen(destination)))
++	common.Must(
++		binary.Write(header, binary.BigEndian, uint16(5+AddressSerializer.AddrPortLen(destination))),
++		binary.Write(header, binary.BigEndian, c.sessionID),
++		binary.Write(header, binary.BigEndian, uint8(StatusKeep)),
++		binary.Write(header, binary.BigEndian, uint8(OptionData)),
++		binary.Write(header, binary.BigEndian, uint8(NetworkUDP)),
++	)
++	err := AddressSerializer.WriteAddrPort(header, destination)
++	if err != nil {
++		return err
++	}
++	common.Must(binary.Write(header, binary.BigEndian, uint16(dataLen)))
++	return c.session.directWriter.WriteBuffer(buffer)
++}
++
++func (c *serverMuxPacketConn) FrontHeadroom() int {
++	return 9 + M.MaxSocksaddrLength
++}
++
++func (c *serverMuxPacketConn) UpstreamWriter() any {
++	return c.session.directWriter
++}
++
++func (c *serverMuxPacketConn) Close() error {
++	return c.session.close(c.sessionID, nil)
++}
++
++func (c *serverMuxPacketConn) LocalAddr() net.Addr {
++	return M.Socksaddr{}
++}
++
++func (c *serverMuxPacketConn) SetDeadline(t time.Time) error {
++	return os.ErrInvalid
++}
++
++func (c *serverMuxPacketConn) SetReadDeadline(t time.Time) error {
++	return os.ErrInvalid
++}
++
++func (c *serverMuxPacketConn) SetWriteDeadline(t time.Time) error {
++	return os.ErrInvalid
++}
++
++func (c *serverMuxPacketConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
+diff --git a/third_party/sing-vmess/mux_wrapper.go b/third_party/sing-vmess/mux_wrapper.go
+new file mode 100644
+index 0000000..4fd3d0d
+--- /dev/null
++++ b/third_party/sing-vmess/mux_wrapper.go
+@@ -0,0 +1,160 @@
++package vmess
++
++import (
++	"encoding/binary"
++	"io"
++	"net"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type MuxConnWrapper struct {
++	net.Conn
++	writer         N.ExtendedWriter
++	destination    M.Socksaddr
++	requestWritten bool
++	remaining      int
++}
++
++func NewMuxConnWrapper(conn net.Conn, destination M.Socksaddr) *MuxConnWrapper {
++	return &MuxConnWrapper{
++		Conn:        conn,
++		writer:      bufio.NewExtendedWriter(conn),
++		destination: destination,
++	}
++}
++
++func (c *MuxConnWrapper) Read(p []byte) (n int, err error) {
++	buffer := buf.With(p)
++	err = c.ReadBuffer(buffer)
++	if err != nil {
++		return
++	}
++	n = buffer.Len()
++	return
++}
++
++func (c *MuxConnWrapper) Write(p []byte) (n int, err error) {
++	return bufio.WriteBuffer(c, buf.As(p))
++}
++
++func (c *MuxConnWrapper) ReadBuffer(buffer *buf.Buffer) error {
++	if c.remaining > 0 {
++		p := buffer.FreeBytes()
++		if c.remaining < len(p) {
++			p = p[:c.remaining]
++		}
++		n, err := c.Conn.Read(p)
++		if err != nil {
++			return err
++		}
++		c.remaining -= n
++		buffer.Truncate(n)
++		return nil
++	}
++	start := buffer.Start()
++	_, err := buffer.ReadFullFrom(c.Conn, 6)
++	if err != nil {
++		return err
++	}
++	var length uint16
++	err = binary.Read(buffer, binary.BigEndian, &length)
++	if err != nil {
++		return err
++	}
++	header, err := buffer.ReadBytes(4)
++	if err != nil {
++		return err
++	}
++
++	switch header[2] {
++	case StatusNew:
++		return E.New("unexpected frame new")
++	case StatusKeep:
++		if length > 4 {
++			_, err = io.CopyN(io.Discard, c.Conn, int64(length-4))
++			if err != nil {
++				return err
++			}
++		}
++	case StatusEnd:
++		return io.EOF
++	case StatusKeepAlive:
++	default:
++		return E.New("unexpected frame: ", buffer.Byte(2))
++	}
++	// option error
++	if header[3]&2 == 2 {
++		return E.Cause(net.ErrClosed, "remote closed")
++	}
++	// option data
++	if header[3]&1 != 1 {
++		buffer.Resize(start, 0)
++		return c.ReadBuffer(buffer)
++	} else {
++		err = binary.Read(c.Conn, binary.BigEndian, &length)
++		if err != nil {
++			return err
++		}
++		c.remaining = int(length)
++		buffer.Resize(start, 0)
++		return c.ReadBuffer(buffer)
++	}
++}
++
++func (c *MuxConnWrapper) WriteBuffer(buffer *buf.Buffer) error {
++	dataLen := buffer.Len()
++	addrLen := M.SocksaddrSerializer.AddrPortLen(c.destination)
++	if !c.requestWritten {
++		header := buf.With(buffer.ExtendHeader(c.frontHeadroom(addrLen)))
++		common.Must(
++			binary.Write(header, binary.BigEndian, uint16(5+addrLen)),
++			header.WriteByte(0),
++			header.WriteByte(0),
++			header.WriteByte(1), // frame type new
++			header.WriteByte(1), // option data
++			header.WriteByte(NetworkTCP),
++		)
++		err := AddressSerializer.WriteAddrPort(header, c.destination)
++		if err != nil {
++			return err
++		}
++		common.Must(binary.Write(header, binary.BigEndian, uint16(dataLen)))
++		c.requestWritten = true
++	} else {
++		header := buffer.ExtendHeader(c.frontHeadroom(addrLen))
++		binary.BigEndian.PutUint16(header, 4)
++		header[2] = 0
++		header[3] = 0
++		header[4] = 2 // frame keep
++		header[5] = 1 // option data
++		binary.BigEndian.PutUint16(header[6:], uint16(dataLen))
++	}
++	return c.writer.WriteBuffer(buffer)
++}
++
++func (c *MuxConnWrapper) frontHeadroom(addrLen int) int {
++	if !c.requestWritten {
++		var headerLen int
++		headerLen += 2 // frame len
++		headerLen += 5 // frame header
++		headerLen += addrLen
++		headerLen += 2 // payload len
++		return headerLen
++	} else {
++		return 8
++	}
++}
++
++func (c *MuxConnWrapper) FrontHeadroom() int {
++	return c.frontHeadroom(M.MaxSocksaddrLength)
++}
++
++func (c *MuxConnWrapper) Upstream() any {
++	return c.Conn
++}
+diff --git a/third_party/sing-vmess/packetaddr/conn.go b/third_party/sing-vmess/packetaddr/conn.go
+new file mode 100644
+index 0000000..1ebf8f5
+--- /dev/null
++++ b/third_party/sing-vmess/packetaddr/conn.go
+@@ -0,0 +1,104 @@
++package packetaddr
++
++import (
++	"net"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type PacketConn struct {
++	N.NetPacketConn
++	bindAddr M.Socksaddr
++}
++
++func NewConn(conn net.PacketConn, bindAddr M.Socksaddr) *PacketConn {
++	return &PacketConn{
++		bufio.NewPacketConn(conn),
++		bindAddr,
++	}
++}
++
++func NewBindConn(conn net.Conn) *PacketConn {
++	return &PacketConn{
++		bufio.NewUnbindPacketConn(conn),
++		M.Socksaddr{},
++	}
++}
++
++func (c *PacketConn) RemoteAddr() net.Addr {
++	return c.bindAddr
++}
++
++func (c *PacketConn) Read(b []byte) (n int, err error) {
++	n, _, err = c.ReadFrom(b)
++	return
++}
++
++func (c *PacketConn) Write(b []byte) (n int, err error) {
++	return c.WriteTo(b, c.RemoteAddr())
++}
++
++func (c *PacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	buffer := buf.With(p)
++	var destination M.Socksaddr
++	destination, err = c.ReadPacket(buffer)
++	if err != nil {
++		return
++	}
++	n = copy(p, buffer.Bytes())
++	if destination.IsFqdn() {
++		addr = destination
++	} else {
++		addr = destination.UDPAddr()
++	}
++	return
++}
++
++func (c *PacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	destination := M.SocksaddrFromNet(addr)
++	buffer := buf.NewSize(AddressSerializer.AddrPortLen(destination) + len(p))
++	defer buffer.Release()
++	err = AddressSerializer.WriteAddrPort(buffer, destination)
++	if err != nil {
++		return
++	}
++	common.Must1(buffer.Write(p))
++	return c.NetPacketConn.WriteTo(buffer.Bytes(), c.bindAddr.UDPAddr())
++}
++
++func (c *PacketConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksaddr, err error) {
++	_, err = c.NetPacketConn.ReadPacket(buffer)
++	if err != nil {
++		return
++	}
++	destination, err = AddressSerializer.ReadAddrPort(buffer)
++	if err != nil {
++		return
++	}
++	return destination.Unwrap(), nil
++}
++
++func (c *PacketConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	if destination.IsFqdn() {
++		return E.Extend(ErrFqdnUnsupported, destination.Fqdn)
++	}
++	header := buf.With(buffer.ExtendHeader(AddressSerializer.AddrPortLen(destination)))
++	err := AddressSerializer.WriteAddrPort(header, destination)
++	if err != nil {
++		return err
++	}
++	return c.NetPacketConn.WritePacket(buffer, c.bindAddr)
++}
++
++func (c *PacketConn) FrontHeadroom() int {
++	return M.MaxIPSocksaddrLength
++}
++
++func (c *PacketConn) Upstream() any {
++	return c.NetPacketConn
++}
+diff --git a/third_party/sing-vmess/packetaddr/packetaddr.go b/third_party/sing-vmess/packetaddr/packetaddr.go
+new file mode 100644
+index 0000000..00fea41
+--- /dev/null
++++ b/third_party/sing-vmess/packetaddr/packetaddr.go
+@@ -0,0 +1,15 @@
++package packetaddr
++
++import (
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++)
++
++const SeqPacketMagicAddress = "sp.packet-addr.v2fly.arpa"
++
++var AddressSerializer = M.NewSerializer(
++	M.AddressFamilyByte(0x01, M.AddressFamilyIPv4),
++	M.AddressFamilyByte(0x02, M.AddressFamilyIPv6),
++)
++
++var ErrFqdnUnsupported = E.New("packetaddr: fqdn unsupported")
+diff --git a/third_party/sing-vmess/protocol.go b/third_party/sing-vmess/protocol.go
+new file mode 100644
+index 0000000..5073393
+--- /dev/null
++++ b/third_party/sing-vmess/protocol.go
+@@ -0,0 +1,373 @@
++package vmess
++
++import (
++	"crypto/aes"
++	"crypto/cipher"
++	"crypto/md5"
++	"encoding/binary"
++	"hash/crc32"
++	"io"
++	"runtime"
++	"time"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++
++	"github.com/gofrs/uuid/v5"
++	"golang.org/x/crypto/chacha20poly1305"
++	"golang.org/x/crypto/sha3"
++)
++
++const (
++	Version              = 1
++	ReadChunkSize        = 16384
++	WriteChunkSize       = 15000
++	CacheDurationSeconds = 120
++	MaxPaddingSize       = 64
++	MaxFrontHeadroom     = 2 + CipherOverhead
++	MaxRearHeadroom      = CipherOverhead*2 + MaxPaddingSize
++)
++
++const (
++	SecurityTypeLegacy           = 1
++	SecurityTypeAuto             = 2
++	SecurityTypeAes128Gcm        = 3
++	SecurityTypeChacha20Poly1305 = 4
++	SecurityTypeNone             = 5
++	SecurityTypeZero             = 6
++)
++
++const (
++	CommandTCP = 1
++	CommandUDP = 2
++	CommandMux = 3
++)
++
++const (
++	RequestOptionChunkStream         = 1
++	RequestOptionConnectionReuse     = 2
++	RequestOptionChunkMasking        = 4
++	RequestOptionGlobalPadding       = 8
++	RequestOptionAuthenticatedLength = 16
++)
++
++// nonce in java called iv
++
++const (
++	KDFSaltConstAuthIDEncryptionKey             = "AES Auth ID Encryption"
++	KDFSaltConstAEADRespHeaderLenKey            = "AEAD Resp Header Len Key"
++	KDFSaltConstAEADRespHeaderLenIV             = "AEAD Resp Header Len IV"
++	KDFSaltConstAEADRespHeaderPayloadKey        = "AEAD Resp Header Key"
++	KDFSaltConstAEADRespHeaderPayloadIV         = "AEAD Resp Header IV"
++	KDFSaltConstVMessAEADKDF                    = "VMess AEAD KDF"
++	KDFSaltConstVMessHeaderPayloadAEADKey       = "VMess Header AEAD Key"
++	KDFSaltConstVMessHeaderPayloadAEADIV        = "VMess Header AEAD Nonce"
++	KDFSaltConstVMessHeaderPayloadLengthAEADKey = "VMess Header AEAD Key_Length"
++	KDFSaltConstVMessHeaderPayloadLengthAEADIV  = "VMess Header AEAD Nonce_Length"
++)
++
++const (
++	CipherOverhead = 16
++)
++
++const (
++	StatusNew       = 1
++	StatusKeep      = 2
++	StatusEnd       = 3
++	StatusKeepAlive = 4
++	OptionData      = 1
++	OptionError     = 2
++	NetworkTCP      = 1
++	NetworkUDP      = 2
++)
++
++var MuxDestination = M.Socksaddr{
++	Fqdn: "v1.mux.cool",
++	Port: 666,
++}
++
++type TimeFunc = func() time.Time
++
++var (
++	ErrUnsupportedSecurityType = E.New("vmess: unsupported security type")
++	ErrInvalidChecksum         = E.New("vmess: invalid chunk checksum")
++)
++
++var AddressSerializer = M.NewSerializer(
++	M.AddressFamilyByte(0x01, M.AddressFamilyIPv4),
++	M.AddressFamilyByte(0x03, M.AddressFamilyIPv6),
++	M.AddressFamilyByte(0x02, M.AddressFamilyFqdn),
++	M.PortThenAddress(),
++)
++
++func Key(user uuid.UUID) (key [16]byte) {
++	md5hash := md5.New()
++	common.Must1(md5hash.Write(user[:]))
++	common.Must1(md5hash.Write([]byte("c48619fe-8f02-49e0-b9e9-edf763e17e21")))
++	md5hash.Sum(key[:0])
++	return
++}
++
++func AlterId(user uuid.UUID) uuid.UUID {
++	md5hash := md5.New()
++	common.Must1(md5hash.Write(user[:]))
++	common.Must1(md5hash.Write([]byte("16167dc8-16b6-4e6d-b8bb-65dd68113a81")))
++	var newUser uuid.UUID
++	for {
++		md5hash.Sum(newUser[:0])
++		if user != newUser {
++			return newUser
++		}
++		common.Must1(md5hash.Write([]byte("533eff8a-4113-4b10-b5ce-0f5d76b98cd2")))
++	}
++}
++
++func AuthID(key [16]byte, time time.Time, buffer *buf.Buffer) {
++	common.Must(binary.Write(buffer, binary.BigEndian, time.Unix()))
++	buffer.WriteRandom(4)
++	common.Must(binary.Write(buffer, binary.BigEndian, crc32.ChecksumIEEE(buffer.Bytes())))
++	aesBlock, err := aes.NewCipher(KDF(key[:], KDFSaltConstAuthIDEncryptionKey)[:16])
++	common.Must(err)
++	aesBlock.Encrypt(buffer.Bytes(), buffer.Bytes())
++}
++
++func AutoSecurityType() byte {
++	if runtime.GOARCH == "amd64" || runtime.GOARCH == "s390x" || runtime.GOARCH == "arm64" {
++		return SecurityTypeAes128Gcm
++	}
++	return SecurityTypeChacha20Poly1305
++}
++
++func GenerateChacha20Poly1305Key(b []byte) []byte {
++	key := make([]byte, 32)
++	checksum := md5.Sum(b)
++	copy(key, checksum[:])
++	checksum = md5.Sum(key[:16])
++	copy(key[16:], checksum[:])
++	return key
++}
++
++func CreateReader(upstream io.Reader, streamReader io.Reader, requestKey []byte, requestNonce []byte, key []byte, nonce []byte, security byte, option byte) io.Reader {
++	switch security {
++	case SecurityTypeNone:
++		var reader io.Reader
++		if option&RequestOptionChunkStream != 0 {
++			var globalPadding sha3.ShakeHash
++			if option&RequestOptionGlobalPadding != 0 {
++				globalPadding = sha3.NewShake128()
++				common.Must1(globalPadding.Write(nonce))
++			}
++			if option&RequestOptionAuthenticatedLength != 0 {
++				reader = NewAes128GcmChunkReader(upstream, requestKey, requestNonce, globalPadding)
++			} else {
++				var chunkMasking sha3.ShakeHash
++				if option&RequestOptionChunkMasking != 0 {
++					if globalPadding != nil {
++						chunkMasking = globalPadding
++					} else {
++						chunkMasking = sha3.NewShake128()
++						common.Must1(chunkMasking.Write(nonce))
++					}
++				}
++				reader = NewStreamChunkReader(upstream, chunkMasking, globalPadding)
++			}
++		}
++		if reader != nil {
++			return reader
++		} else {
++			return upstream
++		}
++	case SecurityTypeLegacy:
++		if streamReader == nil {
++			streamReader = NewStreamReader(upstream, key, nonce)
++		}
++		if option&RequestOptionChunkStream != 0 {
++			var globalPadding sha3.ShakeHash
++			if option&RequestOptionGlobalPadding != 0 {
++				globalPadding = sha3.NewShake128()
++				common.Must1(globalPadding.Write(nonce))
++			}
++			var chunkMasking sha3.ShakeHash
++			if option&RequestOptionChunkMasking != 0 {
++				if globalPadding != nil {
++					chunkMasking = globalPadding
++				} else {
++					chunkMasking = sha3.NewShake128()
++					common.Must1(chunkMasking.Write(nonce))
++				}
++			}
++			return NewStreamChecksumReader(NewStreamChunkReader(streamReader, chunkMasking, globalPadding))
++		}
++		return streamReader
++	case SecurityTypeAes128Gcm:
++		var chunkReader io.Reader
++		var globalPadding sha3.ShakeHash
++		if option&RequestOptionGlobalPadding != 0 {
++			globalPadding = sha3.NewShake128()
++			common.Must1(globalPadding.Write(nonce))
++		}
++		if option&RequestOptionAuthenticatedLength != 0 {
++			chunkReader = NewAes128GcmChunkReader(upstream, requestKey, requestNonce, globalPadding)
++		} else {
++			var chunkMasking sha3.ShakeHash
++			if option&RequestOptionChunkMasking != 0 {
++				if globalPadding != nil {
++					chunkMasking = globalPadding
++				} else {
++					chunkMasking = sha3.NewShake128()
++					common.Must1(chunkMasking.Write(nonce))
++				}
++			}
++			chunkReader = NewStreamChunkReader(upstream, chunkMasking, globalPadding)
++		}
++		return NewAes128GcmReader(chunkReader, key, nonce)
++	case SecurityTypeChacha20Poly1305:
++		var chunkReader io.Reader
++		var globalPadding sha3.ShakeHash
++		if option&RequestOptionGlobalPadding != 0 {
++			globalPadding = sha3.NewShake128()
++			common.Must1(globalPadding.Write(nonce))
++		}
++		if option&RequestOptionAuthenticatedLength != 0 {
++			chunkReader = NewChacha20Poly1305ChunkReader(upstream, requestKey, requestNonce, globalPadding)
++		} else {
++			var chunkMasking sha3.ShakeHash
++			if option&RequestOptionChunkMasking != 0 {
++				if globalPadding != nil {
++					chunkMasking = globalPadding
++				} else {
++					chunkMasking = sha3.NewShake128()
++					common.Must1(chunkMasking.Write(nonce))
++				}
++			}
++			chunkReader = NewStreamChunkReader(upstream, chunkMasking, globalPadding)
++		}
++		return NewChacha20Poly1305Reader(chunkReader, key, nonce)
++	default:
++		panic("unexpected security type")
++	}
++}
++
++func CreateWriter(upstream io.Writer, streamWriter io.Writer, requestKey []byte, requestNonce []byte, key []byte, nonce []byte, security byte, option byte) io.Writer {
++	switch security {
++	case SecurityTypeNone:
++		var writer io.Writer
++		if option&RequestOptionChunkStream != 0 {
++			var globalPadding sha3.ShakeHash
++			if option&RequestOptionGlobalPadding != 0 {
++				globalPadding = sha3.NewShake128()
++				common.Must1(globalPadding.Write(nonce))
++			}
++			if option&RequestOptionAuthenticatedLength != 0 {
++				writer = NewAes128GcmChunkWriter(upstream, requestKey, requestNonce, globalPadding)
++			} else {
++				var chunkMasking sha3.ShakeHash
++				if option&RequestOptionChunkMasking != 0 {
++					if globalPadding != nil {
++						chunkMasking = globalPadding
++					} else {
++						chunkMasking = sha3.NewShake128()
++						common.Must1(chunkMasking.Write(nonce))
++					}
++				}
++				writer = NewStreamChunkWriter(upstream, chunkMasking, globalPadding)
++			}
++		}
++		if writer != nil {
++			return writer
++		} else {
++			return upstream
++		}
++	case SecurityTypeLegacy:
++		if streamWriter == nil {
++			streamWriter = NewStreamWriter(upstream, key, nonce)
++		}
++		if option&RequestOptionChunkStream != 0 {
++			var globalPadding sha3.ShakeHash
++			if option&RequestOptionGlobalPadding != 0 {
++				globalPadding = sha3.NewShake128()
++				common.Must1(globalPadding.Write(nonce))
++			}
++			var chunkMasking sha3.ShakeHash
++			if option&RequestOptionChunkMasking != 0 {
++				if globalPadding != nil {
++					chunkMasking = globalPadding
++				} else {
++					chunkMasking = sha3.NewShake128()
++					common.Must1(chunkMasking.Write(nonce))
++				}
++			}
++			return bufio.NewChunkWriter(NewStreamChecksumWriter(NewStreamChunkWriter(streamWriter, chunkMasking, globalPadding)), WriteChunkSize)
++		}
++		return NewStreamWriter(upstream, key, nonce)
++	case SecurityTypeAes128Gcm:
++		var writer io.Writer
++		var globalPadding sha3.ShakeHash
++		if option&RequestOptionGlobalPadding != 0 {
++			globalPadding = sha3.NewShake128()
++			common.Must1(globalPadding.Write(nonce))
++		}
++		if option&RequestOptionAuthenticatedLength != 0 {
++			writer = NewAes128GcmChunkWriter(upstream, requestKey, requestNonce, globalPadding)
++		} else {
++			var chunkMasking sha3.ShakeHash
++			if option&RequestOptionChunkMasking != 0 {
++				if globalPadding != nil {
++					chunkMasking = globalPadding
++				} else {
++					chunkMasking = sha3.NewShake128()
++					common.Must1(chunkMasking.Write(nonce))
++				}
++			}
++			writer = NewStreamChunkWriter(upstream, chunkMasking, globalPadding)
++		}
++		return bufio.NewChunkWriter(NewAes128GcmWriter(writer, key, nonce), WriteChunkSize)
++	case SecurityTypeChacha20Poly1305:
++		var chunkWriter io.Writer
++		var globalPadding sha3.ShakeHash
++		if option&RequestOptionGlobalPadding != 0 {
++			globalPadding = sha3.NewShake128()
++			common.Must1(globalPadding.Write(nonce))
++		}
++		if option&RequestOptionAuthenticatedLength != 0 {
++			chunkWriter = NewChacha20Poly1305ChunkWriter(upstream, requestKey, requestNonce, globalPadding)
++		} else {
++			var chunkMasking sha3.ShakeHash
++			if option&RequestOptionChunkMasking != 0 {
++				if globalPadding != nil {
++					chunkMasking = globalPadding
++				} else {
++					chunkMasking = sha3.NewShake128()
++					common.Must1(chunkMasking.Write(nonce))
++				}
++			}
++			chunkWriter = NewStreamChunkWriter(upstream, chunkMasking, globalPadding)
++		}
++		return bufio.NewChunkWriter(NewChacha20Poly1305Writer(chunkWriter, key, nonce), WriteChunkSize)
++	default:
++		panic("unexpected security type")
++	}
++}
++
++func newAesGcm(key []byte) cipher.AEAD {
++	block, err := aes.NewCipher(key)
++	common.Must(err)
++	outCipher, err := cipher.NewGCM(block)
++	common.Must(err)
++	return outCipher
++}
++
++func newAesStream(key []byte, iv []byte, stream func(block cipher.Block, iv []byte) cipher.Stream) cipher.Stream {
++	block, err := aes.NewCipher(key)
++	common.Must(err)
++	return stream(block, iv)
++}
++
++func newChacha20Poly1305(key []byte) cipher.AEAD {
++	outCipher, err := chacha20poly1305.New(key)
++	common.Must(err)
++	return outCipher
++}
+diff --git a/third_party/sing-vmess/service.go b/third_party/sing-vmess/service.go
+new file mode 100644
+index 0000000..5129a3c
+--- /dev/null
++++ b/third_party/sing-vmess/service.go
+@@ -0,0 +1,549 @@
++package vmess
++
++import (
++	"bytes"
++	"context"
++	"crypto/aes"
++	"crypto/cipher"
++	"crypto/hmac"
++	"crypto/md5"
++	"crypto/sha256"
++	"encoding/binary"
++	"hash/crc32"
++	"io"
++	"math"
++	"net"
++	"time"
++	"unsafe"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/auth"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++	"github.com/sagernet/sing/common/replay"
++	"github.com/sagernet/sing/common/rw"
++
++	"github.com/gofrs/uuid/v5"
++)
++
++type Handler interface {
++	N.TCPConnectionHandlerEx
++	N.UDPConnectionHandlerEx
++}
++
++var (
++	ErrBadHeader    = E.New("bad header")
++	ErrBadTimestamp = E.New("bad timestamp")
++	ErrReplay       = E.New("replayed request")
++	ErrBadRequest   = E.New("bad request")
++	ErrBadVersion   = E.New("bad version")
++)
++
++type Service[U comparable] struct {
++	userKey              map[U][16]byte
++	userIdCipher         map[U]cipher.Block
++	replayFilter         replay.Filter
++	handler              Handler
++	time                 func() time.Time
++	disableHeaderProtect bool
++	alterIds             map[U][][16]byte
++	alterIdUpdateTime    map[U]int64
++	alterIdMap           map[[16]byte]legacyUserEntry[U]
++	alterIdUpdateTask    *time.Ticker
++	alterIdUpdateDone    chan struct{}
++}
++
++type legacyUserEntry[U comparable] struct {
++	User  U
++	Time  int64
++	Index int
++}
++
++func NewService[U comparable](handler Handler, options ...ServiceOption) *Service[U] {
++	service := &Service[U]{
++		replayFilter: replay.NewSimple(time.Second * 120),
++		handler:      handler,
++		time:         time.Now,
++	}
++	anyService := (*Service[string])(unsafe.Pointer(service))
++	for _, option := range options {
++		option(anyService)
++	}
++	return service
++}
++
++func (s *Service[U]) UpdateUsers(userList []U, userIdList []string, alterIdList []int) error {
++	userKeyMap := make(map[U][16]byte)
++	userIdCipherMap := make(map[U]cipher.Block)
++	userAlterIds := make(map[U][][16]byte)
++	for i, user := range userList {
++		userId := userIdList[i]
++		userUUID, err := uuid.FromString(userId)
++		if err != nil {
++			userUUID = uuid.NewV5(uuid.Nil, userId)
++		}
++		userCmdKey := Key(userUUID)
++		userKeyMap[user] = userCmdKey
++		userIdCipher, err := aes.NewCipher(KDF(userCmdKey[:], KDFSaltConstAuthIDEncryptionKey)[:16])
++		if err != nil {
++			return err
++		}
++		userIdCipherMap[user] = userIdCipher
++		alterId := alterIdList[i]
++		if alterId > 0 {
++			alterIds := make([][16]byte, 0, alterId)
++			currentId := userUUID
++			for j := 0; j < alterId; j++ {
++				currentId = AlterId(currentId)
++				alterIds = append(alterIds, currentId)
++			}
++			userAlterIds[user] = alterIds
++		}
++	}
++	s.userKey = userKeyMap
++	s.userIdCipher = userIdCipherMap
++	s.alterIds = userAlterIds
++	s.alterIdUpdateTime = make(map[U]int64)
++	s.generateLegacyKeys()
++	return nil
++}
++
++func (s *Service[U]) Start() error {
++	const updateInterval = 10 * time.Second
++	if len(s.alterIds) > 0 {
++		s.alterIdUpdateTask = time.NewTicker(updateInterval)
++		s.alterIdUpdateDone = make(chan struct{})
++		go s.loopGenerateLegacyKeys()
++	}
++	return nil
++}
++
++func (s *Service[U]) Close() error {
++	if s.alterIdUpdateTask != nil {
++		s.alterIdUpdateTask.Stop()
++		close(s.alterIdUpdateDone)
++	}
++	return nil
++}
++
++func (s *Service[U]) loopGenerateLegacyKeys() {
++	for {
++		select {
++		case <-s.alterIdUpdateDone:
++			return
++		case <-s.alterIdUpdateTask.C:
++		}
++		s.generateLegacyKeys()
++	}
++}
++
++func (s *Service[U]) generateLegacyKeys() {
++	nowSec := s.time().Unix()
++	endSec := nowSec + CacheDurationSeconds
++	var hashValue [16]byte
++
++	userAlterIdMap := make(map[[16]byte]legacyUserEntry[U])
++	userAlterIdUpdateTime := make(map[U]int64)
++
++	for user, alterIds := range s.alterIds {
++		beginSec := s.alterIdUpdateTime[user]
++		if beginSec < nowSec-CacheDurationSeconds {
++			beginSec = nowSec - CacheDurationSeconds
++		}
++		for i, alterId := range alterIds {
++			idHash := hmac.New(md5.New, alterId[:])
++			for ts := beginSec; ts <= endSec; ts++ {
++				common.Must(binary.Write(idHash, binary.BigEndian, uint64(ts)))
++				idHash.Sum(hashValue[:0])
++				idHash.Reset()
++				userAlterIdMap[hashValue] = legacyUserEntry[U]{user, ts, i}
++			}
++		}
++		userAlterIdUpdateTime[user] = nowSec
++	}
++	s.alterIdUpdateTime = userAlterIdUpdateTime
++	s.alterIdMap = userAlterIdMap
++}
++
++func (s *Service[U]) NewConnection(ctx context.Context, conn net.Conn, source M.Socksaddr, onClose N.CloseHandlerFunc) error {
++	const headerLenBufferLen = 2 + CipherOverhead
++	const aeadMinHeaderLen = 16 + headerLenBufferLen + 8 + CipherOverhead + 42
++	minHeaderLen := aeadMinHeaderLen
++	if len(s.alterIds) > 0 {
++		minHeaderLen = 16 + 38
++	}
++
++	requestBuffer := buf.New()
++	defer requestBuffer.Release()
++
++	if !s.disableHeaderProtect {
++		n, err := requestBuffer.ReadOnceFrom(conn)
++		if err != nil {
++			return err
++		}
++		if n < minHeaderLen {
++			return ErrBadHeader
++		}
++	} else {
++		_, err := requestBuffer.ReadAtLeastFrom(conn, minHeaderLen)
++		if err != nil {
++			return err
++		}
++	}
++
++	authId := requestBuffer.To(16)
++	var decodedId [16]byte
++	var user U
++	var found bool
++	for currUser, userIdBlock := range s.userIdCipher {
++		userIdBlock.Decrypt(decodedId[:], authId)
++		timestamp := int64(binary.BigEndian.Uint64(decodedId[:]))
++		checksum := binary.BigEndian.Uint32(decodedId[12:])
++		if crc32.ChecksumIEEE(decodedId[:12]) != checksum {
++			continue
++		}
++		if math.Abs(math.Abs(float64(timestamp))-float64(time.Now().Unix())) > 120 {
++			return ErrBadTimestamp
++		}
++		if !s.replayFilter.Check(decodedId[:]) {
++			return ErrReplay
++		}
++		user = currUser
++		found = true
++		break
++	}
++
++	var legacyProtocol bool
++	var legacyTimestamp uint64
++	if !found {
++		copy(decodedId[:], authId)
++		if currUser, loaded := s.alterIdMap[decodedId]; loaded {
++			found = true
++			legacyProtocol = true
++			user = currUser.User
++			legacyTimestamp = uint64(currUser.Time)
++		}
++	}
++	if !found {
++		return ErrBadRequest
++	}
++
++	ctx = auth.ContextWithUser(ctx, user)
++	cmdKey := s.userKey[user]
++	var headerReader io.Reader
++	var headerBuffer []byte
++
++	var reader io.Reader
++	var err error
++	if legacyProtocol {
++		requestBuffer.Advance(16)
++		reader = io.MultiReader(bytes.NewReader(requestBuffer.Bytes()), conn)
++
++		timeHash := md5.New()
++		common.Must(binary.Write(timeHash, binary.BigEndian, legacyTimestamp))
++		common.Must(binary.Write(timeHash, binary.BigEndian, legacyTimestamp))
++		common.Must(binary.Write(timeHash, binary.BigEndian, legacyTimestamp))
++		common.Must(binary.Write(timeHash, binary.BigEndian, legacyTimestamp))
++		userKey := s.userKey[user]
++		headerReader = NewStreamReader(reader, userKey[:], timeHash.Sum(nil))
++		headerBuffer = make([]byte, 38)
++		_, err = io.ReadFull(headerReader, headerBuffer)
++		if err != nil {
++			return E.Extend(ErrBadHeader, io.ErrShortBuffer)
++		}
++	} else {
++		if requestBuffer.Len() < aeadMinHeaderLen {
++			return ErrBadHeader
++		}
++
++		reader = conn
++
++		const nonceIndex = 16 + headerLenBufferLen
++		connectionNonce := requestBuffer.Range(nonceIndex, nonceIndex+8)
++
++		lengthKey := KDF(cmdKey[:], KDFSaltConstVMessHeaderPayloadLengthAEADKey, authId, connectionNonce)[:16]
++		lengthNonce := KDF(cmdKey[:], KDFSaltConstVMessHeaderPayloadLengthAEADIV, authId, connectionNonce)[:12]
++		lengthBuffer, err := newAesGcm(lengthKey).Open(requestBuffer.Index(16), lengthNonce, requestBuffer.Range(16, nonceIndex), authId)
++		if err != nil {
++			return err
++		}
++
++		const headerIndex = nonceIndex + 8
++		headerLength := int(binary.BigEndian.Uint16(lengthBuffer))
++		needRead := headerLength + headerIndex + CipherOverhead - requestBuffer.Len()
++		if needRead > 0 {
++			_, err = requestBuffer.ReadFullFrom(conn, needRead)
++			if err != nil {
++				return err
++			}
++		}
++
++		headerKey := KDF(cmdKey[:], KDFSaltConstVMessHeaderPayloadAEADKey, authId, connectionNonce)[:16]
++		headerNonce := KDF(cmdKey[:], KDFSaltConstVMessHeaderPayloadAEADIV, authId, connectionNonce)[:12]
++		headerBuffer, err = newAesGcm(headerKey).Open(requestBuffer.Index(headerIndex), headerNonce, requestBuffer.Range(headerIndex, headerIndex+headerLength+CipherOverhead), authId)
++		if err != nil {
++			return err
++		}
++		// replace with < if support mux
++		if len(headerBuffer) <= 38 {
++			return E.Extend(ErrBadHeader, io.ErrShortBuffer)
++		}
++		requestBuffer.Advance(headerIndex + headerLength + CipherOverhead)
++		headerReader = bytes.NewReader(headerBuffer[38:])
++	}
++
++	version := headerBuffer[0]
++	if version != Version {
++		return E.Extend(ErrBadVersion, version)
++	}
++
++	requestBodyKey := make([]byte, 16)
++	requestBodyNonce := make([]byte, 16)
++
++	copy(requestBodyKey, headerBuffer[17:33])
++	copy(requestBodyNonce, headerBuffer[1:17])
++
++	responseHeader := headerBuffer[33]
++	option := headerBuffer[34]
++	paddingLen := int(headerBuffer[35] >> 4)
++	security := headerBuffer[35] & 0x0F
++	command := headerBuffer[37]
++	switch command {
++	case CommandTCP, CommandUDP, CommandMux:
++	default:
++		return E.New("unknown command: ", command)
++	}
++	if command == CommandUDP && option == 0 {
++		return E.New("bad packet connection")
++	}
++	var destination M.Socksaddr
++	if command != CommandMux {
++		destination, err = AddressSerializer.ReadAddrPort(headerReader)
++		if err != nil {
++			return err
++		}
++	}
++	if paddingLen > 0 {
++		_, err = io.CopyN(io.Discard, headerReader, int64(paddingLen))
++		if err != nil {
++			return E.Extend(ErrBadHeader, "bad padding")
++		}
++	}
++	err = rw.SkipN(headerReader, 4)
++	if err != nil {
++		return err
++	}
++	if !legacyProtocol && requestBuffer.Len() > 0 {
++		reader = bufio.NewCachedReader(reader, requestBuffer.ToOwned())
++	}
++	reader = CreateReader(reader, nil, requestBodyKey, requestBodyNonce, requestBodyKey, requestBodyNonce, security, option)
++	if option&RequestOptionChunkStream != 0 && command == CommandTCP || command == CommandMux {
++		reader = bufio.NewChunkReader(reader, ReadChunkSize)
++	}
++	rawConn := rawServerConn{
++		Conn:           conn,
++		legacyProtocol: legacyProtocol,
++		requestKey:     requestBodyKey,
++		requestNonce:   requestBodyNonce,
++		responseHeader: responseHeader,
++		security:       security,
++		option:         option,
++		reader:         bufio.NewExtendedReader(reader),
++	}
++
++	switch command {
++	case CommandTCP:
++		s.handler.NewConnectionEx(ctx, &serverConn{rawConn}, source, destination, onClose)
++	case CommandUDP:
++		s.handler.NewPacketConnectionEx(ctx, &serverPacketConn{rawConn, destination}, source, destination, onClose)
++	case CommandMux:
++		return HandleMuxConnection(ctx, &serverConn{rawConn}, source, s.handler)
++	default:
++		return E.New("unknown command: ", command)
++	}
++	return nil
++}
++
++var _ N.EarlyWriter = (*rawServerConn)(nil)
++
++type rawServerConn struct {
++	net.Conn
++	legacyProtocol bool
++	requestKey     []byte
++	requestNonce   []byte
++	responseHeader byte
++	security       byte
++	option         byte
++	reader         N.ExtendedReader
++	writer         N.ExtendedWriter
++}
++
++func (c *rawServerConn) writeResponse() error {
++	if c.legacyProtocol {
++		responseKey := md5.Sum(c.requestKey)
++		responseNonce := md5.Sum(c.requestNonce)
++		headerWriter := NewStreamWriter(c.Conn, responseKey[:], responseNonce[:])
++		_, err := headerWriter.Write([]byte{c.responseHeader, c.option, 0, 0})
++		if err != nil {
++			return E.Cause(err, "write response")
++		}
++		c.writer = bufio.NewExtendedWriter(CreateWriter(c.Conn, headerWriter, c.requestKey, c.requestNonce, responseKey[:], responseNonce[:], c.security, c.option))
++	} else {
++		responseBuffer := buf.NewSize(2 + CipherOverhead + 4 + CipherOverhead)
++		defer responseBuffer.Release()
++
++		_responseKey := sha256.Sum256(c.requestKey[:])
++		responseKey := _responseKey[:16]
++		_responseNonce := sha256.Sum256(c.requestNonce[:])
++		responseNonce := _responseNonce[:16]
++
++		headerLenKey := KDF(responseKey, KDFSaltConstAEADRespHeaderLenKey)[:16]
++		headerLenNonce := KDF(responseNonce, KDFSaltConstAEADRespHeaderLenIV)[:12]
++		headerLenCipher := newAesGcm(headerLenKey)
++		binary.BigEndian.PutUint16(responseBuffer.Extend(2), 4)
++		headerLenCipher.Seal(responseBuffer.Index(0), headerLenNonce, responseBuffer.Bytes(), nil)
++		responseBuffer.Extend(CipherOverhead)
++
++		headerKey := KDF(responseKey, KDFSaltConstAEADRespHeaderPayloadKey)[:16]
++		headerNonce := KDF(responseNonce, KDFSaltConstAEADRespHeaderPayloadIV)[:12]
++		headerCipher := newAesGcm(headerKey)
++		common.Must(
++			responseBuffer.WriteByte(c.responseHeader),
++			responseBuffer.WriteByte(c.option),
++			responseBuffer.WriteZeroN(2),
++		)
++		const headerIndex = 2 + CipherOverhead
++		headerCipher.Seal(responseBuffer.Index(headerIndex), headerNonce, responseBuffer.From(headerIndex), nil)
++		responseBuffer.Extend(CipherOverhead)
++
++		_, err := c.Conn.Write(responseBuffer.Bytes())
++		if err != nil {
++			return err
++		}
++
++		c.writer = bufio.NewExtendedWriter(CreateWriter(c.Conn, nil, c.requestKey, c.requestNonce, responseKey, responseNonce, c.security, c.option))
++	}
++	return nil
++}
++
++func (c *rawServerConn) Close() error {
++	return common.Close(
++		c.Conn,
++		c.reader,
++	)
++}
++
++func (c *rawServerConn) FrontHeadroom() int {
++	return MaxFrontHeadroom
++}
++
++func (c *rawServerConn) RearHeadroom() int {
++	return MaxRearHeadroom
++}
++
++func (c *rawServerConn) NeedHandshakeForWrite() bool {
++	return c.writer == nil
++}
++
++func (c *rawServerConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *rawServerConn) Upstream() any {
++	return c.Conn
++}
++
++type serverConn struct {
++	rawServerConn
++}
++
++func (c *serverConn) Read(b []byte) (n int, err error) {
++	return c.reader.Read(b)
++}
++
++func (c *serverConn) Write(b []byte) (n int, err error) {
++	if c.writer == nil {
++		err = c.writeResponse()
++		if err != nil {
++			return
++		}
++	}
++	return c.writer.Write(b)
++}
++
++func (c *serverConn) ReadBuffer(buffer *buf.Buffer) error {
++	return c.reader.ReadBuffer(buffer)
++}
++
++func (c *serverConn) WriteBuffer(buffer *buf.Buffer) error {
++	if c.writer == nil {
++		err := c.writeResponse()
++		if err != nil {
++			buffer.Release()
++			return err
++		}
++	}
++	return c.writer.WriteBuffer(buffer)
++}
++
++func (c *serverConn) WriteTo(w io.Writer) (n int64, err error) {
++	return bufio.Copy(w, c.reader)
++}
++
++func (c *serverConn) ReadFrom(r io.Reader) (n int64, err error) {
++	if c.writer == nil {
++		err = c.writeResponse()
++		if err != nil {
++			return
++		}
++	}
++	return bufio.Copy(c.writer, r)
++}
++
++var _ PacketConn = (*serverPacketConn)(nil)
++
++type serverPacketConn struct {
++	rawServerConn
++	destination M.Socksaddr
++}
++
++func (c *serverPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	n, err = c.reader.Read(p)
++	if err != nil {
++		return
++	}
++	addr = c.destination.UDPAddr()
++	return
++}
++
++func (c *serverPacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	if c.writer == nil {
++		err = c.writeResponse()
++		if err != nil {
++			return
++		}
++	}
++	return c.writer.Write(p)
++}
++
++func (c *serverPacketConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksaddr, err error) {
++	err = c.reader.ReadBuffer(buffer)
++	if err != nil {
++		return
++	}
++	destination = c.destination
++	return
++}
++
++func (c *serverPacketConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	if c.writer == nil {
++		err := c.writeResponse()
++		if err != nil {
++			return err
++		}
++	}
++	return c.writer.WriteBuffer(buffer)
++}
+diff --git a/third_party/sing-vmess/service_option.go b/third_party/sing-vmess/service_option.go
+new file mode 100644
+index 0000000..3b412ad
+--- /dev/null
++++ b/third_party/sing-vmess/service_option.go
+@@ -0,0 +1,15 @@
++package vmess
++
++type ServiceOption func(service *Service[string])
++
++func ServiceWithTimeFunc(timeFunc TimeFunc) ServiceOption {
++	return func(service *Service[string]) {
++		service.time = timeFunc
++	}
++}
++
++func ServiceWithDisableHeaderProtection() ServiceOption {
++	return func(service *Service[string]) {
++		service.disableHeaderProtect = true
++	}
++}
+diff --git a/third_party/sing-vmess/vless/client.go b/third_party/sing-vmess/vless/client.go
+new file mode 100644
+index 0000000..a7d1a82
+--- /dev/null
++++ b/third_party/sing-vmess/vless/client.go
+@@ -0,0 +1,286 @@
++package vless
++
++import (
++	"encoding/binary"
++	"io"
++	"net"
++	"sync"
++
++	"github.com/sagernet/sing-vmess"
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	"github.com/sagernet/sing/common/logger"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++
++	"github.com/gofrs/uuid/v5"
++)
++
++type Client struct {
++	key    [16]byte
++	flow   string
++	logger logger.Logger
++}
++
++func NewClient(userId string, flow string, logger logger.Logger) (*Client, error) {
++	user, err := uuid.FromString(userId)
++	if err != nil {
++		user = uuid.NewV5(uuid.Nil, userId)
++	}
++	switch flow {
++	case "", "xtls-rprx-vision":
++	default:
++		return nil, E.New("unsupported flow: " + flow)
++	}
++	return &Client{user, flow, logger}, nil
++}
++
++func (c *Client) prepareConn(conn net.Conn, tlsConn net.Conn) (net.Conn, error) {
++	if c.flow == FlowVision {
++		protocolConn, err := NewVisionConn(conn, tlsConn, c.key, c.logger)
++		if err != nil {
++			return nil, E.Cause(err, "initialize vision")
++		}
++		conn = protocolConn
++	}
++	return conn, nil
++}
++
++func (c *Client) DialConn(conn net.Conn, destination M.Socksaddr) (net.Conn, error) {
++	remoteConn := NewConn(conn, c.key, vmess.CommandTCP, destination, c.flow)
++	protocolConn, err := c.prepareConn(remoteConn, conn)
++	if err != nil {
++		return nil, err
++	}
++	return protocolConn, common.Error(remoteConn.Write(nil))
++}
++
++func (c *Client) DialEarlyConn(conn net.Conn, destination M.Socksaddr) (net.Conn, error) {
++	return c.prepareConn(NewConn(conn, c.key, vmess.CommandTCP, destination, c.flow), conn)
++}
++
++func (c *Client) DialPacketConn(conn net.Conn, destination M.Socksaddr) (*PacketConn, error) {
++	serverConn := &PacketConn{Conn: conn, key: c.key, destination: destination, flow: c.flow}
++	return serverConn, common.Error(serverConn.Write(nil))
++}
++
++func (c *Client) DialEarlyPacketConn(conn net.Conn, destination M.Socksaddr) (*PacketConn, error) {
++	return &PacketConn{Conn: conn, key: c.key, destination: destination, flow: c.flow}, nil
++}
++
++func (c *Client) DialXUDPPacketConn(conn net.Conn, destination M.Socksaddr) (vmess.PacketConn, error) {
++	remoteConn := NewConn(conn, c.key, vmess.CommandTCP, destination, c.flow)
++	protocolConn, err := c.prepareConn(remoteConn, conn)
++	if err != nil {
++		return nil, err
++	}
++	return vmess.NewXUDPConn(protocolConn, destination), common.Error(remoteConn.Write(nil))
++}
++
++func (c *Client) DialEarlyXUDPPacketConn(conn net.Conn, destination M.Socksaddr) (vmess.PacketConn, error) {
++	remoteConn := NewConn(conn, c.key, vmess.CommandMux, destination, c.flow)
++	protocolConn, err := c.prepareConn(remoteConn, conn)
++	if err != nil {
++		return nil, err
++	}
++	return vmess.NewXUDPConn(protocolConn, destination), common.Error(remoteConn.Write(nil))
++}
++
++var (
++	_ N.EarlyReader = (*Conn)(nil)
++	_ N.EarlyWriter = (*Conn)(nil)
++)
++
++type Conn struct {
++	N.ExtendedConn
++	request        Request
++	requestWritten bool
++	responseRead   bool
++}
++
++func NewConn(conn net.Conn, uuid [16]byte, command byte, destination M.Socksaddr, flow string) *Conn {
++	return &Conn{
++		ExtendedConn: bufio.NewExtendedConn(conn),
++		request: Request{
++			UUID:        uuid,
++			Command:     command,
++			Destination: destination,
++			Flow:        flow,
++		},
++	}
++}
++
++func (c *Conn) Read(b []byte) (n int, err error) {
++	if !c.responseRead {
++		err = ReadResponse(c.ExtendedConn)
++		if err != nil {
++			return
++		}
++		c.responseRead = true
++	}
++	return c.ExtendedConn.Read(b)
++}
++
++func (c *Conn) ReadBuffer(buffer *buf.Buffer) error {
++	if !c.responseRead {
++		err := ReadResponse(c.ExtendedConn)
++		if err != nil {
++			return err
++		}
++		c.responseRead = true
++	}
++	return c.ExtendedConn.ReadBuffer(buffer)
++}
++
++func (c *Conn) Write(b []byte) (n int, err error) {
++	if !c.requestWritten {
++		err = WriteRequest(c.ExtendedConn, c.request, b)
++		if err == nil {
++			n = len(b)
++		}
++		c.requestWritten = true
++		return
++	}
++	return c.ExtendedConn.Write(b)
++}
++
++func (c *Conn) WriteBuffer(buffer *buf.Buffer) error {
++	if !c.requestWritten {
++		err := EncodeRequest(c.request, buf.With(buffer.ExtendHeader(RequestLen(c.request))))
++		if err != nil {
++			return err
++		}
++		c.requestWritten = true
++	}
++	return c.ExtendedConn.WriteBuffer(buffer)
++}
++
++func (c *Conn) ReaderReplaceable() bool {
++	return c.responseRead
++}
++
++func (c *Conn) WriterReplaceable() bool {
++	return c.requestWritten
++}
++
++func (c *Conn) NeedHandshakeForRead() bool {
++	return !c.responseRead
++}
++
++func (c *Conn) NeedHandshakeForWrite() bool {
++	return !c.requestWritten
++}
++
++func (c *Conn) FrontHeadroom() int {
++	if c.requestWritten {
++		return 0
++	}
++	return RequestLen(c.request)
++}
++
++func (c *Conn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *Conn) Upstream() any {
++	return c.ExtendedConn
++}
++
++type PacketConn struct {
++	net.Conn
++	access         sync.Mutex
++	key            [16]byte
++	destination    M.Socksaddr
++	flow           string
++	requestWritten bool
++	responseRead   bool
++}
++
++func (c *PacketConn) Read(b []byte) (n int, err error) {
++	if !c.responseRead {
++		err = ReadResponse(c.Conn)
++		if err != nil {
++			return
++		}
++		c.responseRead = true
++	}
++	var length uint16
++	err = binary.Read(c.Conn, binary.BigEndian, &length)
++	if err != nil {
++		return
++	}
++	if len(b) < int(length) {
++		return 0, io.ErrShortBuffer
++	}
++	return io.ReadFull(c.Conn, b[:length])
++}
++
++func (c *PacketConn) Write(b []byte) (n int, err error) {
++	if !c.requestWritten {
++		c.access.Lock()
++		if c.requestWritten {
++			c.access.Unlock()
++		} else {
++			err = WritePacketRequest(c.Conn, Request{c.key, vmess.CommandUDP, c.destination, c.flow}, nil)
++			if err == nil {
++				n = len(b)
++			}
++			c.requestWritten = true
++			c.access.Unlock()
++		}
++	}
++	err = binary.Write(c.Conn, binary.BigEndian, uint16(len(b)))
++	if err != nil {
++		return
++	}
++	return c.Conn.Write(b)
++}
++
++func (c *PacketConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	defer buffer.Release()
++	dataLen := buffer.Len()
++	binary.BigEndian.PutUint16(buffer.ExtendHeader(2), uint16(dataLen))
++	if !c.requestWritten {
++		c.access.Lock()
++		if c.requestWritten {
++			c.access.Unlock()
++		} else {
++			err := WritePacketRequest(c.Conn, Request{c.key, vmess.CommandUDP, c.destination, c.flow}, buffer.Bytes())
++			c.requestWritten = true
++			c.access.Unlock()
++			return err
++		}
++	}
++	return common.Error(c.Conn.Write(buffer.Bytes()))
++}
++
++func (c *PacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	n, err = c.Read(p)
++	if err != nil {
++		return
++	}
++	if c.destination.IsFqdn() {
++		addr = c.destination
++	} else {
++		addr = c.destination.UDPAddr()
++	}
++	return
++}
++
++func (c *PacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	return c.Write(p)
++}
++
++func (c *PacketConn) FrontHeadroom() int {
++	return 2
++}
++
++func (c *PacketConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *PacketConn) Upstream() any {
++	return c.Conn
++}
+diff --git a/third_party/sing-vmess/vless/constant.go b/third_party/sing-vmess/vless/constant.go
+new file mode 100644
+index 0000000..fb27af5
+--- /dev/null
++++ b/third_party/sing-vmess/vless/constant.go
+@@ -0,0 +1,40 @@
++package vless
++
++import (
++	"bytes"
++
++	"github.com/sagernet/sing/common/buf"
++)
++
++var (
++	tls13SupportedVersions  = []byte{0x00, 0x2b, 0x00, 0x02, 0x03, 0x04}
++	tlsClientHandShakeStart = []byte{0x16, 0x03}
++	tlsServerHandShakeStart = []byte{0x16, 0x03, 0x03}
++	tlsApplicationDataStart = []byte{0x17, 0x03, 0x03}
++)
++
++const (
++	commandPaddingContinue byte = iota
++	commandPaddingEnd
++	commandPaddingDirect
++)
++
++var tls13CipherSuiteDic = map[uint16]string{
++	0x1301: "TLS_AES_128_GCM_SHA256",
++	0x1302: "TLS_AES_256_GCM_SHA384",
++	0x1303: "TLS_CHACHA20_POLY1305_SHA256",
++	0x1304: "TLS_AES_128_CCM_SHA256",
++	0x1305: "TLS_AES_128_CCM_8_SHA256",
++}
++
++func reshapeBuffer(b []byte) []*buf.Buffer {
++	const bufferLimit = 8192 - 21
++	if len(b) < bufferLimit {
++		return []*buf.Buffer{buf.As(b)}
++	}
++	index := int32(bytes.LastIndex(b, tlsApplicationDataStart))
++	if index <= 0 {
++		index = 8192 / 2
++	}
++	return []*buf.Buffer{buf.As(b[:index]), buf.As(b[index:])}
++}
+diff --git a/third_party/sing-vmess/vless/protocol.go b/third_party/sing-vmess/vless/protocol.go
+new file mode 100644
+index 0000000..c99e15d
+--- /dev/null
++++ b/third_party/sing-vmess/vless/protocol.go
+@@ -0,0 +1,290 @@
++package vless
++
++import (
++	"bytes"
++	"encoding/binary"
++	"io"
++
++	"github.com/sagernet/sing-vmess"
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	"github.com/sagernet/sing/common/rw"
++	"github.com/sagernet/sing/common/varbin"
++)
++
++const (
++	Version    = 0
++	FlowVision = "xtls-rprx-vision"
++)
++
++type Request struct {
++	UUID        [16]byte
++	Command     byte
++	Destination M.Socksaddr
++	Flow        string
++}
++
++func ReadRequest(reader io.Reader) (*Request, error) {
++	var request Request
++
++	var version uint8
++	err := binary.Read(reader, binary.BigEndian, &version)
++	if err != nil {
++		return nil, err
++	}
++	if version != Version {
++		return nil, E.New("unknown version: ", version)
++	}
++
++	_, err = io.ReadFull(reader, request.UUID[:])
++	if err != nil {
++		return nil, err
++	}
++
++	var addonsLen uint8
++	err = binary.Read(reader, binary.BigEndian, &addonsLen)
++	if err != nil {
++		return nil, err
++	}
++
++	if addonsLen > 0 {
++		addonsBytes := make([]byte, addonsLen)
++		_, err = io.ReadFull(reader, addonsBytes)
++		if err != nil {
++			return nil, err
++		}
++
++		addons, err := readAddons(bytes.NewReader(addonsBytes))
++		if err != nil {
++			return nil, err
++		}
++		request.Flow = addons.Flow
++	}
++
++	err = binary.Read(reader, binary.BigEndian, &request.Command)
++	if err != nil {
++		return nil, err
++	}
++
++	if request.Command != vmess.CommandMux {
++		request.Destination, err = vmess.AddressSerializer.ReadAddrPort(reader)
++		if err != nil {
++			return nil, err
++		}
++	}
++
++	return &request, nil
++}
++
++type Addons struct {
++	Flow string
++	Seed string
++}
++
++// func readAddons(reader varbin.Reader) (*Addons, error) {
++func readAddons(reader *bytes.Reader) (*Addons, error) {
++	var addons Addons
++	for reader.Len() > 0 {
++		protoHeader, err := reader.ReadByte()
++		if err != nil {
++			return nil, err
++		}
++		switch protoHeader {
++		case (1 << 3) | 2:
++			flowLen, err := binary.ReadUvarint(reader)
++			if err != nil {
++				return nil, err
++			}
++			flowBytes := make([]byte, flowLen)
++			_, err = io.ReadFull(reader, flowBytes)
++			if err != nil {
++				return nil, err
++			}
++			addons.Flow = string(flowBytes)
++		case (2 << 3) | 2:
++			seedLen, err := binary.ReadUvarint(reader)
++			if err != nil {
++				return nil, err
++			}
++			seedBytes := make([]byte, seedLen)
++			_, err = io.ReadFull(reader, seedBytes)
++			if err != nil {
++				return nil, err
++			}
++			addons.Seed = string(seedBytes)
++		default:
++			return nil, E.New("unknown protobuf message header: ", protoHeader)
++		}
++	}
++	return &addons, nil
++}
++
++func WriteRequest(writer io.Writer, request Request, payload []byte) error {
++	var requestLen int
++	requestLen += 1  // version
++	requestLen += 16 // uuid
++	requestLen += 1  // protobuf length
++
++	var addonsLen int
++	if request.Flow != "" {
++		addonsLen += 1 // protobuf header
++		addonsLen += varbin.UvarintLen(uint64(len(request.Flow)))
++		// addonsLen += varbin.UvarintLen(uint64(len(request.Flow)))
++		addonsLen += len(request.Flow)
++		requestLen += addonsLen
++	}
++	requestLen += 1 // command
++	if request.Command != vmess.CommandMux {
++		requestLen += vmess.AddressSerializer.AddrPortLen(request.Destination)
++	}
++	requestLen += len(payload)
++	buffer := buf.NewSize(requestLen)
++	defer buffer.Release()
++	common.Must(
++		buffer.WriteByte(Version),
++		common.Error(buffer.Write(request.UUID[:])),
++		buffer.WriteByte(byte(addonsLen)),
++	)
++	if addonsLen > 0 {
++		common.Must(buffer.WriteByte(10))
++		binary.PutUvarint(buffer.Extend(varbin.UvarintLen(uint64(len(request.Flow)))), uint64(len(request.Flow)))
++		common.Must(common.Error(buffer.WriteString(request.Flow)))
++	}
++	common.Must(
++		buffer.WriteByte(request.Command),
++	)
++
++	if request.Command != vmess.CommandMux {
++		err := vmess.AddressSerializer.WriteAddrPort(buffer, request.Destination)
++		if err != nil {
++			return err
++		}
++	}
++
++	common.Must1(buffer.Write(payload))
++	return common.Error(writer.Write(buffer.Bytes()))
++}
++
++func EncodeRequest(request Request, buffer *buf.Buffer) error {
++	var addonsLen int
++	if request.Flow != "" {
++		addonsLen += 1 // protobuf header
++		addonsLen += varbin.UvarintLen(uint64(len(request.Flow)))
++		addonsLen += len(request.Flow)
++	}
++	common.Must(
++		buffer.WriteByte(Version),
++		common.Error(buffer.Write(request.UUID[:])),
++		buffer.WriteByte(byte(addonsLen)),
++	)
++	if addonsLen > 0 {
++		common.Must(buffer.WriteByte(10))
++		binary.PutUvarint(buffer.Extend(varbin.UvarintLen(uint64(len(request.Flow)))), uint64(len(request.Flow)))
++		common.Must(common.Error(buffer.WriteString(request.Flow)))
++	}
++	common.Must(
++		buffer.WriteByte(request.Command),
++	)
++
++	if request.Command != vmess.CommandMux {
++		err := vmess.AddressSerializer.WriteAddrPort(buffer, request.Destination)
++		if err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func RequestLen(request Request) int {
++	var requestLen int
++	requestLen += 1  // version
++	requestLen += 16 // uuid
++	requestLen += 1  // protobuf length
++
++	var addonsLen int
++	if request.Flow != "" {
++		addonsLen += 1 // protobuf header
++		addonsLen += varbin.UvarintLen(uint64(len(request.Flow)))
++		addonsLen += len(request.Flow)
++		requestLen += addonsLen
++	}
++	requestLen += 1 // command
++	if request.Command != vmess.CommandMux {
++		requestLen += vmess.AddressSerializer.AddrPortLen(request.Destination)
++	}
++	return requestLen
++}
++
++func WritePacketRequest(writer io.Writer, request Request, payload []byte) error {
++	var requestLen int
++	requestLen += 1  // version
++	requestLen += 16 // uuid
++	requestLen += 1  // protobuf length
++	var addonsLen int
++	/*if request.Flow != "" {
++		addonsLen += 1 // protobuf header
++		addonsLen += varbin.UvarintLen(uint64(len(request.Flow)))
++		addonsLen += len(request.Flow)
++		requestLen += addonsLen
++	}*/
++	requestLen += 1 // command
++	requestLen += vmess.AddressSerializer.AddrPortLen(request.Destination)
++	if len(payload) > 0 {
++		requestLen += 2
++		requestLen += len(payload)
++	}
++	buffer := buf.NewSize(requestLen)
++	defer buffer.Release()
++	common.Must(
++		buffer.WriteByte(Version),
++		common.Error(buffer.Write(request.UUID[:])),
++		buffer.WriteByte(byte(addonsLen)),
++	)
++
++	if addonsLen > 0 {
++		common.Must(buffer.WriteByte(10))
++		binary.PutUvarint(buffer.Extend(varbin.UvarintLen(uint64(len(request.Flow)))), uint64(len(request.Flow)))
++		common.Must(common.Error(buffer.WriteString(request.Flow)))
++	}
++
++	common.Must(buffer.WriteByte(vmess.CommandUDP))
++
++	err := vmess.AddressSerializer.WriteAddrPort(buffer, request.Destination)
++	if err != nil {
++		return err
++	}
++
++	if len(payload) > 0 {
++		common.Must(
++			binary.Write(buffer, binary.BigEndian, uint16(len(payload))),
++			common.Error(buffer.Write(payload)),
++		)
++	}
++
++	return common.Error(writer.Write(buffer.Bytes()))
++}
++
++func ReadResponse(reader io.Reader) error {
++	var version byte
++	err := binary.Read(reader, binary.BigEndian, &version)
++	if err != nil {
++		return err
++	}
++	if version != Version {
++		return E.New("unknown version: ", version)
++	}
++	var protobufLength byte
++	err = binary.Read(reader, binary.BigEndian, &protobufLength)
++	if err != nil {
++		return err
++	}
++	if protobufLength > 0 {
++		err = rw.SkipN(reader, int(protobufLength))
++		if err != nil {
++			return err
++		}
++	}
++	return nil
++}
+diff --git a/third_party/sing-vmess/vless/service.go b/third_party/sing-vmess/vless/service.go
+new file mode 100644
+index 0000000..9d37f4a
+--- /dev/null
++++ b/third_party/sing-vmess/vless/service.go
+@@ -0,0 +1,247 @@
++package vless
++
++import (
++	"context"
++	"encoding/binary"
++	"io"
++	"net"
++
++	"github.com/sagernet/sing-vmess"
++	"github.com/sagernet/sing/common/auth"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	"github.com/sagernet/sing/common/logger"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++
++	"github.com/gofrs/uuid/v5"
++)
++
++type Service[T comparable] struct {
++	userMap  map[[16]byte]T
++	userFlow map[T]string
++	logger   logger.Logger
++	handler  Handler
++}
++
++type Handler interface {
++	N.TCPConnectionHandlerEx
++	N.UDPConnectionHandlerEx
++}
++
++func NewService[T comparable](logger logger.Logger, handler Handler) *Service[T] {
++	return &Service[T]{
++		logger:  logger,
++		handler: handler,
++	}
++}
++
++func (s *Service[T]) UpdateUsers(userList []T, userUUIDList []string, userFlowList []string) {
++	userMap := make(map[[16]byte]T)
++	userFlowMap := make(map[T]string)
++	for i, userName := range userList {
++		userID, err := uuid.FromString(userUUIDList[i])
++		if err != nil {
++			userID = uuid.NewV5(uuid.Nil, userUUIDList[i])
++		}
++		userMap[userID] = userName
++		userFlowMap[userName] = userFlowList[i]
++	}
++	s.userMap = userMap
++	s.userFlow = userFlowMap
++}
++
++func (s *Service[T]) NewConnection(ctx context.Context, conn net.Conn, source M.Socksaddr, onClose N.CloseHandlerFunc) error {
++	request, err := ReadRequest(conn)
++	if err != nil {
++		return err
++	}
++	user, loaded := s.userMap[request.UUID]
++	if !loaded {
++		return E.New("unknown UUID: ", uuid.FromBytesOrNil(request.UUID[:]))
++	}
++	ctx = auth.ContextWithUser(ctx, user)
++	userFlow := s.userFlow[user]
++	if request.Flow == FlowVision && request.Command == vmess.NetworkUDP {
++		return E.New(FlowVision, " flow does not support UDP")
++	} else if request.Flow != userFlow {
++		return E.New("flow mismatch: expected ", flowName(userFlow), ", but got ", flowName(request.Flow))
++	}
++
++	if request.Command == vmess.CommandUDP {
++		s.handler.NewPacketConnectionEx(ctx, &serverPacketConn{ExtendedConn: bufio.NewExtendedConn(conn), destination: request.Destination}, source, request.Destination, onClose)
++		return nil
++	}
++	responseConn := &serverConn{ExtendedConn: bufio.NewExtendedConn(conn)}
++	switch userFlow {
++	case FlowVision:
++		conn, err = NewVisionConn(responseConn, conn, request.UUID, s.logger)
++		if err != nil {
++			return E.Cause(err, "initialize vision")
++		}
++	case "":
++		conn = responseConn
++	default:
++		return E.New("unknown flow: ", userFlow)
++	}
++	switch request.Command {
++	case vmess.CommandTCP:
++		s.handler.NewConnectionEx(ctx, conn, source, request.Destination, onClose)
++		return nil
++	case vmess.CommandMux:
++		return vmess.HandleMuxConnection(ctx, conn, source, s.handler)
++	default:
++		return E.New("unknown command: ", request.Command)
++	}
++}
++
++func flowName(value string) string {
++	if value == "" {
++		return "none"
++	}
++	return value
++}
++
++type serverConn struct {
++	N.ExtendedConn
++	responseWritten bool
++}
++
++func (c *serverConn) Read(b []byte) (n int, err error) {
++	return c.ExtendedConn.Read(b)
++}
++
++func (c *serverConn) Write(b []byte) (n int, err error) {
++	if !c.responseWritten {
++		buffer := buf.NewSize(2 + len(b))
++		buffer.WriteByte(Version)
++		buffer.WriteByte(0)
++		buffer.Write(b)
++		_, err = c.ExtendedConn.Write(buffer.Bytes())
++		buffer.Release()
++		if err == nil {
++			n = len(b)
++		}
++		c.responseWritten = true
++		return
++	}
++	return c.ExtendedConn.Write(b)
++}
++
++func (c *serverConn) WriteBuffer(buffer *buf.Buffer) error {
++	if !c.responseWritten {
++		header := buffer.ExtendHeader(2)
++		header[0] = Version
++		header[1] = 0
++		c.responseWritten = true
++	}
++	return c.ExtendedConn.WriteBuffer(buffer)
++}
++
++func (c *serverConn) FrontHeadroom() int {
++	if c.responseWritten {
++		return 0
++	}
++	return 2
++}
++
++func (c *serverConn) ReaderReplaceable() bool {
++	return true
++}
++
++func (c *serverConn) WriterReplaceable() bool {
++	return c.responseWritten
++}
++
++func (c *serverConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *serverConn) Upstream() any {
++	return c.ExtendedConn
++}
++
++type serverPacketConn struct {
++	N.ExtendedConn
++	responseWritten bool
++	destination     M.Socksaddr
++}
++
++func (c *serverPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	var packetLen uint16
++	err = binary.Read(c.ExtendedConn, binary.BigEndian, &packetLen)
++	if err != nil {
++		return
++	}
++	if len(p) < int(packetLen) {
++		err = io.ErrShortBuffer
++		return
++	}
++	n, err = io.ReadFull(c.ExtendedConn, p[:packetLen])
++	if err != nil {
++		return
++	}
++	if c.destination.IsFqdn() {
++		addr = c.destination
++	} else {
++		addr = c.destination.UDPAddr()
++	}
++	return
++}
++
++func (c *serverPacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	if !c.responseWritten {
++		_, err = c.ExtendedConn.Write([]byte{Version, 0})
++		if err != nil {
++			return
++		}
++		c.responseWritten = true
++	}
++	err = binary.Write(c.ExtendedConn, binary.BigEndian, uint16(len(p)))
++	if err != nil {
++		return
++	}
++	return c.ExtendedConn.Write(p)
++}
++
++func (c *serverPacketConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksaddr, err error) {
++	var packetLen uint16
++	err = binary.Read(c.ExtendedConn, binary.BigEndian, &packetLen)
++	if err != nil {
++		return
++	}
++
++	_, err = buffer.ReadFullFrom(c.ExtendedConn, int(packetLen))
++	if err != nil {
++		return
++	}
++
++	destination = c.destination
++	return
++}
++
++func (c *serverPacketConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	if !c.responseWritten {
++		_, err := c.ExtendedConn.Write([]byte{Version, 0})
++		if err != nil {
++			return err
++		}
++		c.responseWritten = true
++	}
++	packetLen := buffer.Len()
++	binary.BigEndian.PutUint16(buffer.ExtendHeader(2), uint16(packetLen))
++	return c.ExtendedConn.WriteBuffer(buffer)
++}
++
++func (c *serverPacketConn) FrontHeadroom() int {
++	return 2
++}
++
++func (c *serverPacketConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *serverPacketConn) Upstream() any {
++	return c.ExtendedConn
++}
+diff --git a/third_party/sing-vmess/vless/vision.go b/third_party/sing-vmess/vless/vision.go
+new file mode 100644
+index 0000000..0c5ac32
+--- /dev/null
++++ b/third_party/sing-vmess/vless/vision.go
+@@ -0,0 +1,396 @@
++package vless
++
++import (
++	"bytes"
++	"crypto/rand"
++	"crypto/tls"
++	"io"
++	"math/big"
++	"net"
++	"reflect"
++	"sync"
++	"time"
++	"unsafe"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	"github.com/sagernet/sing/common/logger"
++	N "github.com/sagernet/sing/common/network"
++)
++
++var tlsRegistry []func(conn net.Conn) (loaded bool, netConn net.Conn, reflectType reflect.Type, reflectPointer uintptr)
++
++func init() {
++	tlsRegistry = append(tlsRegistry, func(conn net.Conn) (loaded bool, netConn net.Conn, reflectType reflect.Type, reflectPointer uintptr) {
++		tlsConn, loaded := N.CastReader[*tls.Conn](conn)
++		if !loaded {
++			return
++		}
++		return true, tlsConn.NetConn(), reflect.TypeOf(tlsConn).Elem(), uintptr(unsafe.Pointer(tlsConn))
++	})
++}
++
++const xrayChunkSize = 8192
++
++type VisionConn struct {
++	net.Conn
++	reader      *bufio.ChunkReader
++	writer      N.VectorisedWriter
++	writeAccess sync.Mutex
++	input       *bytes.Reader
++	rawInput    *bytes.Buffer
++	netConn     net.Conn
++	logger      logger.Logger
++
++	userUUID               [16]byte
++	isTLS                  bool
++	numberOfPacketToFilter int
++	isTLS12orAbove         bool
++	remainingServerHello   int32
++	cipher                 uint16
++	enableXTLS             bool
++	isPadding              bool
++	directWrite            bool
++	writeUUID              bool
++	withinPaddingBuffers   bool
++	remainingContent       int
++	remainingPadding       int
++	currentCommand         byte
++	paddingHeader          [5]byte
++	paddingHeaderLen       int
++	directRead             bool
++	remainingBuffers       []*buf.Buffer
++}
++
++func NewVisionConn(conn net.Conn, tlsConn net.Conn, userUUID [16]byte, logger logger.Logger) (*VisionConn, error) {
++	var (
++		loaded         bool
++		reflectType    reflect.Type
++		reflectPointer uintptr
++		netConn        net.Conn
++	)
++	for _, tlsCreator := range tlsRegistry {
++		loaded, netConn, reflectType, reflectPointer = tlsCreator(tlsConn)
++		if loaded {
++			break
++		}
++	}
++	if !loaded {
++		return nil, E.New("vision: not a valid supported TLS connection: ", reflect.TypeOf(tlsConn))
++	}
++	input, _ := reflectType.FieldByName("input")
++	rawInput, _ := reflectType.FieldByName("rawInput")
++	return &VisionConn{
++		Conn:     conn,
++		reader:   bufio.NewChunkReader(conn, xrayChunkSize),
++		writer:   bufio.NewVectorisedWriter(conn),
++		input:    (*bytes.Reader)(unsafe.Pointer(reflectPointer + input.Offset)),
++		rawInput: (*bytes.Buffer)(unsafe.Pointer(reflectPointer + rawInput.Offset)),
++		netConn:  netConn,
++		logger:   logger,
++
++		userUUID:               userUUID,
++		numberOfPacketToFilter: 8,
++		remainingServerHello:   -1,
++		isPadding:              true,
++		writeUUID:              true,
++		withinPaddingBuffers:   true,
++		remainingContent:       -1,
++		remainingPadding:       -1,
++	}, nil
++}
++
++func (c *VisionConn) Read(p []byte) (n int, err error) {
++	for len(c.remainingBuffers) > 0 {
++		newN, _ := c.remainingBuffers[0].Read(p[n:])
++		if c.remainingBuffers[0].IsEmpty() {
++			c.remainingBuffers[0].Release()
++			c.remainingBuffers = c.remainingBuffers[1:]
++		}
++		n += newN
++		if n == len(p) {
++			break
++		}
++	}
++	if n > 0 {
++		return
++	}
++	if c.directRead {
++		return c.netConn.Read(p)
++	}
++	var bufferBytes []byte
++	var chunkBuffer *buf.Buffer
++	if len(p) > xrayChunkSize {
++		n, err = c.Conn.Read(p)
++		if err != nil {
++			return
++		}
++		bufferBytes = p[:n]
++	} else {
++		chunkBuffer, err = c.reader.ReadChunk()
++		if err != nil {
++			return 0, err
++		}
++		bufferBytes = chunkBuffer.Bytes()
++	}
++	if c.withinPaddingBuffers || c.numberOfPacketToFilter > 0 {
++		buffers := c.unPadding(bufferBytes)
++		if chunkBuffer != nil {
++			chunkBuffer.Reset()
++		}
++		if c.remainingContent == 0 && c.remainingPadding == 0 {
++			if c.currentCommand == commandPaddingEnd {
++				c.withinPaddingBuffers = false
++				c.remainingContent = -1
++				c.remainingPadding = -1
++			} else if c.currentCommand == commandPaddingDirect {
++				c.withinPaddingBuffers = false
++				c.directRead = true
++
++				inputBuffer, err := io.ReadAll(c.input)
++				if err != nil {
++					return 0, err
++				}
++				buffers = append(buffers, buf.As(inputBuffer))
++
++				rawInputBuffer, err := io.ReadAll(c.rawInput)
++				if err != nil {
++					return 0, err
++				}
++
++				buffers = append(buffers, buf.As(rawInputBuffer))
++
++				c.logger.Trace("XtlsRead readV")
++			} else if c.currentCommand == commandPaddingContinue {
++				c.withinPaddingBuffers = true
++			} else {
++				return 0, E.New("unknown command ", c.currentCommand)
++			}
++		} else if c.remainingContent > 0 || c.remainingPadding > 0 {
++			c.withinPaddingBuffers = true
++		} else {
++			c.withinPaddingBuffers = false
++		}
++		if c.numberOfPacketToFilter > 0 {
++			c.filterTLS(buf.ToSliceMulti(buffers))
++		}
++		c.remainingBuffers = buffers
++		return c.Read(p)
++	} else {
++		if c.numberOfPacketToFilter > 0 {
++			c.filterTLS([][]byte{bufferBytes})
++		}
++		if chunkBuffer != nil {
++			c.remainingBuffers = append(c.remainingBuffers, buf.As(chunkBuffer.Bytes()))
++			chunkBuffer.Reset() // chunkBuffer should not be release and only reused after c.remainingBuffers be emptied, so must reset at here
++			return c.Read(p)
++		}
++		return
++	}
++}
++
++func (c *VisionConn) Write(p []byte) (n int, err error) {
++	c.writeAccess.Lock()
++	defer c.writeAccess.Unlock()
++	if c.numberOfPacketToFilter > 0 {
++		c.filterTLS([][]byte{p})
++	}
++	if c.isPadding {
++		inputLen := len(p)
++		buffers := reshapeBuffer(p)
++		var specIndex int
++		for i, buffer := range buffers {
++			if c.isTLS && buffer.Len() > 6 && bytes.Equal(tlsApplicationDataStart, buffer.To(3)) {
++				var command byte = commandPaddingEnd
++				if c.enableXTLS {
++					c.directWrite = true
++					specIndex = i
++					command = commandPaddingDirect
++				}
++				c.isPadding = false
++				buffers[i] = c.padding(buffer, command)
++				break
++			} else if !c.isTLS12orAbove && c.numberOfPacketToFilter <= 1 {
++				c.isPadding = false
++				buffers[i] = c.padding(buffer, commandPaddingEnd)
++				break
++			}
++			buffers[i] = c.padding(buffer, commandPaddingContinue)
++		}
++		if c.directWrite {
++			encryptedBuffer := buffers[:specIndex+1]
++			err = c.writer.WriteVectorised(encryptedBuffer)
++			if err != nil {
++				return
++			}
++			buffers = buffers[specIndex+1:]
++			c.writer = bufio.NewVectorisedWriter(c.netConn)
++			if len(buffers) > 0 {
++				c.logger.Trace("XtlsWrite writeV ", specIndex, " ", buf.LenMulti(encryptedBuffer), " ", len(buffers))
++				time.Sleep(5 * time.Millisecond) // wtf
++			}
++		}
++		if len(buffers) > 0 {
++			err = c.writer.WriteVectorised(buffers)
++		}
++		if err == nil {
++			n = inputLen
++		}
++		return
++	}
++	if c.directWrite {
++		return c.netConn.Write(p)
++	} else {
++		return c.Conn.Write(p)
++	}
++}
++
++func (c *VisionConn) filterTLS(buffers [][]byte) {
++	for _, buffer := range buffers {
++		c.numberOfPacketToFilter--
++		if len(buffer) > 6 {
++			if buffer[0] == 22 && buffer[1] == 3 && buffer[2] == 3 {
++				c.isTLS = true
++				if buffer[5] == 2 {
++					c.isTLS12orAbove = true
++					c.remainingServerHello = (int32(buffer[3])<<8 | int32(buffer[4])) + 5
++					if len(buffer) >= 79 && c.remainingServerHello >= 79 {
++						sessionIdLen := int32(buffer[43])
++						cipherSuite := buffer[43+sessionIdLen+1 : 43+sessionIdLen+3]
++						c.cipher = uint16(cipherSuite[0])<<8 | uint16(cipherSuite[1])
++					} else {
++						c.logger.Trace("XtlsFilterTls short server hello, tls 1.2 or older? ", len(buffer), " ", c.remainingServerHello)
++					}
++				}
++			} else if bytes.Equal(tlsClientHandShakeStart, buffer[:2]) && buffer[5] == 1 {
++				c.isTLS = true
++				c.logger.Trace("XtlsFilterTls found tls client hello! ", len(buffer))
++			}
++		}
++		if c.remainingServerHello > 0 {
++			end := int(c.remainingServerHello)
++			if end > len(buffer) {
++				end = len(buffer)
++			}
++			c.remainingServerHello -= int32(end)
++			if bytes.Contains(buffer[:end], tls13SupportedVersions) {
++				cipher, ok := tls13CipherSuiteDic[c.cipher]
++				if ok && cipher != "TLS_AES_128_CCM_8_SHA256" {
++					c.enableXTLS = true
++				}
++				c.logger.Trace("XtlsFilterTls found tls 1.3! ", len(buffer), " ", c.cipher, " ", c.enableXTLS)
++				c.numberOfPacketToFilter = 0
++				return
++			} else if c.remainingServerHello == 0 {
++				c.logger.Trace("XtlsFilterTls found tls 1.2! ", len(buffer))
++				c.numberOfPacketToFilter = 0
++				return
++			}
++		}
++		if c.numberOfPacketToFilter == 0 {
++			c.logger.Trace("XtlsFilterTls stop filtering ", len(buffer))
++		}
++	}
++}
++
++func (c *VisionConn) padding(buffer *buf.Buffer, command byte) *buf.Buffer {
++	contentLen := 0
++	paddingLen := 0
++	if buffer != nil {
++		contentLen = buffer.Len()
++	}
++	if contentLen < 900 && c.isTLS {
++		l, _ := rand.Int(rand.Reader, big.NewInt(500))
++		paddingLen = int(l.Int64()) + 900 - contentLen
++	} else {
++		l, _ := rand.Int(rand.Reader, big.NewInt(256))
++		paddingLen = int(l.Int64())
++	}
++	var bufferLen int
++	if c.writeUUID {
++		bufferLen += 16
++	}
++	bufferLen += 5
++	if buffer != nil {
++		bufferLen += buffer.Len()
++	}
++	bufferLen += paddingLen
++	newBuffer := buf.NewSize(bufferLen)
++	if c.writeUUID {
++		common.Must1(newBuffer.Write(c.userUUID[:]))
++		c.writeUUID = false
++	}
++	common.Must1(newBuffer.Write([]byte{command, byte(contentLen >> 8), byte(contentLen), byte(paddingLen >> 8), byte(paddingLen)}))
++	if buffer != nil {
++		common.Must1(newBuffer.Write(buffer.Bytes()))
++		buffer.Release()
++	}
++	newBuffer.Extend(paddingLen)
++	c.logger.Trace("XtlsPadding ", contentLen, " ", paddingLen, " ", command)
++	return newBuffer
++}
++
++func (c *VisionConn) unPadding(buffer []byte) []*buf.Buffer {
++	var bufferIndex int
++	if c.remainingContent == -1 && c.remainingPadding == -1 {
++		if len(buffer) >= 21 && bytes.Equal(c.userUUID[:], buffer[:16]) {
++			bufferIndex = 16
++			c.remainingContent = 0
++			c.remainingPadding = 0
++			c.currentCommand = 0
++		}
++	}
++	if c.remainingContent == -1 && c.remainingPadding == -1 {
++		return []*buf.Buffer{buf.As(buffer).ToOwned()}
++	}
++	var buffers []*buf.Buffer
++	for bufferIndex < len(buffer) {
++		if c.remainingContent <= 0 && c.remainingPadding <= 0 {
++			if c.currentCommand == 1 {
++				buffers = append(buffers, buf.As(buffer[bufferIndex:]).ToOwned())
++				break
++			} else {
++				headerLen := copy(c.paddingHeader[c.paddingHeaderLen:], buffer[bufferIndex:])
++				c.paddingHeaderLen += headerLen
++				bufferIndex += headerLen
++				if c.paddingHeaderLen < len(c.paddingHeader) {
++					break
++				}
++				c.paddingHeaderLen = 0
++				c.currentCommand = c.paddingHeader[0]
++				c.remainingContent = int(c.paddingHeader[1])<<8 | int(c.paddingHeader[2])
++				c.remainingPadding = int(c.paddingHeader[3])<<8 | int(c.paddingHeader[4])
++				c.logger.Trace("Xtls Unpadding new block ", bufferIndex, " ", c.remainingContent, " padding ", c.remainingPadding, " ", c.currentCommand)
++			}
++		} else if c.remainingContent > 0 {
++			end := c.remainingContent
++			if end > len(buffer)-bufferIndex {
++				end = len(buffer) - bufferIndex
++			}
++			buffers = append(buffers, buf.As(buffer[bufferIndex:bufferIndex+end]).ToOwned())
++			c.remainingContent -= end
++			bufferIndex += end
++		} else {
++			end := c.remainingPadding
++			if end > len(buffer)-bufferIndex {
++				end = len(buffer) - bufferIndex
++			}
++			c.remainingPadding -= end
++			bufferIndex += end
++		}
++		if bufferIndex == len(buffer) {
++			break
++		}
++	}
++	return buffers
++}
++
++func (c *VisionConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *VisionConn) Upstream() any {
++	return c.Conn
++}
+diff --git a/third_party/sing-vmess/vless/vision_split_header_nanmonee_test.go b/third_party/sing-vmess/vless/vision_split_header_nanmonee_test.go
+new file mode 100644
+index 0000000..a4202fc
+--- /dev/null
++++ b/third_party/sing-vmess/vless/vision_split_header_nanmonee_test.go
+@@ -0,0 +1,180 @@
++package vless
++
++import (
++	"bytes"
++	"encoding/hex"
++	"fmt"
++	"testing"
++
++	"github.com/sagernet/sing/common/logger"
++)
++
++// Deterministic regression for T27: VisionConn.unPadding must reassemble a
++// 5-byte padding header that is split across two read chunks. The chunk feed
++// below mirrors bufio.ChunkReader: one backing array is reused for every read,
++// so a chunk with len < cap keeps the previous chunk's bytes beyond its length.
++// The field capture behind these tests is an isolated sing-box upload flow where
++// the server received three inserted bytes 00 00 fd - the tail of a padding
++// header (content 4096, padding 253) that was split 2+3 across two reads.
++
++type visionTestFrame struct {
++	command    byte
++	content    []byte
++	paddingLen int
++}
++
++func visionTestWire(uuid [16]byte, frames []visionTestFrame, rawTail []byte) (wire []byte, content []byte) {
++	wire = append(wire, uuid[:]...)
++	for _, frame := range frames {
++		wire = append(wire, frame.command, byte(len(frame.content)>>8), byte(len(frame.content)), byte(frame.paddingLen>>8), byte(frame.paddingLen))
++		wire = append(wire, frame.content...)
++		wire = append(wire, make([]byte, frame.paddingLen)...)
++		content = append(content, frame.content...)
++	}
++	wire = append(wire, rawTail...)
++	content = append(content, rawTail...)
++	return wire, content
++}
++
++type visionTestFeed struct {
++	wire  []byte
++	pos   int
++	sizes []int
++	back  []byte
++}
++
++func newVisionTestFeed(wire []byte, staleByte byte, sizes ...int) *visionTestFeed {
++	return &visionTestFeed{
++		wire:  wire,
++		sizes: sizes,
++		back:  bytes.Repeat([]byte{staleByte}, len(wire)+8),
++	}
++}
++
++func (f *visionTestFeed) next() ([]byte, bool) {
++	if f.pos == len(f.wire) {
++		return nil, false
++	}
++	n := len(f.wire) - f.pos
++	if len(f.sizes) > 0 {
++		n = f.sizes[0]
++		f.sizes = f.sizes[1:]
++		if f.pos+n > len(f.wire) {
++			n = len(f.wire) - f.pos
++		}
++	}
++	copy(f.back, f.wire[f.pos:f.pos+n])
++	f.pos += n
++	return f.back[:n], true
++}
++
++func visionTestReader(uuid [16]byte) *VisionConn {
++	return &VisionConn{
++		logger:           logger.NOP(),
++		userUUID:         uuid,
++		remainingContent: -1,
++		remainingPadding: -1,
++	}
++}
++
++func visionTestUnPadAll(c *VisionConn, feed *visionTestFeed) []byte {
++	var out []byte
++	for {
++		chunk, ok := feed.next()
++		if !ok {
++			break
++		}
++		for _, buffer := range c.unPadding(chunk) {
++			out = append(out, buffer.Bytes()...)
++		}
++	}
++	return out
++}
++
++func visionTestDiff(got []byte, want []byte) string {
++	n := len(got)
++	if len(want) < n {
++		n = len(want)
++	}
++	for i := 0; i < n; i++ {
++		if got[i] != want[i] {
++			end := i + 8
++			if end > n {
++				end = n
++			}
++			return fmt.Sprintf("first divergence at content offset %d: got %s, want %s (got %d bytes, want %d bytes)",
++				i, hex.EncodeToString(got[i:end]), hex.EncodeToString(want[i:end]), len(got), len(want))
++		}
++	}
++	return fmt.Sprintf("content length differs: got %d bytes, want %d bytes", len(got), len(want))
++}
++
++func visionTestUUID() [16]byte {
++	return [16]byte{0x6e, 0x61, 0x6e, 0x6d, 0x6f, 0x6e, 0x65, 0x65, 0x2d, 0x74, 0x32, 0x37, 0x00, 0x00, 0x00, 0x01}
++}
++
++func TestNanmoneeVisionUnPaddingSplitHeaderMatrix(t *testing.T) {
++	uuid := visionTestUUID()
++	frames := []visionTestFrame{
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'a'}, 4000), paddingLen: 97},
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'b'}, 4096), paddingLen: 253},
++		{command: commandPaddingEnd, content: bytes.Repeat([]byte{'c'}, 1234), paddingLen: 7},
++	}
++	rawTail := bytes.Repeat([]byte{'d'}, 137)
++	wire, want := visionTestWire(uuid, frames, rawTail)
++	headerB := 16 + 5 + 4000 + 97 // wire offset of the second frame's header
++	for split := 1; split <= 4; split++ {
++		for _, stale := range []byte{0x78, 0x00} {
++			split, stale := split, stale
++			t.Run(fmt.Sprintf("split=%d/stale=%02x", split, stale), func(t *testing.T) {
++				feed := newVisionTestFeed(wire, stale, headerB+split)
++				got := visionTestUnPadAll(visionTestReader(uuid), feed)
++				if !bytes.Equal(got, want) {
++					t.Fatal(visionTestDiff(got, want))
++				}
++			})
++		}
++	}
++}
++
++func TestNanmoneeVisionUnPaddingIncidentReplica(t *testing.T) {
++	// Same shape as the captured failure: uniform 0x78 payload and the header
++	// {commandPaddingContinue, content 4096, padding 253} split after its second
++	// byte, with stale 0x78 left in the read buffer beyond the chunk length.
++	uuid := visionTestUUID()
++	frames := []visionTestFrame{
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'x'}, 4000), paddingLen: 0},
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'x'}, 4096), paddingLen: 253},
++		{command: commandPaddingEnd, content: bytes.Repeat([]byte{'x'}, 100), paddingLen: 0},
++	}
++	wire, want := visionTestWire(uuid, frames, nil)
++	headerB := 16 + 5 + 4000
++	feed := newVisionTestFeed(wire, 0x78, headerB+2)
++	got := visionTestUnPadAll(visionTestReader(uuid), feed)
++	if !bytes.Equal(got, want) {
++		t.Fatal(visionTestDiff(got, want))
++	}
++}
++
++func TestNanmoneeVisionUnPaddingEveryBoundary(t *testing.T) {
++	uuid := visionTestUUID()
++	frames := []visionTestFrame{
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'a'}, 3000), paddingLen: 53},
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'b'}, 4096), paddingLen: 253},
++		{command: commandPaddingContinue, content: bytes.Repeat([]byte{'c'}, 1000), paddingLen: 0},
++		{command: commandPaddingEnd, content: bytes.Repeat([]byte{'d'}, 2048), paddingLen: 11},
++	}
++	rawTail := bytes.Repeat([]byte{'e'}, 200)
++	wire, want := visionTestWire(uuid, frames, rawTail)
++	var bad []int
++	for boundary := 21; boundary < len(wire); boundary++ {
++		feed := newVisionTestFeed(wire, 0x78, boundary)
++		got := visionTestUnPadAll(visionTestReader(uuid), feed)
++		if !bytes.Equal(got, want) {
++			bad = append(bad, boundary)
++		}
++	}
++	if len(bad) > 0 {
++		t.Fatalf("content corrupted at %d of %d two-chunk boundaries: %v", len(bad), len(wire)-21, bad)
++	}
++}
+diff --git a/third_party/sing-vmess/vless/vision_utls.go b/third_party/sing-vmess/vless/vision_utls.go
+new file mode 100644
+index 0000000..fa6d9c9
+--- /dev/null
++++ b/third_party/sing-vmess/vless/vision_utls.go
+@@ -0,0 +1,27 @@
++//go:build with_utls
++
++package vless
++
++import (
++	"net"
++	"reflect"
++	"unsafe"
++
++	N "github.com/sagernet/sing/common/network"
++
++	utls "github.com/metacubex/utls"
++)
++
++func init() {
++	tlsRegistry = append(tlsRegistry, func(conn net.Conn) (loaded bool, netConn net.Conn, reflectType reflect.Type, reflectPointer uintptr) {
++		uConn, loaded := N.CastReader[*utls.UConn](conn)
++		if loaded {
++			return true, uConn.NetConn(), reflect.TypeOf(uConn.Conn).Elem(), uintptr(unsafe.Pointer(uConn.Conn))
++		}
++		tlsConn, loaded := N.CastReader[*utls.Conn](conn)
++		if loaded {
++			return true, tlsConn.NetConn(), reflect.TypeOf(tlsConn).Elem(), uintptr(unsafe.Pointer(tlsConn))
++		}
++		return
++	})
++}
+diff --git a/third_party/sing-vmess/xudp.go b/third_party/sing-vmess/xudp.go
+new file mode 100644
+index 0000000..da5d167
+--- /dev/null
++++ b/third_party/sing-vmess/xudp.go
+@@ -0,0 +1,187 @@
++package vmess
++
++import (
++	"encoding/binary"
++	"io"
++	"net"
++
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++var _ N.EarlyWriter = (*XUDPConn)(nil)
++
++type XUDPConn struct {
++	net.Conn
++	writer         N.ExtendedWriter
++	destination    M.Socksaddr
++	requestWritten bool
++}
++
++func NewXUDPConn(conn net.Conn, destination M.Socksaddr) *XUDPConn {
++	return &XUDPConn{
++		Conn:        conn,
++		writer:      bufio.NewExtendedWriter(conn),
++		destination: destination,
++	}
++}
++
++func (c *XUDPConn) Read(p []byte) (n int, err error) {
++	n, _, err = c.ReadFrom(p)
++	return
++}
++
++func (c *XUDPConn) Write(p []byte) (n int, err error) {
++	return c.WriteTo(p, c.destination)
++}
++
++func (c *XUDPConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
++	buffer := buf.With(p)
++	var destination M.Socksaddr
++	destination, err = c.ReadPacket(buffer)
++	if err != nil {
++		return
++	}
++	if destination.IsFqdn() {
++		addr = destination
++	} else {
++		addr = destination.UDPAddr()
++	}
++	n = buffer.Len()
++	return
++}
++
++func (c *XUDPConn) ReadPacket(buffer *buf.Buffer) (destination M.Socksaddr, err error) {
++	start := buffer.Start()
++	_, err = buffer.ReadFullFrom(c.Conn, 6)
++	if err != nil {
++		return
++	}
++	var length uint16
++	err = binary.Read(buffer, binary.BigEndian, &length)
++	if err != nil {
++		return
++	}
++	header, err := buffer.ReadBytes(4)
++	if err != nil {
++		return
++	}
++	switch header[2] {
++	case StatusNew:
++		return M.Socksaddr{}, E.New("unexpected frame new")
++	case StatusKeep:
++		if length != 4 {
++			_, err = buffer.ReadFullFrom(c.Conn, int(length)-2)
++			if err != nil {
++				return
++			}
++			buffer.Advance(1)
++			destination, err = AddressSerializer.ReadAddrPort(buffer)
++			if err != nil {
++				return
++			}
++			destination = destination.Unwrap()
++		} else {
++			_, err = buffer.ReadFullFrom(c.Conn, 2)
++			if err != nil {
++				return
++			}
++			destination = c.destination
++		}
++	case StatusEnd:
++		return M.Socksaddr{}, io.EOF
++	case StatusKeepAlive:
++	default:
++		return M.Socksaddr{}, E.New("unexpected frame: ", buffer.Byte(2))
++	}
++	// option error
++	if header[3]&2 == 2 {
++		return M.Socksaddr{}, E.Cause(net.ErrClosed, "remote closed")
++	}
++	// option data
++	if header[3]&1 != 1 {
++		buffer.Resize(start, 0)
++		return c.ReadPacket(buffer)
++	} else {
++		err = binary.Read(buffer, binary.BigEndian, &length)
++		if err != nil {
++			return
++		}
++		buffer.Resize(start, 0)
++		_, err = buffer.ReadFullFrom(c.Conn, int(length))
++		return
++	}
++}
++
++func (c *XUDPConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
++	return bufio.WritePacketBuffer(c, buf.As(p), M.SocksaddrFromNet(addr))
++}
++
++func (c *XUDPConn) frontHeadroom(addrLen int) int {
++	if !c.requestWritten {
++		var headerLen int
++		headerLen += 2 // frame len
++		headerLen += 5 // frame header
++		headerLen += addrLen
++		headerLen += 2 // payload len
++		return headerLen
++	} else {
++		return 7 + addrLen + 2
++	}
++}
++
++func (c *XUDPConn) WritePacket(buffer *buf.Buffer, destination M.Socksaddr) error {
++	dataLen := buffer.Len()
++	addrLen := M.SocksaddrSerializer.AddrPortLen(destination)
++	if !c.requestWritten {
++		header := buf.With(buffer.ExtendHeader(c.frontHeadroom(addrLen)))
++		common.Must(
++			binary.Write(header, binary.BigEndian, uint16(5+addrLen)),
++			header.WriteByte(0),
++			header.WriteByte(0),
++			header.WriteByte(1), // frame type new
++			header.WriteByte(1), // option data
++			header.WriteByte(NetworkUDP),
++		)
++		err := AddressSerializer.WriteAddrPort(header, destination)
++		if err != nil {
++			return err
++		}
++		common.Must(binary.Write(header, binary.BigEndian, uint16(dataLen)))
++		c.requestWritten = true
++	} else {
++		header := buffer.ExtendHeader(c.frontHeadroom(addrLen))
++		binary.BigEndian.PutUint16(header, uint16(5+addrLen))
++		header[2] = 0
++		header[3] = 0
++		header[4] = 2 // frame keep
++		header[5] = 1 // option data
++		header[6] = NetworkUDP
++		err := AddressSerializer.WriteAddrPort(buf.With(header[7:]), destination)
++		if err != nil {
++			return err
++		}
++		binary.BigEndian.PutUint16(header[7+addrLen:], uint16(dataLen))
++	}
++	return c.writer.WriteBuffer(buffer)
++}
++
++func (c *XUDPConn) FrontHeadroom() int {
++	return c.frontHeadroom(M.MaxSocksaddrLength)
++}
++
++func (c *XUDPConn) NeedHandshakeForWrite() bool {
++	return !c.requestWritten
++}
++
++func (c *XUDPConn) NeedAdditionalReadDeadline() bool {
++	return true
++}
++
++func (c *XUDPConn) Upstream() any {
++	return c.Conn
++}

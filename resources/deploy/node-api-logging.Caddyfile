@@ -1,0 +1,8 @@
+# Add this encoder to both the global runtime logger and the site's access logger.
+# Redact the whole query, including malformed or repeated token parameters.
+format filter {
+    wrap json
+    fields {
+        request>uri regexp "\\?.*" "?[redacted]"
+    }
+}

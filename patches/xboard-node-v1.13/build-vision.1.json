@@ -1,0 +1,72 @@
+{
+  "version": "v1.13-nanmonee-vision.1",
+  "upstream_commit": "0a29338e1f102a462363ce3527417029f89bab28",
+  "source_tree_sha256": "5ff4bb226f50db42b54ac560fd4af8b79dab91ddeaace6dd7f232c69590a98cc",
+  "source_file_count": 146,
+  "go_mod_sha256": "c53fb85e597292442a368ab69830e0839b780c683a7419a141703a1b852820c7",
+  "go_sum_sha256": "5ff09d3f8858746dbf6fdd8fc46b5a496a9c06c068c2c5ea172a48a6b88cade0",
+  "go_version": "1.26.8",
+  "go_image": "golang:1.26.8@sha256:eb36c1664dd974cde625f736e02c204383deebe03977365caaec5bf49f794348",
+  "target": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0"
+  },
+  "tags": [
+    "with_quic",
+    "with_utls",
+    "with_wireguard",
+    "with_acme",
+    "with_clash_api"
+  ],
+  "build_time_utc": "2026-10-20T01:44:02Z",
+  "patched_race_test_packages_passed": 11,
+  "remote_binary": "/opt/nanmonee-t27-20261020/bin/xboard-node-v1.13-nanmonee-vision.1",
+  "license": "MPL-2.0",
+  "embedded_sing_box": "cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295",
+  "build_flags": [
+    "-mod=readonly",
+    "-p=2",
+    "-trimpath",
+    "-buildvcs=false",
+    "-s",
+    "-w"
+  ],
+  "race_test_host": "linux/arm64",
+  "source_tree_algorithm": "SHA256 of UTF-8 SOURCE-SHA256SUMS, sorted paths, <sha256>  <relative-path> followed by LF",
+  "patches": [
+    {
+      "path": "0001-start-on-first-users.patch",
+      "sha256": "e121df94e39c1aa6902a0a94b887c5588dbfad4e45af897b76d5b7a5f441ee48"
+    },
+    {
+      "path": "0002-reliable-traffic.patch",
+      "sha256": "2adf9b33481d7668fec159f84c84af1a466e20086781920a82607ba4f55fe671"
+    },
+    {
+      "path": "0003-enforce-access.patch",
+      "sha256": "f312309d22b53beca6da4b34bc5ac9c7207c1c976c6d58a440e3a286150a5eb6"
+    },
+    {
+      "path": "0004-vision-split-header.patch",
+      "sha256": "fdede485583617f60e68301a4faf65f8692154dbfa47b8230096f7630df045fc",
+      "original_sha256": "1e382be71965823402308d8c27d54a82ebdf66876dbae73bf31219f4f5019e72"
+    }
+  ],
+  "dependency_fix": {
+    "module": "github.com/sagernet/sing-vmess",
+    "pinned_version": "v0.2.8-0.20250909125414-3aed155119a1",
+    "replace": "./third_party/sing-vmess",
+    "change": "vless/vision.go only: accumulate the 5-byte Vision padding header across read chunks (paddingHeader/paddingHeaderLen), ported from upstream fix commit 9b95ab8c9478f8e8ebe5758d325ec8cda8197c5c; adds vless/vision_split_header_nanmonee_test.go regression",
+    "unchanged": "all other module files byte-identical to the pinned version; go.sum unchanged"
+  },
+  "report_protocol": "nanmonee-traffic-v1",
+  "access_protocol": "nanmonee-access-v1",
+  "split_header_regression_failed_before_fix": true,
+  "split_header_regression_detail": "header split 1..4 bytes over two reads with len<cap stale bytes: old code reads beyond len, fails 8/8 matrix and 12/10676 exhaustive boundaries; incident replica inserts exactly 00 00 fd as captured on an isolated test flow",
+  "binary_sha256": "9cf23e90496ce97ec753226682b68377dabe1c179ada792e851eebb1b150b60f",
+  "binary_bytes": 66818210,
+  "source_redaction": "The published patch removes an environment identifier from a Go test comment. The source tree and binary digests describe the original build.",
+  "reproducible_build_verified": true
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the Nanmonee node agent updater every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+# A missed run (host asleep, panel down) should still happen once on the next
+# boot rather than being skipped entirely.
+Persistent=true
+RandomizedDelaySec=30
+Unit=nanmonee-node-updater.service
+
+[Install]
+WantedBy=timers.target

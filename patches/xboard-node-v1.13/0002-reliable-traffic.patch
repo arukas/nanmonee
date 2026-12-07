@@ -1,0 +1,972 @@
+Subject: Persist and acknowledge immutable traffic batches
+Upstream: cedar2025/Xboard-Node 0a29338e1f102a462363ce3527417029f89bab28
+Requires: 0001-start-on-first-users.patch
+License: MPL-2.0 (https://www.mozilla.org/MPL/2.0/)
+
+--- /dev/null
++++ b/internal/controlplane/nanmonee_spool.go
+@@ -0,0 +1,232 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package controlplane
++
++import (
++	"crypto/rand"
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++	"sort"
++	"sync"
++	"syscall"
++	"time"
++
++	"github.com/cedar2025/xboard-node/internal/panel"
++)
++
++const maxSpoolBytes = 8 << 20
++
++var errSpoolFull = errors.New("traffic spool full; pending batches retained")
++
++// ReportError distinguishes traffic already owned by the on-disk spool.
++type ReportError struct {
++	Err       error
++	Persisted bool
++}
++
++func (e *ReportError) Error() string { return e.Err.Error() }
++func (e *ReportError) Unwrap() error { return e.Err }
++
++func TrafficPersisted(err error) bool {
++	var report *ReportError
++	return errors.As(err, &report) && report.Persisted
++}
++
++type trafficSpoolState struct {
++	Version   int                  `json:"version"`
++	Identity  string               `json:"identity"`
++	SampledTo int64                `json:"sampled_to"`
++	Pending   []panel.TrafficBatch `json:"pending"`
++}
++
++type trafficSpool struct {
++	mu      sync.Mutex
++	dir     string
++	lock    *os.File
++	state   trafficSpoolState
++	syncDir func() error
++}
++
++func openTrafficSpool(base, identity string) (*trafficSpool, error) {
++	if base == "" {
++		return nil, fmt.Errorf("traffic spool requires kernel.config_dir")
++	}
++	hash := sha256.Sum256([]byte(identity))
++	dir := filepath.Join(base, "nanmonee-traffic-v1", hex.EncodeToString(hash[:]))
++	if err := os.MkdirAll(dir, 0700); err != nil {
++		return nil, fmt.Errorf("create traffic spool: %w", err)
++	}
++	if err := os.Chmod(dir, 0700); err != nil {
++		return nil, err
++	}
++	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_CREATE|os.O_RDWR, 0600)
++	if err != nil {
++		return nil, err
++	}
++	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
++		lock.Close()
++		return nil, fmt.Errorf("traffic spool already in use: %w", err)
++	}
++	s := &trafficSpool{dir: dir, lock: lock, state: trafficSpoolState{Version: 1, Identity: identity, SampledTo: time.Now().Unix()}}
++	s.syncDir = func() error {
++		d, err := os.Open(dir)
++		if err != nil {
++			return err
++		}
++		defer d.Close()
++		return d.Sync()
++	}
++	data, err := os.ReadFile(filepath.Join(dir, "pending.json"))
++	if errors.Is(err, os.ErrNotExist) {
++		_, err = s.save(s.state)
++	} else if err == nil {
++		if len(data) > maxSpoolBytes {
++			err = fmt.Errorf("traffic spool exceeds size limit")
++		} else {
++			err = json.Unmarshal(data, &s.state)
++		}
++		if err == nil && (s.state.Version != 1 || s.state.Identity != identity || s.state.SampledTo < 0) {
++			err = fmt.Errorf("traffic spool identity or version mismatch")
++		}
++		seen := make(map[string]bool)
++		for _, batch := range s.state.Pending {
++			if err != nil {
++				break
++			}
++			err = validateTrafficBatch(batch)
++			if seen[batch.BatchID] {
++				err = fmt.Errorf("duplicate batch in traffic spool")
++			}
++			seen[batch.BatchID] = true
++		}
++	}
++	if err != nil {
++		s.close()
++		return nil, fmt.Errorf("load traffic spool: %w", err)
++	}
++	return s, nil
++}
++
++func (s *trafficSpool) close() {
++	syscall.Flock(int(s.lock.Fd()), syscall.LOCK_UN)
++	s.lock.Close()
++}
++
++// save returns ownership after rename, even if directory fsync then fails.
++func (s *trafficSpool) save(state trafficSpoolState) (bool, error) {
++	data, err := json.Marshal(state)
++	if err != nil {
++		return false, err
++	}
++	if len(data) > maxSpoolBytes {
++		return false, errSpoolFull
++	}
++	f, err := os.CreateTemp(s.dir, ".pending-")
++	if err != nil {
++		return false, err
++	}
++	defer os.Remove(f.Name())
++	if _, err = f.Write(data); err == nil {
++		err = f.Sync()
++	}
++	closeErr := f.Close()
++	if err == nil {
++		err = closeErr
++	}
++	if err != nil {
++		return false, err
++	}
++	if err := os.Rename(f.Name(), filepath.Join(s.dir, "pending.json")); err != nil {
++		return false, err
++	}
++	return true, s.syncDir()
++}
++
++func validateTrafficBatch(batch panel.TrafficBatch) error {
++	id, err := hex.DecodeString(batch.BatchID)
++	if err != nil || len(id) != 16 || batch.BatchID != hex.EncodeToString(id) || batch.Protocol != panel.TrafficProtocol || batch.SampledFrom < 0 || batch.SampledTo < batch.SampledFrom || batch.SampledTo > 253402300799 || len(batch.Traffic) == 0 || len(batch.Traffic) > 1000 {
++		return fmt.Errorf("invalid traffic batch metadata")
++	}
++	for uid, pair := range batch.Traffic {
++		if uid <= 0 || pair[0] < 0 || pair[1] < 0 || (pair[0] == 0 && pair[1] == 0) {
++			return fmt.Errorf("invalid traffic batch counters")
++		}
++	}
++	return nil
++}
++
++func (s *trafficSpool) report(traffic map[int][2]int64, send func(panel.TrafficBatch) error) error {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	state := s.state
++	state.Pending = append([]panel.TrafficBatch(nil), state.Pending...)
++	ids := make([]int, 0, len(traffic))
++	for id, pair := range traffic {
++		if id <= 0 || pair[0] < 0 || pair[1] < 0 {
++			return &ReportError{Err: fmt.Errorf("invalid measured traffic")}
++		}
++		if pair[0] > 0 || pair[1] > 0 {
++			ids = append(ids, id)
++		}
++	}
++	sort.Ints(ids)
++	end := max(time.Now().Unix(), state.SampledTo)
++	for offset := 0; offset < len(ids); offset += 1000 {
++		var random [16]byte
++		if _, err := rand.Read(random[:]); err != nil {
++			return &ReportError{Err: err}
++		}
++		batch := panel.TrafficBatch{Protocol: panel.TrafficProtocol, BatchID: hex.EncodeToString(random[:]), SampledFrom: state.SampledTo, SampledTo: end, Traffic: make(map[int][2]int64)}
++		for _, id := range ids[offset:min(offset+1000, len(ids))] {
++			batch.Traffic[id] = traffic[id]
++		}
++		state.Pending = append(state.Pending, batch)
++	}
++	state.SampledTo = end
++	committed, err := s.save(state)
++	if committed {
++		s.state = state
++	}
++	if err != nil {
++		if errors.Is(err, errSpoolFull) {
++			// Free capacity using sealed batches; the caller still owns the new sample.
++			drainErr := s.syncDir()
++			if drainErr == nil {
++				drainErr = s.drain(send)
++			}
++			if drainErr != nil {
++				err = fmt.Errorf("%w; drain pending: %v", err, drainErr)
++			}
++		}
++		return &ReportError{Err: fmt.Errorf("persist traffic: %w", err), Persisted: committed}
++	}
++	if err := s.drain(send); err != nil {
++		return &ReportError{Err: err, Persisted: true}
++	}
++	return nil
++}
++
++func (s *trafficSpool) drain(send func(panel.TrafficBatch) error) error {
++	// Bound one send cycle; the next tick continues draining the same IDs.
++	for count := 0; count < 16 && len(s.state.Pending) > 0; count++ {
++		batch := s.state.Pending[0]
++		if err := send(batch); err != nil {
++			return err
++		}
++		state := s.state
++		state.Pending = append([]panel.TrafficBatch(nil), state.Pending[1:]...)
++		committed, err := s.save(state)
++		if committed {
++			s.state = state
++		}
++		if err != nil {
++			return fmt.Errorf("persist confirmation: %w", err)
++		}
++	}
++	return nil
++}
+--- /dev/null
++++ b/internal/controlplane/nanmonee_spool_test.go
+@@ -0,0 +1,249 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package controlplane
++
++import (
++	"encoding/json"
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++	"reflect"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/panel"
++)
++
++func TestNanmoneeSpoolRetainsImmutableBatchesAcrossFailureAndRestart(t *testing.T) {
++	base := t.TempDir()
++	s, err := openTrafficSpool(base, "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if other, err := openTrafficSpool(base, "panel|1|vless"); err == nil {
++		other.close()
++		t.Fatal("second writer acquired spool")
++	}
++	var attempts []panel.TrafficBatch
++	send := func(b panel.TrafficBatch) error {
++		attempts = append(attempts, b)
++		return errors.New("confirmation lost")
++	}
++	if err := s.report(map[int][2]int64{2: {7, 9}}, send); !TrafficPersisted(err) {
++		t.Fatalf("unowned traffic: %v", err)
++	}
++	first := s.state.Pending[0]
++	if err := s.report(map[int][2]int64{2: {11, 13}}, send); !TrafficPersisted(err) {
++		t.Fatal(err)
++	}
++	if len(s.state.Pending) != 2 || !reflect.DeepEqual(first, s.state.Pending[0]) || !reflect.DeepEqual(attempts[0], attempts[1]) || first.BatchID == s.state.Pending[1].BatchID {
++		t.Fatal("retry mutated or merged the pending batch")
++	}
++	info, _ := os.Stat(filepath.Join(s.dir, "pending.json"))
++	if info.Mode().Perm() != 0600 {
++		t.Fatal("spool is not private")
++	}
++	s.close()
++	s, err = openTrafficSpool(base, "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	var replay []panel.TrafficBatch
++	if err := s.report(nil, func(b panel.TrafficBatch) error { replay = append(replay, b); return nil }); err != nil {
++		t.Fatal(err)
++	}
++	if len(replay) != 2 || !reflect.DeepEqual(replay[0], first) || len(s.state.Pending) != 0 {
++		t.Fatal("restart did not replay the original batches")
++	}
++}
++
++func TestNanmoneeSpoolPersistenceFailureNeverSendsOrTakesOwnership(t *testing.T) {
++	s, err := openTrafficSpool(t.TempDir(), "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	original := s.dir
++	if err := os.Rename(original, original+"-saved"); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(original, []byte("not a directory"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	defer func() { os.Remove(original); os.Rename(original+"-saved", original) }()
++	sent := false
++	err = s.report(map[int][2]int64{1: {7, 9}}, func(panel.TrafficBatch) error { sent = true; return nil })
++	if err == nil || TrafficPersisted(err) || sent || len(s.state.Pending) != 0 {
++		t.Fatalf("failed persistence lost ownership: %v", err)
++	}
++}
++
++func TestNanmoneeSpoolDirectorySyncFailureKeepsTheSameIDWithoutSending(t *testing.T) {
++	s, err := openTrafficSpool(t.TempDir(), "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	syncDir := s.syncDir
++	s.syncDir = func() error { return errors.New("sync failed") }
++	sent := false
++	err = s.report(map[int][2]int64{1: {7, 9}}, func(panel.TrafficBatch) error { sent = true; return nil })
++	if err == nil || !TrafficPersisted(err) || sent || len(s.state.Pending) != 1 {
++		t.Fatal("ambiguous rename was not retained")
++	}
++	id := s.state.Pending[0].BatchID
++	s.syncDir = syncDir
++	if err := s.report(nil, func(b panel.TrafficBatch) error {
++		if b.BatchID != id {
++			t.Fatal("batch ID changed")
++		}
++		return nil
++	}); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestNanmoneeSpoolFailedAckPersistenceRetriesTheAcknowledgedID(t *testing.T) {
++	s, err := openTrafficSpool(t.TempDir(), "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	original := s.dir
++	var accepted string
++	err = s.report(map[int][2]int64{1: {7, 9}}, func(b panel.TrafficBatch) error {
++		accepted = b.BatchID
++		if err := os.Rename(original, original+"-saved"); err != nil {
++			t.Fatal(err)
++		}
++		if err := os.WriteFile(original, []byte("blocked"), 0600); err != nil {
++			t.Fatal(err)
++		}
++		return nil
++	})
++	if err == nil || !TrafficPersisted(err) || len(s.state.Pending) != 1 {
++		t.Fatal("confirmation write failure dropped batch")
++	}
++	os.Remove(original)
++	os.Rename(original+"-saved", original)
++	if err := s.report(nil, func(b panel.TrafficBatch) error {
++		if b.BatchID != accepted {
++			t.Fatal("confirmation retry ID changed")
++		}
++		return nil
++	}); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestNanmoneeSpoolRejectsCorruptionWithoutDeletingIt(t *testing.T) {
++	base := t.TempDir()
++	s, err := openTrafficSpool(base, "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	path := filepath.Join(s.dir, "pending.json")
++	s.close()
++	broken := []byte(`{"version":1,"identity":"wrong"}`)
++	if err := os.WriteFile(path, broken, 0600); err != nil {
++		t.Fatal(err)
++	}
++	if reopened, err := openTrafficSpool(base, "panel|1|vless"); err == nil {
++		reopened.close()
++		t.Fatal("corrupt spool was accepted")
++	}
++	got, _ := os.ReadFile(path)
++	if !reflect.DeepEqual(got, broken) {
++		t.Fatal("corrupt spool was overwritten")
++	}
++}
++
++func TestNanmoneeSpoolSplitsLargeSamplesWithoutChangingAmounts(t *testing.T) {
++	s, err := openTrafficSpool(t.TempDir(), "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	traffic := map[int][2]int64{}
++	for id := 1; id <= 1001; id++ {
++		traffic[id] = [2]int64{int64(id), int64(id + 1)}
++	}
++	seen := map[int][2]int64{}
++	batches := 0
++	if err := s.report(traffic, func(b panel.TrafficBatch) error {
++		if err := validateTrafficBatch(b); err != nil {
++			t.Fatal(err)
++		}
++		for id, pair := range b.Traffic {
++			seen[id] = pair
++		}
++		batches++
++		return nil
++	}); err != nil {
++		t.Fatal(err)
++	}
++	if batches != 2 || !reflect.DeepEqual(traffic, seen) {
++		t.Fatal("sample split changed traffic")
++	}
++}
++
++func TestNanmoneeSpoolDoesNotSendEmptyOrInvalidTraffic(t *testing.T) {
++	s, err := openTrafficSpool(t.TempDir(), "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	send := func(panel.TrafficBatch) error { t.Fatal("invalid traffic sent"); return nil }
++	if err := s.report(map[int][2]int64{1: {0, 0}}, send); err != nil {
++		t.Fatal(err)
++	}
++	for _, traffic := range []map[int][2]int64{{1: {-1, 2}}, {0: {1, 2}}} {
++		if err := s.report(traffic, send); err == nil || TrafficPersisted(err) {
++			t.Fatal("invalid measurement accepted")
++		}
++	}
++}
++
++func TestNanmoneeFullSpoolDrainsOldBatchesWithoutTakingNewTraffic(t *testing.T) {
++	s, err := openTrafficSpool(t.TempDir(), "panel|1|vless")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.close()
++	traffic := map[int][2]int64{}
++	for id := 1; id <= 1000; id++ {
++		traffic[id] = [2]int64{1<<63 - 1, 1<<63 - 1}
++	}
++	batch := panel.TrafficBatch{Protocol: panel.TrafficProtocol, BatchID: fmt.Sprintf("%032x", 1), SampledFrom: s.state.SampledTo, SampledTo: s.state.SampledTo, Traffic: traffic}
++	encoded, _ := json.Marshal(batch)
++	base, _ := json.Marshal(s.state)
++	count := (maxSpoolBytes - len(base)) / (len(encoded) + 1)
++	for i := 0; i < count; i++ {
++		batch.BatchID = fmt.Sprintf("%032x", i+1)
++		s.state.Pending = append(s.state.Pending, batch)
++	}
++	if _, err := s.save(s.state); err != nil {
++		t.Fatal(err)
++	}
++	sent := 0
++	err = s.report(traffic, func(b panel.TrafficBatch) error { sent++; return errors.New("offline") })
++	if err == nil || TrafficPersisted(err) || sent != 1 || len(s.state.Pending) != count {
++		t.Fatalf("full offline spool lost ownership or stopped retrying: %v, sent %d", err, sent)
++	}
++	sent = 0
++	err = s.report(traffic, func(b panel.TrafficBatch) error {
++		sent++
++		if b.BatchID != fmt.Sprintf("%032x", sent) {
++			t.Fatal("full spool changed an existing batch")
++		}
++		return nil
++	})
++	if err == nil || TrafficPersisted(err) || sent != 16 || len(s.state.Pending) != count-16 {
++		t.Fatalf("full spool did not drain or claimed unpersisted traffic: %v, sent %d", err, sent)
++	}
++	err = s.report(traffic, func(panel.TrafficBatch) error { return errors.New("confirmation lost") })
++	if !TrafficPersisted(err) || len(s.state.Pending) != count-15 || !reflect.DeepEqual(s.state.Pending[len(s.state.Pending)-1].Traffic, traffic) {
++		t.Fatal("retried new traffic was not sealed exactly once after capacity recovered")
++	}
++}
+--- a/internal/controlplane/panel.go
++++ b/internal/controlplane/panel.go
+@@ -16,6 +16,7 @@
+ 	wsCfg  config.WSConfig
+ 	kcfg   config.KernelConfig
+ 	client *panel.Client
++	spool  *trafficSpool
+ }
+ 
+ type panelPushClient struct {
+@@ -40,6 +41,13 @@
+ 	hs, err := p.client.Handshake()
+ 	if err != nil {
+ 		return Bootstrap{}, fmt.Errorf("handshake: %w", err)
++	}
++	if p.spool == nil {
++		identity := fmt.Sprintf("%s|%d|%s", p.cfg.URL, p.cfg.NodeID, p.cfg.NodeType)
++		p.spool, err = openTrafficSpool(p.kcfg.ConfigDir, identity)
++		if err != nil {
++			return Bootstrap{}, err
++		}
+ 	}
+ 
+ 	bootstrap := Bootstrap{PushInterval: hs.Settings.PushInterval, PullInterval: hs.Settings.PullInterval}
+@@ -106,7 +114,10 @@
+ }
+ 
+ func (p *PanelControlPlane) Report(payload ReportPayload) error {
+-	return p.client.Report(payload.Traffic, payload.Alive, payload.Online, payload.CPU, payload.Mem, payload.Swap, payload.Disk, payload.Metrics)
++	if p.spool == nil {
++		return fmt.Errorf("reliable traffic spool is not initialized")
++	}
++	return p.spool.report(payload.Traffic, p.client.ReportTrafficBatch)
+ }
+ 
+ func (p *PanelControlPlane) ReportDevices(push PushClient, devices map[int][]string) {
+--- a/internal/controlplane/panel_test.go
++++ b/internal/controlplane/panel_test.go
+@@ -15,7 +15,7 @@
+ 	server := newPanelTestServer(`{"protocol":"shadowsocks","server_port":8388,"custom_outbounds":[{"tag":"proxy","protocol":"socks","proxy_tag":"missing","settings":{"server":"2.2.2.2","server_port":1080}}]}`)
+ 	defer server.Close()
+ 
+-	cp := NewPanelControlPlane(config.PanelConfig{URL: server.URL, Token: "token", NodeID: 1}, config.WSConfig{}, config.KernelConfig{Type: "singbox"})
++	cp := NewPanelControlPlane(config.PanelConfig{URL: server.URL, Token: "token", NodeID: 1}, config.WSConfig{}, config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir()})
+ 	_, err := cp.Initial(context.Background(), nil, nil, nil)
+ 	if err == nil {
+ 		t.Fatal("expected error, got nil")
+@@ -29,7 +29,7 @@
+ 	server := newPanelTestServer(`{"protocol":"shadowsocks","server_port":8388,"custom_outbounds":[{"tag":"proxy","protocol":"socks","proxy_tag":"missing","settings":{"server":"2.2.2.2","server_port":1080}}]}`)
+ 	defer server.Close()
+ 
+-	cp := NewPanelControlPlane(config.PanelConfig{URL: server.URL, Token: "token", NodeID: 1}, config.WSConfig{}, config.KernelConfig{Type: "singbox"})
++	cp := NewPanelControlPlane(config.PanelConfig{URL: server.URL, Token: "token", NodeID: 1}, config.WSConfig{}, config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir()})
+ 	_, err := cp.Poll(context.Background())
+ 	if err == nil {
+ 		t.Fatal("expected error, got nil")
+@@ -49,7 +49,7 @@
+ 				{Tag: "proxy", Protocol: "socks", ProxyTag: "missing", Settings: map[string]any{"server": "2.2.2.2", "server_port": 1080}},
+ 			},
+ 		},
+-	}, config.KernelConfig{Type: "singbox"})
++	}, config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir()})
+ 	if err == nil {
+ 		t.Fatal("expected error, got nil")
+ 	}
+@@ -62,7 +62,7 @@
+ 	mux := http.NewServeMux()
+ 	mux.HandleFunc("/api/v2/server/handshake", func(w http.ResponseWriter, r *http.Request) {
+ 		w.Header().Set("Content-Type", "application/json")
+-		_, _ = w.Write([]byte(`{"websocket":{"enabled":false},"settings":{"push_interval":60,"pull_interval":60}}`))
++		_, _ = w.Write([]byte(`{"websocket":{"enabled":false},"settings":{"push_interval":60,"pull_interval":60},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`))
+ 	})
+ 	mux.HandleFunc("/api/v1/server/UniProxy/config", func(w http.ResponseWriter, r *http.Request) {
+ 		w.Header().Set("Content-Type", "application/json")
+--- a/internal/kernel/singbox/conntracker.go
++++ b/internal/kernel/singbox/conntracker.go
+@@ -791,16 +791,18 @@
+ 	if c.us == nil {
+ 		return c.PacketConn, nil
+ 	}
+-	return c.PacketConn, []N.CountFunc{c.makeCountFunc(&c.us.download)}
++	return c.PacketConn, []N.CountFunc{c.makeCountFunc(&c.us.upload)}
+ }
+ 
+ func (c *trackedPacketConn) UnwrapPacketWriter() (N.PacketWriter, []N.CountFunc) {
+ 	if c.us == nil {
+ 		return c.PacketConn, nil
+ 	}
+-	return c.PacketConn, []N.CountFunc{c.makeCountFunc(&c.us.upload)}
++	return c.PacketConn, []N.CountFunc{c.makeCountFunc(&c.us.download)}
+ }
+ 
+ func (c *trackedPacketConn) Upstream() any           { return c.PacketConn }
+ func (c *trackedPacketConn) ReaderReplaceable() bool { return true }
+-func (c *trackedPacketConn) WriterReplaceable() bool { return true }
++
++// Packet writer unwrapping otherwise skips counters before collecting callbacks.
++func (c *trackedPacketConn) WriterReplaceable() bool { return false }
+--- /dev/null
++++ b/internal/kernel/singbox/nanmonee_counters_test.go
+@@ -0,0 +1,82 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package singbox
++
++import (
++	"context"
++	"io"
++	"net"
++	"testing"
++	"time"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++	"github.com/cedar2025/xboard-node/internal/kernel"
++	"github.com/cedar2025/xboard-node/internal/model"
++	"github.com/sagernet/sing/common/buf"
++	"github.com/sagernet/sing/common/bufio"
++	singM "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++func TestNanmoneeCumulativeCountersSurviveKernelRestart(t *testing.T) {
++	s := New(config.KernelConfig{Type: "singbox", ConfigDir: t.TempDir(), LogLevel: "error"})
++	node := &model.NodeSpec{Protocol: "vless", ListenIP: "127.0.0.1", ServerPort: 0}
++	users := []model.UserSpec{{ID: 1, UUID: "11111111-1111-4111-8111-111111111111"}}
++	if err := s.Start(node, users, kernel.TLSCert{}); err != nil {
++		t.Fatal(err)
++	}
++	previous := s.connTracker
++	previous.users[1].upload.Store(7)
++	previous.users[1].download.Store(9)
++	s.Stop()
++	if err := s.Start(node, users, kernel.TLSCert{}); err != nil {
++		t.Fatal(err)
++	}
++	defer s.Stop()
++	previous.users[1].upload.Add(11)
++	traffic, _, _, err := s.GetUserTraffic(context.Background())
++	if err != nil || s.connTracker != previous || traffic[1] != [2]int64{18, 9} {
++		t.Fatalf("restart lost cumulative bytes: %v %v", traffic, err)
++	}
++}
++
++type nanmoneePacketConn struct{ packets [][]byte }
++
++func (c *nanmoneePacketConn) ReadPacket(buffer *buf.Buffer) (singM.Socksaddr, error) {
++	if len(c.packets) == 0 {
++		return singM.Socksaddr{}, io.EOF
++	}
++	buffer.Write(c.packets[0])
++	c.packets = c.packets[1:]
++	return singM.ParseSocksaddr("1.1.1.1:53"), nil
++}
++func (c *nanmoneePacketConn) WritePacket(buffer *buf.Buffer, _ singM.Socksaddr) error {
++	buffer.Release()
++	return nil
++}
++func (c *nanmoneePacketConn) Close() error                     { return nil }
++func (c *nanmoneePacketConn) LocalAddr() net.Addr              { return &net.UDPAddr{} }
++func (c *nanmoneePacketConn) SetDeadline(time.Time) error      { return nil }
++func (c *nanmoneePacketConn) SetReadDeadline(time.Time) error  { return nil }
++func (c *nanmoneePacketConn) SetWriteDeadline(time.Time) error { return nil }
++
++func TestNanmoneePacketCopyCountsUnequalUploadAndDownloadIncludingCachedPackets(t *testing.T) {
++	for _, cached := range []bool{false, true} {
++		tracker := NewConnTracker(0)
++		tracker.SetUserMap(map[string]int{"uuid-1": 1})
++		inbound := &nanmoneePacketConn{packets: [][]byte{[]byte("hello")}}
++		var source N.PacketConn = inbound
++		if cached {
++			inbound.packets = nil
++			source = bufio.NewCachedPacketConn(inbound, buf.As([]byte("hello")), singM.ParseSocksaddr("1.1.1.1:53"))
++		}
++		wrapped := tracker.RoutedPacketConnection(context.Background(), source, testInboundContext("uuid-1", "1.1.1.1"), nil, nil)
++		bufio.CopyPacket(&nanmoneePacketConn{}, wrapped)
++		bufio.CopyPacket(wrapped, &nanmoneePacketConn{packets: [][]byte{[]byte("bye")}})
++		got, _, _ := tracker.GetUserTraffic()
++		if got[1] != [2]int64{5, 3} {
++			t.Fatalf("packet copy directions lost or swapped, cached=%v: got %v", cached, got[1])
++		}
++		wrapped.Close()
++	}
++}
+--- a/internal/kernel/singbox/singbox.go
++++ b/internal/kernel/singbox/singbox.go
+@@ -139,8 +139,10 @@
+ 	s.nodeConfig = nodeConfig
+ 	s.tls = tls
+ 
+-	// Fresh tracker on full restart.
+-	s.connTracker = NewConnTracker(0)
++	// Keep cumulative counters across restarts and draining connections.
++	if s.connTracker == nil {
++		s.connTracker = NewConnTracker(0)
++	}
+ 	s.connTracker.SetUserMap(buildUserMap(users))
+ 	if s.speedLimitFunc != nil {
+ 		s.connTracker.SetSpeedLimitFunc(s.speedLimitFunc)
+--- a/internal/panel/client.go
++++ b/internal/panel/client.go
+@@ -84,7 +84,10 @@
+ 
+ // Handshake calls the new v2 API to get WS config + initial data in one shot.
+ func (c *Client) Handshake() (*HandshakeResponse, error) {
+-	resp, err := c.doRequest("POST", "/api/v2/server/handshake", nil, "")
++	payload := map[string]interface{}{"report_protocol": TrafficProtocol}
++	c.injectAuth(payload)
++	body, _ := json.Marshal(payload)
++	resp, err := c.doRequest("POST", "/api/v2/server/handshake", body, "")
+ 	if err != nil {
+ 		return nil, fmt.Errorf("handshake: %w", err)
+ 	}
+@@ -98,6 +101,9 @@
+ 	var hs HandshakeResponse
+ 	if err := json.NewDecoder(resp.Body).Decode(&hs); err != nil {
+ 		return nil, fmt.Errorf("decode handshake: %w", err)
++	}
++	if hs.Reporting.Protocol != TrafficProtocol || hs.Reporting.MaxEntries != 1000 || hs.WebSocket.Enabled {
++		return nil, fmt.Errorf("panel does not support the required reliable traffic protocol")
+ 	}
+ 	return &hs, nil
+ }
+--- /dev/null
++++ b/internal/panel/nanmonee_traffic.go
+@@ -0,0 +1,48 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package panel
++
++import (
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++)
++
++const TrafficProtocol = "nanmonee-traffic-v1"
++
++type TrafficBatch struct {
++	Protocol    string           `json:"protocol"`
++	BatchID     string           `json:"batch_id"`
++	SampledFrom int64            `json:"sampled_from"`
++	SampledTo   int64            `json:"sampled_to"`
++	Traffic     map[int][2]int64 `json:"traffic"`
++}
++
++func (c *Client) ReportTrafficBatch(batch TrafficBatch) error {
++	payload := map[string]interface{}{"protocol": batch.Protocol, "batch_id": batch.BatchID, "sampled_from": batch.SampledFrom, "sampled_to": batch.SampledTo, "traffic": batch.Traffic}
++	c.injectAuth(payload)
++	body, err := json.Marshal(payload)
++	if err != nil {
++		return err
++	}
++	resp, err := c.doRequest("POST", "/api/v2/server/report", body, "")
++	if err != nil {
++		return fmt.Errorf("traffic report transport: %w", err)
++	}
++	defer drainAndClose(resp.Body)
++	if resp.StatusCode != http.StatusOK {
++		return fmt.Errorf("traffic report status %d", resp.StatusCode)
++	}
++	var ack struct {
++		Protocol string `json:"protocol"`
++		BatchID  string `json:"batch_id"`
++	}
++	if err := json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&ack); err != nil {
++		return fmt.Errorf("traffic report confirmation: %w", err)
++	}
++	if ack.Protocol != TrafficProtocol || ack.BatchID != batch.BatchID {
++		return fmt.Errorf("traffic report confirmation mismatch")
++	}
++	return nil
++}
+--- /dev/null
++++ b/internal/panel/nanmonee_traffic_test.go
+@@ -0,0 +1,83 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package panel
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++)
++
++func TestNanmoneeTrafficRequiresMatchingExplicitConfirmation(t *testing.T) {
++	for _, mode := range []string{"correct", "wrong-id", "wrong-protocol", "empty", "server-error", "invalid-json"} {
++		t.Run(mode, func(t *testing.T) {
++			batch := TrafficBatch{Protocol: TrafficProtocol, BatchID: "0123456789abcdef0123456789abcdef", SampledFrom: 1, SampledTo: 2, Traffic: map[int][2]int64{3: {7, 9}}}
++			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++				var body map[string]json.RawMessage
++				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
++					t.Fatal(err)
++				}
++				if string(body["token"]) != `"test-token"` || string(body["node_id"]) != "1" || string(body["node_type"]) != `"vless"` || r.URL.RawQuery != "" {
++					t.Error("request identity is not in JSON body")
++				}
++				if r.URL.Path != "/api/v2/server/report" {
++					t.Error("incorrect report route")
++				}
++				if mode == "server-error" {
++					w.WriteHeader(500)
++					return
++				}
++				if mode == "empty" {
++					w.Write([]byte(`{}`))
++					return
++				}
++				if mode == "invalid-json" {
++					w.Write([]byte(`broken`))
++					return
++				}
++				protocol, id := TrafficProtocol, batch.BatchID
++				if mode == "wrong-id" {
++					id = "other"
++				}
++				if mode == "wrong-protocol" {
++					protocol = "other"
++				}
++				json.NewEncoder(w).Encode(map[string]string{"protocol": protocol, "batch_id": id})
++			}))
++			defer server.Close()
++			client := NewClient(config.PanelConfig{URL: server.URL, Token: "test-token", NodeID: 1, NodeType: "vless"})
++			err := client.ReportTrafficBatch(batch)
++			if (err == nil) != (mode == "correct") {
++				t.Fatalf("unexpected confirmation result: %v", err)
++			}
++		})
++	}
++}
++
++func TestNanmoneeHandshakeRejectsLegacyOrUnsupportedProtocols(t *testing.T) {
++	for _, response := range []string{
++		`{"websocket":{"enabled":false},"settings":{}}`,
++		`{"reporting":{"protocol":"other","max_entries":1000}}`,
++		`{"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":999}}`,
++		`{"websocket":{"enabled":true},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`,
++		`{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`,
++	} {
++		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			var body map[string]interface{}
++			json.NewDecoder(r.Body).Decode(&body)
++			if body["report_protocol"] != TrafficProtocol || body["token"] != "test-token" {
++				t.Error("handshake negotiation missing")
++			}
++			w.Write([]byte(response))
++		}))
++		client := NewClient(config.PanelConfig{URL: server.URL, Token: "test-token", NodeID: 1, NodeType: "vless"})
++		_, err := client.Handshake()
++		server.Close()
++		if (err == nil) != (response == `{"websocket":{"enabled":false},"reporting":{"protocol":"nanmonee-traffic-v1","max_entries":1000}}`) {
++			t.Fatalf("unexpected negotiation: %v", err)
++		}
++	}
++}
+--- a/internal/panel/types.go
++++ b/internal/panel/types.go
+@@ -28,6 +28,10 @@
+ type HandshakeResponse struct {
+ 	WebSocket WSConfig `json:"websocket"`
+ 	Settings  Settings `json:"settings"`
++	Reporting struct {
++		Protocol   string `json:"protocol"`
++		MaxEntries int    `json:"max_entries"`
++	} `json:"reporting"`
+ }
+ 
+ func (h *HandshakeResponse) UnmarshalJSON(data []byte) error {
+@@ -71,8 +75,8 @@
+ 
+ // MachineNodesResponse is the response from GET /api/v2/server/machine/nodes.
+ type MachineNodesResponse struct {
+-	Nodes      []MachineNode      `json:"nodes"`
+-	BaseConfig MachineBaseConfig  `json:"base_config"`
++	Nodes      []MachineNode     `json:"nodes"`
++	BaseConfig MachineBaseConfig `json:"base_config"`
+ }
+ 
+ // MachineBaseConfig holds polling intervals for machine mode.
+--- /dev/null
++++ b/internal/service/nanmonee_reporting_test.go
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package service
++
++import (
++	"errors"
++	"testing"
++	"time"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++	"github.com/cedar2025/xboard-node/internal/controlplane"
++	"github.com/cedar2025/xboard-node/internal/tracker"
++)
++
++type nanmoneeFailingSink struct{ persisted bool }
++
++func (s nanmoneeFailingSink) SupportsReporting() bool                                 { return true }
++func (s nanmoneeFailingSink) SupportsDeviceReports() bool                             { return false }
++func (s nanmoneeFailingSink) ReportDevices(controlplane.PushClient, map[int][]string) {}
++func (s nanmoneeFailingSink) Report(controlplane.ReportPayload) error {
++	return &controlplane.ReportError{Err: errors.New("failed report"), Persisted: s.persisted}
++}
++
++func TestNanmoneeServiceDoesNotRestoreTrafficAlreadyPersistedBySink(t *testing.T) {
++	for _, persisted := range []bool{false, true} {
++		for _, async := range []bool{false, true} {
++			s := newTestService(&fakeKernel{})
++			s.source = controlplane.NewLocalControlPlane(&config.Config{})
++			s.sink = nanmoneeFailingSink{persisted: persisted}
++			s.tracker = tracker.New()
++			s.tracker.Process(map[int][2]int64{1: {7, 9}}, nil, 0)
++			if async {
++				s.pushReportAsync()
++				deadline := time.Now().Add(3 * time.Second)
++				for s.pushActive.Load() {
++					if time.Now().After(deadline) {
++						t.Fatal("report did not finish")
++					}
++					time.Sleep(time.Millisecond)
++				}
++			} else {
++				s.pushReportSync()
++			}
++			got := s.tracker.FlushTraffic()
++			if persisted && len(got) != 0 {
++				t.Fatal("durable batch was restored and would be charged twice")
++			}
++			if !persisted && got[1] != [2]int64{7, 9} {
++				t.Fatal("unpersisted traffic was lost")
++			}
++		}
++	}
++}
+--- a/internal/service/service.go
++++ b/internal/service/service.go
+@@ -205,6 +205,8 @@
+ 	for {
+ 		select {
+ 		case <-ctx.Done():
++			s.kernel.Stop()
++			s.trackAndEnforce(context.Background())
+ 			s.pushReportSync()
+ 			return nil
+ 
+@@ -938,10 +940,6 @@
+ }
+ 
+ func (s *Service) trackAndEnforce(ctx context.Context) {
+-	if !s.kernel.IsRunning() {
+-		return
+-	}
+-
+ 	traffic, aliveIPs, connCount, err := s.kernel.GetUserTraffic(ctx)
+ 	if err != nil {
+ 		nlog.Core().Debug("get user traffic failed", "error", err)
+@@ -987,7 +985,7 @@
+ 		defer s.pushActive.Store(false)
+ 		if err := s.sink.Report(controlplane.ReportPayload{Traffic: traffic, Alive: aliveIPs, Online: online, CPU: status.CPU, Mem: [2]uint64{status.MemTotal, status.MemUsed}, Swap: [2]uint64{status.SwapTotal, status.SwapUsed}, Disk: [2]uint64{status.DiskTotal, status.DiskUsed}, Metrics: metrics}); err != nil {
+ 			nlog.Core().Warn("failed to push report", "error", err)
+-			if len(traffic) > 0 {
++			if len(traffic) > 0 && !controlplane.TrafficPersisted(err) {
+ 				s.tracker.RestoreTraffic(traffic)
+ 			}
+ 			if len(aliveIPs) > 0 {
+@@ -1015,6 +1013,9 @@
+ 
+ 	if err := s.sink.Report(controlplane.ReportPayload{Traffic: traffic, Alive: aliveIPs, Online: online, CPU: status.CPU, Mem: [2]uint64{status.MemTotal, status.MemUsed}, Swap: [2]uint64{status.SwapTotal, status.SwapUsed}, Disk: [2]uint64{status.DiskTotal, status.DiskUsed}, Metrics: metrics}); err != nil {
+ 		nlog.Core().Warn("failed to push final report", "error", err)
++		if len(traffic) > 0 && !controlplane.TrafficPersisted(err) {
++			s.tracker.RestoreTraffic(traffic)
++		}
+ 	}
+ }
+ 

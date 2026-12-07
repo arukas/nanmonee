@@ -1,0 +1,434 @@
+diff --git a/go.mod b/go.mod
+--- a/go.mod
++++ b/go.mod
+@@ -261,6 +261,8 @@
+ 	lukechampine.com/blake3 v1.4.1 // indirect
+ )
+ 
+-replace github.com/sagernet/sing-box => github.com/cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295
++replace github.com/sagernet/sing-box => ./third_party/sing-box
+ 
+ replace github.com/xtls/xray-core => github.com/cedar2025/Xray-core v0.0.0-20260409213332-f47935539965
++
++replace github.com/sagernet/sing-quic => ./third_party/sing-quic
+diff --git a/internal/panel/client.go b/internal/panel/client.go
+--- a/internal/panel/client.go
++++ b/internal/panel/client.go
+@@ -18,6 +18,8 @@
+ 	"github.com/cedar2025/xboard-node/internal/nlog"
+ 	"github.com/go-viper/mapstructure/v2"
+ )
++
++const TUICIdentityProtocol = "nanmonee-tuic-identity-v1"
+ 
+ var (
+ 	trafficMapPool = sync.Pool{New: func() interface{} { return make(map[string][2]int64) }}
+@@ -85,6 +87,9 @@
+ // Handshake calls the new v2 API to get WS config + initial data in one shot.
+ func (c *Client) Handshake() (*HandshakeResponse, error) {
+ 	payload := map[string]interface{}{"report_protocol": TrafficProtocol, "access_protocol": AccessProtocol}
++	if c.nodeType == "tuic" {
++		payload["tuic_identity_protocol"] = TUICIdentityProtocol
++	}
+ 	c.injectAuth(payload)
+ 	body, _ := json.Marshal(payload)
+ 	resp, err := c.doRequest("POST", "/api/v2/server/handshake", body, "")
+@@ -107,6 +112,9 @@
+ 	}
+ 	if hs.Authorization.Protocol != AccessProtocol {
+ 		return nil, fmt.Errorf("panel does not support the required authorization protocol")
++	}
++	if c.nodeType == "tuic" && hs.Authorization.TUICIdentityProtocol != TUICIdentityProtocol {
++		return nil, fmt.Errorf("panel does not support stable TUIC authentication identities")
+ 	}
+ 	return &hs, nil
+ }
+diff --git a/internal/panel/types.go b/internal/panel/types.go
+--- a/internal/panel/types.go
++++ b/internal/panel/types.go
+@@ -33,7 +33,8 @@
+ 		MaxEntries int    `json:"max_entries"`
+ 	} `json:"reporting"`
+ 	Authorization struct {
+-		Protocol string `json:"protocol"`
++		Protocol             string `json:"protocol"`
++		TUICIdentityProtocol string `json:"tuic_identity_protocol"`
+ 	} `json:"authorization"`
+ }
+ 
+diff --git a/internal/panel/nanmonee_tuic_test.go b/internal/panel/nanmonee_tuic_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/panel/nanmonee_tuic_test.go
+@@ -0,0 +1,38 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package panel
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++)
++
++func TestNanmoneeTUICRequiresStableIdentityNegotiation(t *testing.T) {
++	for _, protocol := range []string{"", "other", TUICIdentityProtocol} {
++		t.Run(protocol, func(t *testing.T) {
++			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++				var request map[string]interface{}
++				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
++					t.Error(err)
++				}
++				if request["node_type"] != "tuic" || request["tuic_identity_protocol"] != TUICIdentityProtocol {
++					t.Error("missing stable TUIC authentication identity negotiation")
++				}
++				json.NewEncoder(w).Encode(map[string]interface{}{
++					"reporting":     map[string]interface{}{"protocol": TrafficProtocol, "max_entries": 1000},
++					"authorization": map[string]string{"protocol": AccessProtocol, "tuic_identity_protocol": protocol},
++				})
++			}))
++			defer server.Close()
++			client := NewClient(config.PanelConfig{URL: server.URL, Token: "test-token", NodeID: 1, NodeType: "tuic"})
++			_, err := client.Handshake()
++			if (err == nil) != (protocol == TUICIdentityProtocol) {
++				t.Fatalf("unexpected identity negotiation: %v", err)
++			}
++		})
++	}
++}
+diff --git a/third_party/sing-box/protocol/tuic/inbound.go b/third_party/sing-box/protocol/tuic/inbound.go
+--- a/third_party/sing-box/protocol/tuic/inbound.go
++++ b/third_party/sing-box/protocol/tuic/inbound.go
+@@ -29,12 +29,11 @@
+ 
+ type Inbound struct {
+ 	inbound.Adapter
+-	router       adapter.ConnectionRouterEx
+-	logger       log.ContextLogger
+-	listener     *listener.Listener
+-	tlsConfig    tls.ServerConfig
+-	server       *tuic.Service[int]
+-	userNameList []string
++	router    adapter.ConnectionRouterEx
++	logger    log.ContextLogger
++	listener  *listener.Listener
++	tlsConfig tls.ServerConfig
++	server    *tuic.Service[string]
+ }
+ 
+ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.TUICInboundOptions) (adapter.Inbound, error) {
+@@ -63,7 +62,7 @@
+ 	} else {
+ 		udpTimeout = C.UDPTimeout
+ 	}
+-	service, err := tuic.NewService[int](tuic.ServiceOptions{
++	service, err := tuic.NewService[string](tuic.ServiceOptions{
+ 		Context:           ctx,
+ 		Logger:            logger,
+ 		TLSConfig:         tlsConfig,
+@@ -77,8 +76,7 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	var userList []int
+-	var userNameList []string
++	var userList []string
+ 	var userUUIDList [][16]byte
+ 	var userPasswordList []string
+ 	for index, user := range options.Users {
+@@ -89,14 +87,12 @@
+ 		if err != nil {
+ 			return nil, E.Cause(err, "invalid uuid for user ", index)
+ 		}
+-		userList = append(userList, index)
+-		userNameList = append(userNameList, user.Name)
++		userList = append(userList, user.Name)
+ 		userUUIDList = append(userUUIDList, userUUID)
+ 		userPasswordList = append(userPasswordList, user.Password)
+ 	}
+ 	service.UpdateUsers(userList, userUUIDList, userPasswordList)
+ 	inbound.server = service
+-	inbound.userNameList = userNameList
+ 	return inbound, nil
+ }
+ 
+@@ -112,8 +108,8 @@
+ 	metadata.Source = source
+ 	metadata.Destination = destination
+ 	h.logger.InfoContext(ctx, "inbound connection from ", metadata.Source)
+-	userID, _ := auth.UserFromContext[int](ctx)
+-	if userName := h.userNameList[userID]; userName != "" {
++	userName, _ := auth.UserFromContext[string](ctx)
++	if userName != "" {
+ 		metadata.User = userName
+ 		h.logger.InfoContext(ctx, "[", userName, "] inbound connection to ", metadata.Destination)
+ 	} else {
+@@ -134,8 +130,8 @@
+ 	metadata.Source = source
+ 	metadata.Destination = destination
+ 	h.logger.InfoContext(ctx, "inbound packet connection from ", metadata.Source)
+-	userID, _ := auth.UserFromContext[int](ctx)
+-	if userName := h.userNameList[userID]; userName != "" {
++	userName, _ := auth.UserFromContext[string](ctx)
++	if userName != "" {
+ 		metadata.User = userName
+ 		h.logger.InfoContext(ctx, "[", userName, "] inbound packet connection to ", metadata.Destination)
+ 	} else {
+diff --git a/third_party/sing-box/protocol/tuic/user.go b/third_party/sing-box/protocol/tuic/user.go
+--- a/third_party/sing-box/protocol/tuic/user.go
++++ b/third_party/sing-box/protocol/tuic/user.go
+@@ -7,8 +7,7 @@
+ )
+ 
+ func (h *Inbound) UpdateUsers(users []option.TUICUser) error {
+-	var userList []int
+-	var userNameList []string
++	var userList []string
+ 	var userUUIDList [][16]byte
+ 	var userPasswordList []string
+ 	for index, user := range users {
+@@ -19,12 +18,10 @@
+ 		if err != nil {
+ 			return exceptions.Cause(err, "invalid uuid for user ", index)
+ 		}
+-		userList = append(userList, index)
+-		userNameList = append(userNameList, user.Name)
++		userList = append(userList, user.Name)
+ 		userUUIDList = append(userUUIDList, userUUID)
+ 		userPasswordList = append(userPasswordList, user.Password)
+ 	}
+ 	h.server.UpdateUsers(userList, userUUIDList, userPasswordList)
+-	h.userNameList = userNameList
+ 	return nil
+ }
+diff --git a/third_party/sing-box/protocol/tuic/nanmonee_identity_test.go b/third_party/sing-box/protocol/tuic/nanmonee_identity_test.go
+new file mode 100644
+--- /dev/null
++++ b/third_party/sing-box/protocol/tuic/nanmonee_identity_test.go
+@@ -0,0 +1,184 @@
++package tuic
++
++import (
++	"context"
++	"crypto/ed25519"
++	"crypto/rand"
++	"crypto/x509"
++	"crypto/x509/pkix"
++	"encoding/pem"
++	"github.com/gofrs/uuid/v5"
++	"math/big"
++	"net"
++	"net/netip"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/sagernet/sing-box/adapter"
++	boxTLS "github.com/sagernet/sing-box/common/tls"
++	"github.com/sagernet/sing-box/log"
++	"github.com/sagernet/sing-box/option"
++	qt "github.com/sagernet/sing-quic/tuic"
++	"github.com/sagernet/sing/common/json/badoption"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type identityRouter struct {
++	adapter.Router
++	events chan string
++}
++
++func (r *identityRouter) RouteConnectionEx(_ context.Context, conn net.Conn, metadata adapter.InboundContext, _ N.CloseHandlerFunc) {
++	r.events <- metadata.User
++	conn.Close()
++}
++
++func (r *identityRouter) RoutePacketConnectionEx(_ context.Context, conn N.PacketConn, metadata adapter.InboundContext, _ N.CloseHandlerFunc) {
++	r.events <- metadata.User
++	conn.Close()
++}
++
++type identityDialer struct{}
++
++func (identityDialer) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
++	var dialer net.Dialer
++	return dialer.DialContext(ctx, network, destination.String())
++}
++
++func (identityDialer) ListenPacket(context.Context, M.Socksaddr) (net.PacketConn, error) {
++	return net.ListenPacket("udp", "127.0.0.1:0")
++}
++
++func TestNanmoneeTUICUserReplacement(t *testing.T) {
++	for _, test := range []struct {
++		name               string
++		packet, concurrent bool
++	}{{name: "tcp"}, {name: "udp", packet: true}, {name: "concurrent-auth", concurrent: true}} {
++		t.Run(test.name, func(t *testing.T) {
++			packet := test.packet
++			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
++			defer cancel()
++			public, private, err := ed25519.GenerateKey(rand.Reader)
++			if err != nil {
++				t.Fatal(err)
++			}
++			template := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "localhost"},
++				DNSNames: []string{"localhost"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
++				IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
++				ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
++			certificate, err := x509.CreateCertificate(rand.Reader, template, template, public, private)
++			if err != nil {
++				t.Fatal(err)
++			}
++			key, err := x509.MarshalPKCS8PrivateKey(private)
++			if err != nil {
++				t.Fatal(err)
++			}
++			certPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: certificate}))
++			keyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: key}))
++			router := &identityRouter{events: make(chan string, 16)}
++			logger := log.NewNOPFactory().NewLogger("identity-test")
++			users := []option.TUICUser{{Name: "member-a", UUID: "00000000-0000-0000-0000-000000000001", Password: "password-a"}, {Name: "member-b", UUID: "00000000-0000-0000-0000-000000000002", Password: "password-b"}}
++			options := option.TUICInboundOptions{Users: users}
++			listen := badoption.Addr(netip.MustParseAddr("127.0.0.1"))
++			options.Listen = &listen
++			reserved, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++			if err != nil {
++				t.Fatal(err)
++			}
++			options.ListenPort = uint16(reserved.LocalAddr().(*net.UDPAddr).Port)
++			reserved.Close()
++			options.TLS = &option.InboundTLSOptions{Enabled: true, Certificate: []string{certPEM}, Key: []string{keyPEM}, ALPN: []string{"h3"}}
++			created, err := NewInbound(ctx, router, logger, "tuic-test", options)
++			if err != nil {
++				t.Fatal(err)
++			}
++			server := created.(*Inbound)
++			if err := server.Start(adapter.StartStateStart); err != nil {
++				t.Fatal(err)
++			}
++			defer server.Close()
++			client := func(user option.TUICUser) *qt.Client {
++				config, err := boxTLS.NewClient(ctx, logger, "localhost", option.OutboundTLSOptions{
++					Enabled: true, ServerName: "localhost", Certificate: []string{certPEM}, ALPN: []string{"h3"}})
++				if err != nil {
++					t.Fatal(err)
++				}
++				result, err := qt.NewClient(qt.ClientOptions{Context: ctx, Dialer: identityDialer{},
++					ServerAddress: server.listener.UDPAddr(), UUID: uuid.Must(uuid.FromString(user.UUID)), Password: user.Password, TLSConfig: config})
++				if err != nil {
++					t.Fatal(err)
++				}
++				t.Cleanup(func() { result.CloseWithError(net.ErrClosed) })
++				return result
++			}
++			a, b := client(users[0]), client(users[1])
++			check := func(client *qt.Client, want string) {
++				destination := M.ParseSocksaddr("127.0.0.1:12345")
++				if packet {
++					connection, err := client.ListenPacket(ctx)
++					if err != nil {
++						t.Fatal(err)
++					}
++					connection.WriteTo([]byte("data"), destination.UDPAddr())
++					defer connection.Close()
++				} else {
++					connection, err := client.DialConn(ctx, destination)
++					if err != nil {
++						t.Fatal(err)
++					}
++					connection.Write([]byte("data"))
++					defer connection.Close()
++				}
++				select {
++				case got := <-router.events:
++					if got != want {
++						t.Fatalf("cached QUIC session changed identity after user update: got %q, want %q", got, want)
++					}
++				case <-ctx.Done():
++					t.Fatal(ctx.Err())
++				}
++			}
++			check(a, "member-a")
++			check(b, "member-b")
++			if test.concurrent {
++				done := make(chan struct{})
++				var updates sync.WaitGroup
++				updates.Add(1)
++				go func() {
++					defer updates.Done()
++					for {
++						select {
++						case <-done:
++							return
++						default:
++						}
++						if err := server.UpdateUsers(users[1:]); err != nil {
++							t.Error(err)
++							return
++						}
++						if err := server.UpdateUsers(users); err != nil {
++							t.Error(err)
++							return
++						}
++					}
++				}()
++				defer func() { close(done); updates.Wait() }()
++				for i := 0; i < 32; i++ {
++					fresh := client(users[1])
++					check(fresh, "member-b")
++					fresh.CloseWithError(net.ErrClosed)
++				}
++				return
++			}
++			if err := server.UpdateUsers(users[1:]); err != nil {
++				t.Fatal(err)
++			}
++			// Routing must retain the removed identity so the node tracker can reject it.
++			check(a, "member-a")
++			check(b, "member-b")
++		})
++	}
++}
+diff --git a/third_party/sing-quic/tuic/service.go b/third_party/sing-quic/tuic/service.go
+--- a/third_party/sing-quic/tuic/service.go
++++ b/third_party/sing-quic/tuic/service.go
+@@ -51,6 +51,7 @@
+ 	quicConfig        *quic.Config
+ 	userMap           map[[16]byte]U
+ 	passwordMap       map[U]string
++	usersAccess       sync.RWMutex
+ 	congestionControl string
+ 	authTimeout       time.Duration
+ 	udpTimeout        time.Duration
+@@ -102,8 +103,10 @@
+ 		userMap[uuidList[index]] = userList[index]
+ 		passwordMap[userList[index]] = passwordList[index]
+ 	}
++	s.usersAccess.Lock()
+ 	s.userMap = userMap
+ 	s.passwordMap = passwordMap
++	s.usersAccess.Unlock()
+ }
+ 
+ func (s *Service[U]) Start(conn net.PacketConn) error {
+@@ -243,12 +246,15 @@
+ 		}
+ 		var userUUID [16]byte
+ 		copy(userUUID[:], buffer.Range(2, 2+16))
++		s.usersAccess.RLock()
+ 		user, loaded := s.userMap[userUUID]
++		password := s.passwordMap[user]
++		s.usersAccess.RUnlock()
+ 		if !loaded {
+ 			return E.New("authentication: unknown user ", uuid.UUID(userUUID))
+ 		}
+ 		handshakeState := s.quicConn.ConnectionState()
+-		tuicToken, err := handshakeState.TLS.ExportKeyingMaterial(string(userUUID[:]), []byte(s.passwordMap[user]), 32)
++		tuicToken, err := handshakeState.TLS.ExportKeyingMaterial(string(userUUID[:]), []byte(password), 32)
+ 		if err != nil {
+ 			return E.Cause(err, "authentication: export keying material")
+ 		}

@@ -1,0 +1,146 @@
+const sidebar = document.querySelector('[data-sidebar]');
+const navigationToggle = sidebar?.querySelector('[data-navigation-toggle]');
+if (sidebar && navigationToggle) {
+    sidebar.dataset.collapsible = '';
+    navigationToggle.hidden = false;
+    navigationToggle.addEventListener('click', () => {
+        const open = navigationToggle.getAttribute('aria-expanded') !== 'true';
+        navigationToggle.setAttribute('aria-expanded', String(open));
+        sidebar.classList.toggle('is-open', open);
+    });
+}
+
+const navigationGroups = document.querySelectorAll('[data-nav-group]');
+if (navigationGroups.length > 0) {
+    const navigationMedia = window.matchMedia('(max-width: 720px)');
+    const setNavigationGroup = (group, open) => {
+        const toggle = group.querySelector('[data-nav-group-toggle]');
+        const links = group.querySelector('.nav-group-links');
+        toggle.setAttribute('aria-expanded', String(open));
+        links.hidden = !open;
+    };
+    const syncNavigationGroups = () => {
+        navigationGroups.forEach((group) => {
+            setNavigationGroup(group, !navigationMedia.matches || group.hasAttribute('data-current'));
+        });
+    };
+
+    navigationGroups.forEach((group) => {
+        const toggle = group.querySelector('[data-nav-group-toggle]');
+        toggle.addEventListener('click', () => {
+            setNavigationGroup(group, toggle.getAttribute('aria-expanded') !== 'true');
+        });
+    });
+    navigationMedia.addEventListener('change', syncNavigationGroups);
+    syncNavigationGroups();
+}
+
+const quotaUnlimited = document.querySelector('#quota_unlimited');
+
+const trafficFilterForm = document.querySelector('[data-traffic-filter-form]');
+if (trafficFilterForm) {
+    const trafficRange = trafficFilterForm.querySelector('[data-traffic-range]');
+    const trafficFields = trafficFilterForm.querySelectorAll('[data-traffic-range-field]');
+    const syncTrafficFields = () => {
+        trafficFields.forEach((field) => {
+            const active = field.dataset.trafficRangeField === trafficRange.value;
+            field.hidden = !active;
+            field.querySelector('input, select, textarea').disabled = !active;
+        });
+    };
+
+    trafficRange.addEventListener('change', syncTrafficFields);
+    syncTrafficFields();
+}
+
+const certificateSource = document.querySelector('#source');
+if (certificateSource) {
+    const syncCertificateSource = () => {
+        document.querySelectorAll('[data-certificate-source]').forEach((fields) => {
+            fields.hidden = fields.disabled = !fields.dataset.certificateSource.split(' ').includes(certificateSource.value);
+        });
+    };
+    certificateSource.addEventListener('change', syncCertificateSource);
+    syncCertificateSource();
+}
+
+const certificateSelector = document.querySelector('#certificate_id');
+const legacyTlsFiles = document.querySelector('[data-legacy-tls-files]');
+if (certificateSelector && legacyTlsFiles) {
+    const syncLegacyTlsFiles = () => {
+        legacyTlsFiles.hidden = legacyTlsFiles.disabled = certificateSelector.value !== '';
+    };
+    certificateSelector.addEventListener('change', syncLegacyTlsFiles);
+    syncLegacyTlsFiles();
+}
+
+const nodeProtocol = document.querySelector('#protocol');
+if (nodeProtocol) {
+    const syncProtocolFields = () => {
+        document.querySelectorAll('[data-node-protocol]').forEach((fields) => {
+            fields.hidden = fields.disabled = !fields.dataset.nodeProtocol.split(' ').includes(nodeProtocol.value);
+        });
+    };
+    nodeProtocol.addEventListener('change', syncProtocolFields);
+    syncProtocolFields();
+}
+
+if (quotaUnlimited) {
+    const quotaInput = document.querySelector('#quota_gib');
+    const syncQuotaInput = () => {
+        quotaInput.disabled = quotaUnlimited.checked;
+        quotaInput.required = !quotaUnlimited.checked;
+    };
+
+    quotaUnlimited.addEventListener('change', syncQuotaInput);
+    syncQuotaInput();
+}
+
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = button.closest('[data-password-field]')?.querySelector('input');
+    if (!input) {
+        return;
+    }
+
+    const setVisible = (visible) => {
+        input.type = visible ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(visible));
+        button.setAttribute('aria-label', visible ? '隐藏密码' : '显示密码');
+        button.title = visible ? '隐藏密码' : '显示密码';
+    };
+
+    button.addEventListener('click', () => setVisible(input.type === 'password'));
+});
+
+document.querySelectorAll('[data-subscription-link]').forEach((section) => {
+    const input = section.querySelector('input');
+    const reveal = section.querySelector('[data-reveal-link]');
+    const copy = section.querySelector('[data-copy-link]');
+    const status = section.querySelector('[role="status"]');
+    const showLink = (show) => {
+        input.type = show ? 'text' : 'password';
+        reveal.textContent = show ? '隐藏链接' : '显示链接';
+        reveal.setAttribute('aria-pressed', String(show));
+    };
+
+    reveal.disabled = copy.disabled = false;
+    reveal.addEventListener('click', () => showLink(input.type === 'password'));
+    copy.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(input.value);
+            status.textContent = '订阅链接已复制，请粘贴到对应客户端。';
+        } catch {
+            showLink(true);
+            input.focus();
+            input.select();
+            status.textContent = '自动复制未成功，链接已选中，请手动复制。';
+        }
+    });
+});
+
+const templateSource = document.querySelector('[data-template-source][data-editor-language="yaml"]');
+if (templateSource) {
+    import('./template-editor.js')
+        .then(({ mountTemplateEditor }) => mountTemplateEditor(templateSource))
+        .catch((error) => console.error('YAML 编辑器加载失败，已保留文本编辑模式。', error));
+}

@@ -1,0 +1,53 @@
+{
+  "version": "v1.13-nanmonee-traffic.1",
+  "upstream_commit": "0a29338e1f102a462363ce3527417029f89bab28",
+  "source_tree_sha256": "8bb51507b80c800b39edf2a741ec657cf5144d4008ac501cd3bca03c3985204a",
+  "source_file_count": 107,
+  "go_mod_sha256": "205811d7750e75ecc3c7692087d6a1e536edaa3206cfb64b02963213de4086db",
+  "go_sum_sha256": "5ff09d3f8858746dbf6fdd8fc46b5a496a9c06c068c2c5ea172a48a6b88cade0",
+  "go_version": "1.26.8",
+  "go_image": "golang:1.26.8@sha256:eb36c1664dd974cde625f736e02c204383deebe03977365caaec5bf49f794348",
+  "target": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0"
+  },
+  "tags": [
+    "with_quic",
+    "with_utls",
+    "with_wireguard",
+    "with_acme",
+    "with_clash_api"
+  ],
+  "build_time_utc": "2026-10-18T05:47:21Z",
+  "patched_race_test_packages_passed": 11,
+  "remote_binary": "/opt/nanmonee-t14-20261018/bin/xboard-node-v1.13-nanmonee-traffic.1",
+  "license": "MPL-2.0",
+  "binary_sha256": "2faa588055d74117a7d26cb0142b33158da8eac17f3c7f8389e5c4387a29a51a",
+  "binary_bytes": 66810018,
+  "embedded_sing_box": "cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295",
+  "build_flags": [
+    "-mod=readonly",
+    "-p=2",
+    "-trimpath",
+    "-buildvcs=false",
+    "-s",
+    "-w"
+  ],
+  "race_test_host": "linux/arm64",
+  "source_tree_algorithm": "SHA256 of UTF-8 SOURCE-SHA256SUMS, sorted paths, <sha256>  <relative-path> followed by LF",
+  "patches": [
+    {
+      "path": "0001-start-on-first-users.patch",
+      "sha256": "e121df94e39c1aa6902a0a94b887c5588dbfad4e45af897b76d5b7a5f441ee48"
+    },
+    {
+      "path": "0002-reliable-traffic.patch",
+      "sha256": "2adf9b33481d7668fec159f84c84af1a466e20086781920a82607ba4f55fe671"
+    }
+  ],
+  "report_protocol": "nanmonee-traffic-v1",
+  "udp_copy_regression_failed_before_fix": true,
+  "full_spool_regression_failed_before_fix": true
+}

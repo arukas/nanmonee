@@ -1,0 +1,17 @@
+{
+    "websocket": {
+        "enabled": false
+    },
+    "settings": {
+        "pull_interval": 60,
+        "push_interval": 60
+    },
+    "reporting": {
+        "protocol": "nanmonee-traffic-v1",
+        "max_entries": 1000
+    },
+    "authorization": {
+        "protocol": "nanmonee-access-v1",
+        "node_backend_protocol": "nanmonee-node-v1"
+    }
+}

@@ -1,0 +1,24 @@
+[Unit]
+Description=Nanmonee node agent updater (panel-driven)
+Documentation=https://github.com/arukas/nanmonee
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nanmonee-node/current/bin/nanmonee-node-updater -config /etc/nanmonee-node/updater.json
+# The updater replaces the shared binary and restarts every instance on this
+# host, so a half-finished run must not be retried implicitly.
+RemainAfterExit=no
+TimeoutStartSec=600
+UMask=0077
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

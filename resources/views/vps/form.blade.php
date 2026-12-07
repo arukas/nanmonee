@@ -1,0 +1,60 @@
+@extends('layouts.app')
+@section('title', $vps->exists ? '编辑 VPS' : '新建 VPS')
+@section('description', $vps->exists ? $vps->name : '登记承载节点的服务器。')
+
+@section('header-action')
+    <div class="form-actions">
+        <a class="button button-secondary" href="{{ $vps->exists ? route('vps.show', $vps) : route('vps.index') }}">{{ $vps->exists ? '返回 VPS 详情' : '返回 VPS 列表' }}</a>
+    </div>
+@endsection
+
+@section('content')
+    <div class="content-grid">
+        <section class="panel form-panel">
+            <h2>服务器信息</h2>
+            <form class="form-stack" method="post" action="{{ $vps->exists ? route('vps.update', $vps) : route('vps.store') }}">
+                @csrf
+                @if ($vps->exists) @method('put') @endif
+                <x-field name="name" label="VPS 名称" :value="$vps->name" maxlength="100" placeholder="例如：西雅图 01" hint="仅用于管理显示，不要求唯一。" required />
+                <x-field name="public_address" label="公网地址" :value="$vps->public_address" maxlength="253" placeholder="例如：node.example.com" hint="默认连接地址；域名或 IP，不含协议、端口、路径或尾随点。修改后继承该地址的节点订阅随之变化。" required />
+                <div class="field">
+                    <label for="notes">备注（可选）</label>
+                    <textarea id="notes" name="notes" maxlength="1000" rows="3" aria-invalid="{{ $errors->has('notes') ? 'true' : 'false' }}" aria-describedby="notes-help">{{ old('notes', $vps->notes) }}</textarea>
+                    <p id="notes-help" @class(['field-hint', 'field-error' => $errors->has('notes')])>{{ $errors->first('notes') ?: '仅管理员可见，不超过 1000 个字符。' }}</p>
+                </div>
+                @if ($vps->exists && ($inheritedCount ?? 0) > 0)
+                    <p class="field-hint">当前有 {{ $inheritedCount }} 个节点继承此公网地址；保存地址变更会同步影响它们的订阅。</p>
+                @endif
+                <div class="form-actions"><button class="button button-primary" type="submit">{{ $vps->exists ? '保存 VPS' : '创建 VPS' }}</button></div>
+            </form>
+        </section>
+        <aside class="panel guide-panel">
+            @if ($vps->exists)
+                <div class="section-heading">
+                    <h2>VPS 状态</h2>
+                    <span @class(['badge', 'badge-active' => $vps->is_active, 'badge-inactive' => ! $vps->is_active])>{{ $vps->is_active ? '已启用' : '已停用' }}</span>
+                </div>
+                <form class="form-stack" method="post" action="{{ route('vps.status', $vps) }}">
+                    @csrf
+                    @method('patch')
+                    <input type="hidden" name="is_active" value="{{ $vps->is_active ? '0' : '1' }}">
+                    <div class="form-actions">
+                        <button @class(['button', 'button-danger' => $vps->is_active, 'button-secondary' => ! $vps->is_active]) type="submit">{{ $vps->is_active ? '停用 VPS' : '启用 VPS' }}</button>
+                    </div>
+                </form>
+                @if ($vps->is_active)
+                    <p class="field-hint">停用 VPS 会同时停用其下全部已启用节点（当前 {{ $activeNodesCount ?? 0 }} 个）。</p>
+                @else
+                    <p class="field-hint">重新启用 VPS 不会自动恢复其下节点，请按需手动启用。</p>
+                @endif
+            @endif
+            <h2>说明</h2>
+            <ol class="guide-steps">
+                <li><strong>VPS 只是服务器归属</strong><span class="muted">不保存 SSH 凭证、不执行远程管理，也不合并节点进程。</span></li>
+                <li><strong>节点独立部署</strong><span class="muted">同一 VPS 可有多个相同协议节点，名称、端口、访问组和密钥分别配置。</span></li>
+                <li><strong>地址继承</strong><span class="muted">节点留空连接地址即继承这里；独立域名节点在节点表单中覆盖。</span></li>
+                <li><strong>有节点时不能删除</strong><span class="muted">迁移节点通过停用旧节点、在目标 VPS 新建完成。</span></li>
+            </ol>
+        </aside>
+    </div>
+@endsection

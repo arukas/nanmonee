@@ -1,0 +1,77 @@
+{
+  "upstream_commit": "0a29338e1f102a462363ce3527417029f89bab28",
+  "go_version": "1.26.8",
+  "go_image": "golang:1.26.8@sha256:eb36c1664dd974cde625f736e02c204383deebe03977365caaec5bf49f794348",
+  "target": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0"
+  },
+  "tags": [
+    "with_quic",
+    "with_utls",
+    "with_wireguard",
+    "with_acme",
+    "with_clash_api"
+  ],
+  "build_flags": [
+    "-mod=readonly",
+    "-p=2",
+    "-trimpath",
+    "-buildvcs=false",
+    "-s",
+    "-w"
+  ],
+  "race_test_host": "linux/arm64",
+  "source_tree_algorithm": "SHA256 of UTF-8 SOURCE-SHA256SUMS, sorted paths, <sha256>  <relative-path> followed by LF",
+  "embedded_sing_box": "cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295",
+  "version": "v1.13-nanmonee-anytls.1",
+  "base_version": "v1.13-nanmonee-access.1",
+  "base_source_tree_sha256": "5f7539268e4cbae89eba80dc1133d29c957cf9f7b0af48986af368d55a6cf79a",
+  "source_tree_sha256": "cac32c0c52dda37379b4bcca88396ab6158e63cd51d085aac5ee15e22e19283a",
+  "source_file_count": 135,
+  "go_mod_sha256": "f14cb013dc9b558d981a690a1cd31596e9e3f2c19f3b1ea23f5b7cad4a69bebd",
+  "go_sum_sha256": "5ff09d3f8858746dbf6fdd8fc46b5a496a9c06c068c2c5ea172a48a6b88cade0",
+  "go_sum_unchanged_from_base": true,
+  "embedded_anytls": "github.com/anytls/sing-anytls v0.0.11",
+  "embedded_anytls_copy": "third_party/sing-anytls",
+  "build_time_utc": "2026-10-20T04:06:04Z",
+  "profile": "xboard_node_113_singbox_anytls",
+  "report_protocol": "nanmonee-traffic-v1",
+  "access_protocol": "nanmonee-access-v1",
+  "anytls_auth_protocol": "nanmonee-anytls-auth-v1",
+  "authentication_race_regression_failed_before_fix": true,
+  "stream_close_race_regression_failed_before_fix": true,
+  "anytls_regression_race_runs": 10,
+  "patched_race_test_packages_passed": 11,
+  "dependency_upgrades": false,
+  "binary_sha256": "46b5d014dbbe21d032cba590421c031b35465fcc5a95f2dd2ac523c1edadb529",
+  "binary_bytes": 66834594,
+  "remote_binary": "/opt/nanmonee-t30-20261020/bin/xboard-node-v1.13-nanmonee-anytls.1",
+  "patches": [
+    {
+      "path": "0001-start-on-first-users.patch",
+      "sha256": "e121df94e39c1aa6902a0a94b887c5588dbfad4e45af897b76d5b7a5f441ee48"
+    },
+    {
+      "path": "0002-reliable-traffic.patch",
+      "sha256": "2adf9b33481d7668fec159f84c84af1a466e20086781920a82607ba4f55fe671"
+    },
+    {
+      "path": "0003-enforce-access.patch",
+      "sha256": "f312309d22b53beca6da4b34bc5ac9c7207c1c976c6d58a440e3a286150a5eb6"
+    },
+    {
+      "path": "anytls/0001-synchronized-authentication.patch",
+      "sha256": "6ddb432c93b383d61b4a733fba689c55b584b672cd3807be3c86e24c5cc88d3a"
+    }
+  ],
+  "same_parameter_binary_rebuild_identical": true,
+  "source_reproduced_byte_for_byte": true,
+  "licenses": {
+    "backend": "MPL-2.0",
+    "embedded_sing_box": "GPL-3.0-or-later",
+    "embedded_anytls": "GPL-3.0-or-later"
+  }
+}

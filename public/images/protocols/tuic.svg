@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="tuic-bg" x1="5" y1="3" x2="43" y2="45" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#tuic-bg)"/>
+  <path d="M13 13.5h23M24.5 13.5v22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M9 23h7M7 29h9" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="35.5" cy="34.5" r="3.5" fill="#A7F3D0"/>
+</svg>

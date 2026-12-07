@@ -1,0 +1,56 @@
+{
+    "log": {
+        "level": "warn"
+    },
+    "dns": {
+        "servers": [
+            {
+                "type": "local",
+                "tag": "local"
+            }
+        ]
+    },
+    "inbounds": [
+        {
+            "type": "mixed",
+            "tag": "mixed-in",
+            "listen": "127.0.0.1",
+            "listen_port": 1080
+        }
+    ],
+    "outbounds": [
+        {
+            "type": "selector",
+            "tag": "PROXY",
+            "outbounds": [
+                "验收节点"
+            ]
+        },
+        {
+            "type": "vless",
+            "tag": "验收节点",
+            "server": "node.example.com",
+            "server_port": 31443,
+            "uuid": "11111111-1111-4111-8111-111111111111",
+            "flow": "xtls-rprx-vision",
+            "packet_encoding": "xudp",
+            "tls": {
+                "enabled": true,
+                "server_name": "www.apple.com",
+                "utls": {
+                    "enabled": true,
+                    "fingerprint": "chrome"
+                },
+                "reality": {
+                    "enabled": true,
+                    "public_key": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+                    "short_id": "0123456789abcdef"
+                }
+            }
+        }
+    ],
+    "route": {
+        "final": "PROXY",
+        "default_domain_resolver": "local"
+    }
+}

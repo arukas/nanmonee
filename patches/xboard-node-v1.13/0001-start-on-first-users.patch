@@ -1,0 +1,71 @@
+Subject: Start the kernel when the first REST user snapshot arrives
+Upstream: cedar2025/Xboard-Node 0a29338e1f102a462363ce3527417029f89bab28
+License: MPL-2.0 (https://www.mozilla.org/MPL/2.0/)
+
+Prepare the incoming users before ensureRunning checks for an empty state.
+Restore the prior user/limiter state if starting the idle kernel fails.
+
+--- a/internal/service/service.go
++++ b/internal/service/service.go
+@@ -768,11 +768,12 @@
+ // applyUserUpdate replaces the full user set and hot-swaps the kernel.
+ // Called from WS sync.users and REST polling.
+ func (s *Service) applyUserUpdate(ctx context.Context, users []model.UserSpec, newHash string) {
++	prevUsers, prevHash := s.prepareUserState(users)
+ 	if !s.ensureRunning() {
+-		return
+-	}
+-
+-	prevUsers, prevHash := s.prepareUserState(users)
++		s.restoreUserState(prevUsers, prevHash)
++		return
++	}
++
+ 	added, removed, err := s.kernel.UpdateUsers(users)
+ 	if err != nil {
+ 		nlog.Core().Warn(fmt.Sprintf("UpdateUsers failed, restarting kernel: %v", err))
+--- /dev/null
++++ b/internal/service/nanmonee_sync_test.go
+@@ -0,0 +1,42 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package service
++
++import (
++	"context"
++	"errors"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/model"
++)
++
++func TestNanmoneePollStartsKernelAfterEmptyInitialSnapshot(t *testing.T) {
++	k := &fakeKernel{}
++	s := newTestService(k)
++	s.lastConfig = &model.NodeSpec{Protocol: "vless", ServerPort: 31443}
++	s.updateUserState([]model.UserSpec{})
++	users := []model.UserSpec{{ID: 1, UUID: "first-user", SpeedLimit: 8}}
++	s.applyPullResult(context.Background(), pullResult{users: users, userHash: computeUserHash(users)})
++	if !k.running || k.startCalls != 1 {
++		t.Fatalf("empty-to-user poll did not start kernel: running=%v starts=%d", k.running, k.startCalls)
++	}
++	if len(s.appliedState.Users) != 1 || s.appliedState.Users[0].UUID != "first-user" {
++		t.Fatalf("kernel started with wrong authorization: %#v", s.appliedState.Users)
++	}
++}
++
++func TestNanmoneePollRestoresEmptyStateAfterInitialStartFailure(t *testing.T) {
++	k := &fakeKernel{startErr: errors.New("start failed")}
++	s := newTestService(k)
++	s.lastConfig = &model.NodeSpec{Protocol: "vless", ServerPort: 31443}
++	s.updateUserState([]model.UserSpec{})
++	previousHash := s.lastUserHash
++	users := []model.UserSpec{{ID: 1, UUID: "first-user", SpeedLimit: 8}}
++	s.applyPullResult(context.Background(), pullResult{users: users, userHash: computeUserHash(users)})
++	if k.startCalls != 1 || k.running || len(s.lastUsers) != 0 || s.lastUserHash != previousHash {
++		t.Fatalf("failed initial start did not restore state: starts=%d running=%v users=%#v", k.startCalls, k.running, s.lastUsers)
++	}
++	if s.speedTracker.GetLimiter("first-user") != nil {
++		t.Fatal("failed initial start retained the new user's limiter")
++	}
++}

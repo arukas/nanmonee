@@ -1,0 +1,351 @@
+diff --git a/go.mod b/go.mod
+--- a/go.mod
++++ b/go.mod
+@@ -261,6 +261,6 @@
+ 	lukechampine.com/blake3 v1.4.1 // indirect
+ )
+ 
+-replace github.com/sagernet/sing-box => github.com/cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295
++replace github.com/sagernet/sing-box => ./third_party/sing-box
+ 
+ replace github.com/xtls/xray-core => github.com/cedar2025/Xray-core v0.0.0-20260409213332-f47935539965
+diff --git a/internal/panel/client.go b/internal/panel/client.go
+--- a/internal/panel/client.go
++++ b/internal/panel/client.go
+@@ -18,6 +18,8 @@
+ 	"github.com/cedar2025/xboard-node/internal/nlog"
+ 	"github.com/go-viper/mapstructure/v2"
+ )
++
++const Hysteria2IdentityProtocol = "nanmonee-hysteria2-identity-v1"
+ 
+ var (
+ 	trafficMapPool = sync.Pool{New: func() interface{} { return make(map[string][2]int64) }}
+@@ -85,6 +87,9 @@
+ // Handshake calls the new v2 API to get WS config + initial data in one shot.
+ func (c *Client) Handshake() (*HandshakeResponse, error) {
+ 	payload := map[string]interface{}{"report_protocol": TrafficProtocol, "access_protocol": AccessProtocol}
++	if c.nodeType == "hysteria" {
++		payload["hysteria2_identity_protocol"] = Hysteria2IdentityProtocol
++	}
+ 	c.injectAuth(payload)
+ 	body, _ := json.Marshal(payload)
+ 	resp, err := c.doRequest("POST", "/api/v2/server/handshake", body, "")
+@@ -107,6 +112,9 @@
+ 	}
+ 	if hs.Authorization.Protocol != AccessProtocol {
+ 		return nil, fmt.Errorf("panel does not support the required authorization protocol")
++	}
++	if c.nodeType == "hysteria" && hs.Authorization.Hysteria2IdentityProtocol != Hysteria2IdentityProtocol {
++		return nil, fmt.Errorf("panel does not support stable Hysteria2 session identities")
+ 	}
+ 	return &hs, nil
+ }
+diff --git a/internal/panel/types.go b/internal/panel/types.go
+--- a/internal/panel/types.go
++++ b/internal/panel/types.go
+@@ -33,7 +33,8 @@
+ 		MaxEntries int    `json:"max_entries"`
+ 	} `json:"reporting"`
+ 	Authorization struct {
+-		Protocol string `json:"protocol"`
++		Protocol                  string `json:"protocol"`
++		Hysteria2IdentityProtocol string `json:"hysteria2_identity_protocol"`
+ 	} `json:"authorization"`
+ }
+ 
+diff --git a/internal/panel/nanmonee_hysteria2_test.go b/internal/panel/nanmonee_hysteria2_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/panel/nanmonee_hysteria2_test.go
+@@ -0,0 +1,38 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package panel
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++)
++
++func TestNanmoneeHysteria2RequiresStableIdentityNegotiation(t *testing.T) {
++	for _, protocol := range []string{"", "other", Hysteria2IdentityProtocol} {
++		t.Run(protocol, func(t *testing.T) {
++			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++				var request map[string]interface{}
++				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
++					t.Error(err)
++				}
++				if request["node_type"] != "hysteria" || request["hysteria2_identity_protocol"] != Hysteria2IdentityProtocol {
++					t.Error("missing stable Hysteria2 identity negotiation")
++				}
++				json.NewEncoder(w).Encode(map[string]interface{}{
++					"reporting":     map[string]interface{}{"protocol": TrafficProtocol, "max_entries": 1000},
++					"authorization": map[string]string{"protocol": AccessProtocol, "hysteria2_identity_protocol": protocol},
++				})
++			}))
++			defer server.Close()
++			client := NewClient(config.PanelConfig{URL: server.URL, Token: "test-token", NodeID: 1, NodeType: "hysteria"})
++			_, err := client.Handshake()
++			if (err == nil) != (protocol == Hysteria2IdentityProtocol) {
++				t.Fatalf("unexpected identity negotiation: %v", err)
++			}
++		})
++	}
++}
+diff --git a/third_party/sing-box/protocol/hysteria2/inbound.go b/third_party/sing-box/protocol/hysteria2/inbound.go
+--- a/third_party/sing-box/protocol/hysteria2/inbound.go
++++ b/third_party/sing-box/protocol/hysteria2/inbound.go
+@@ -30,12 +30,11 @@
+ 
+ type Inbound struct {
+ 	inbound.Adapter
+-	router       adapter.Router
+-	logger       log.ContextLogger
+-	listener     *listener.Listener
+-	tlsConfig    tls.ServerConfig
+-	service      *hysteria2.Service[int]
+-	userNameList []string
++	router    adapter.Router
++	logger    log.ContextLogger
++	listener  *listener.Listener
++	tlsConfig tls.ServerConfig
++	service   *hysteria2.Service[string]
+ }
+ 
+ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.Hysteria2InboundOptions) (adapter.Inbound, error) {
+@@ -113,7 +112,7 @@
+ 	} else {
+ 		udpTimeout = C.UDPTimeout
+ 	}
+-	service, err := hysteria2.NewService[int](hysteria2.ServiceOptions{
++	service, err := hysteria2.NewService[string](hysteria2.ServiceOptions{
+ 		Context:               ctx,
+ 		Logger:                logger,
+ 		BrutalDebug:           options.BrutalDebug,
+@@ -129,17 +128,14 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	userList := make([]int, 0, len(options.Users))
+-	userNameList := make([]string, 0, len(options.Users))
++	userList := make([]string, 0, len(options.Users))
+ 	userPasswordList := make([]string, 0, len(options.Users))
+-	for index, user := range options.Users {
+-		userList = append(userList, index)
+-		userNameList = append(userNameList, user.Name)
++	for _, user := range options.Users {
++		userList = append(userList, user.Name)
+ 		userPasswordList = append(userPasswordList, user.Password)
+ 	}
+ 	service.UpdateUsers(userList, userPasswordList)
+ 	inbound.service = service
+-	inbound.userNameList = userNameList
+ 	return inbound, nil
+ }
+ 
+@@ -155,8 +151,8 @@
+ 	metadata.Source = source
+ 	metadata.Destination = destination
+ 	h.logger.InfoContext(ctx, "inbound connection from ", metadata.Source)
+-	userID, _ := auth.UserFromContext[int](ctx)
+-	if userName := h.userNameList[userID]; userName != "" {
++	userName, _ := auth.UserFromContext[string](ctx)
++	if userName != "" {
+ 		metadata.User = userName
+ 		h.logger.InfoContext(ctx, "[", userName, "] inbound connection to ", metadata.Destination)
+ 	} else {
+@@ -177,8 +173,8 @@
+ 	metadata.Source = source
+ 	metadata.Destination = destination
+ 	h.logger.InfoContext(ctx, "inbound packet connection from ", metadata.Source)
+-	userID, _ := auth.UserFromContext[int](ctx)
+-	if userName := h.userNameList[userID]; userName != "" {
++	userName, _ := auth.UserFromContext[string](ctx)
++	if userName != "" {
+ 		metadata.User = userName
+ 		h.logger.InfoContext(ctx, "[", userName, "] inbound packet connection to ", metadata.Destination)
+ 	} else {
+diff --git a/third_party/sing-box/protocol/hysteria2/user.go b/third_party/sing-box/protocol/hysteria2/user.go
+--- a/third_party/sing-box/protocol/hysteria2/user.go
++++ b/third_party/sing-box/protocol/hysteria2/user.go
+@@ -5,15 +5,12 @@
+ )
+ 
+ func (h *Inbound) UpdateUsers(users []option.Hysteria2User) error {
+-	userList := make([]int, 0, len(users))
+-	userNameList := make([]string, 0, len(users))
++	userList := make([]string, 0, len(users))
+ 	userPasswordList := make([]string, 0, len(users))
+-	for index, user := range users {
+-		userList = append(userList, index)
+-		userNameList = append(userNameList, user.Name)
++	for _, user := range users {
++		userList = append(userList, user.Name)
+ 		userPasswordList = append(userPasswordList, user.Password)
+ 	}
+ 	h.service.UpdateUsers(userList, userPasswordList)
+-	h.userNameList = userNameList
+ 	return nil
+ }
+diff --git a/third_party/sing-box/protocol/hysteria2/nanmonee_identity_test.go b/third_party/sing-box/protocol/hysteria2/nanmonee_identity_test.go
+new file mode 100644
+--- /dev/null
++++ b/third_party/sing-box/protocol/hysteria2/nanmonee_identity_test.go
+@@ -0,0 +1,152 @@
++package hysteria2
++
++import (
++	"context"
++	"crypto/ed25519"
++	"crypto/rand"
++	"crypto/x509"
++	"crypto/x509/pkix"
++	"encoding/pem"
++	"math/big"
++	"net"
++	"net/netip"
++	"testing"
++	"time"
++
++	"github.com/sagernet/sing-box/adapter"
++	boxTLS "github.com/sagernet/sing-box/common/tls"
++	"github.com/sagernet/sing-box/log"
++	"github.com/sagernet/sing-box/option"
++	hy "github.com/sagernet/sing-quic/hysteria2"
++	"github.com/sagernet/sing/common/json/badoption"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type identityRouter struct {
++	adapter.Router
++	events chan string
++}
++
++func (r *identityRouter) RouteConnectionEx(_ context.Context, conn net.Conn, metadata adapter.InboundContext, _ N.CloseHandlerFunc) {
++	r.events <- metadata.User
++	conn.Close()
++}
++
++func (r *identityRouter) RoutePacketConnectionEx(_ context.Context, conn N.PacketConn, metadata adapter.InboundContext, _ N.CloseHandlerFunc) {
++	r.events <- metadata.User
++	conn.Close()
++}
++
++type identityDialer struct{}
++
++func (identityDialer) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
++	var dialer net.Dialer
++	return dialer.DialContext(ctx, network, destination.String())
++}
++
++func (identityDialer) ListenPacket(context.Context, M.Socksaddr) (net.PacketConn, error) {
++	return net.ListenPacket("udp", "127.0.0.1:0")
++}
++
++func TestNanmoneeCachedQUICIdentitySurvivesUserRemoval(t *testing.T) {
++	for _, packet := range []bool{false, true} {
++		name := "tcp"
++		if packet {
++			name = "udp"
++		}
++		t.Run(name, func(t *testing.T) {
++			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
++			defer cancel()
++			public, private, err := ed25519.GenerateKey(rand.Reader)
++			if err != nil {
++				t.Fatal(err)
++			}
++			template := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "localhost"},
++				DNSNames: []string{"localhost"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
++				IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
++				ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
++			certificate, err := x509.CreateCertificate(rand.Reader, template, template, public, private)
++			if err != nil {
++				t.Fatal(err)
++			}
++			key, err := x509.MarshalPKCS8PrivateKey(private)
++			if err != nil {
++				t.Fatal(err)
++			}
++			certPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: certificate}))
++			keyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: key}))
++			router := &identityRouter{events: make(chan string, 16)}
++			logger := log.NewNOPFactory().NewLogger("identity-test")
++			users := []option.Hysteria2User{{Name: "member-a", Password: "password-a"}, {Name: "member-b", Password: "password-b"}}
++			options := option.Hysteria2InboundOptions{Users: users}
++			listen := badoption.Addr(netip.MustParseAddr("127.0.0.1"))
++			options.Listen = &listen
++			reserved, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++			if err != nil {
++				t.Fatal(err)
++			}
++			options.ListenPort = uint16(reserved.LocalAddr().(*net.UDPAddr).Port)
++			reserved.Close()
++			options.TLS = &option.InboundTLSOptions{Enabled: true, Certificate: []string{certPEM}, Key: []string{keyPEM}}
++			created, err := NewInbound(ctx, router, logger, "hy2-test", options)
++			if err != nil {
++				t.Fatal(err)
++			}
++			server := created.(*Inbound)
++			if err := server.Start(adapter.StartStateStart); err != nil {
++				t.Fatal(err)
++			}
++			defer server.Close()
++			client := func(password string) *hy.Client {
++				config, err := boxTLS.NewClient(ctx, logger, "localhost", option.OutboundTLSOptions{
++					Enabled: true, ServerName: "localhost", Certificate: []string{certPEM}})
++				if err != nil {
++					t.Fatal(err)
++				}
++				result, err := hy.NewClient(hy.ClientOptions{Context: ctx, Dialer: identityDialer{}, Logger: logger,
++					ServerAddress: server.listener.UDPAddr(), Password: password, TLSConfig: config})
++				if err != nil {
++					t.Fatal(err)
++				}
++				t.Cleanup(func() { result.CloseWithError(net.ErrClosed) })
++				return result
++			}
++			a, b := client("password-a"), client("password-b")
++			check := func(client *hy.Client, want string) {
++				destination := M.ParseSocksaddr("127.0.0.1:12345")
++				if packet {
++					connection, err := client.ListenPacket(ctx)
++					if err != nil {
++						t.Fatal(err)
++					}
++					connection.WriteTo([]byte("data"), destination.UDPAddr())
++					defer connection.Close()
++				} else {
++					connection, err := client.DialConn(ctx, destination)
++					if err != nil {
++						t.Fatal(err)
++					}
++					connection.Write([]byte("data"))
++					defer connection.Close()
++				}
++				select {
++				case got := <-router.events:
++					if got != want {
++						t.Fatalf("cached QUIC session changed identity after user update: got %q, want %q", got, want)
++					}
++				case <-ctx.Done():
++					t.Fatal(ctx.Err())
++				}
++			}
++			check(a, "member-a")
++			check(b, "member-b")
++			if err := server.UpdateUsers(users[1:]); err != nil {
++				t.Fatal(err)
++			}
++			// Routing must retain the removed identity so the node tracker can reject it.
++			check(a, "member-a")
++			check(b, "member-b")
++		})
++	}
++}

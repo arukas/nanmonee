@@ -1,0 +1,75 @@
+{
+  "source_tree_sha256": "96ff04c0aa4e6b15b48260baa5e25e1c14803fdeb10f5b4ec327ac60c1e3188b",
+  "source_file_count": 1093,
+  "go_mod_sha256": "1a03e5c9c5fbec7b33175a21ba7cc48e4e34dba5de6d5fda881e34360ce78fc3",
+  "go_sum_sha256": "5ff09d3f8858746dbf6fdd8fc46b5a496a9c06c068c2c5ea172a48a6b88cade0",
+  "patch_sha256": "1152fe27f27c28e06e2090e968a42bfa2f3e73528c1d1d3216e69c547d2c0811",
+  "version": "v1.13-nanmonee-hysteria2.1",
+  "binary_sha256": "90cdda097f5a2d067d9d45f4e90850572084392dd9593540ea108d1b1dfa4055",
+  "binary_bytes": 66822306,
+  "build_time_utc": "2026-10-20T02:54:41Z",
+  "upstream_commit": "0a29338e1f102a462363ce3527417029f89bab28",
+  "base_version": "v1.13-nanmonee-access.1",
+  "base_source_tree_sha256": "5f7539268e4cbae89eba80dc1133d29c957cf9f7b0af48986af368d55a6cf79a",
+  "go_version": "1.26.8",
+  "go_image": "golang:1.26.8@sha256:eb36c1664dd974cde625f736e02c204383deebe03977365caaec5bf49f794348",
+  "target": {
+    "GOOS": "linux",
+    "GOARCH": "amd64",
+    "GOAMD64": "v1",
+    "CGO_ENABLED": "0"
+  },
+  "tags": [
+    "with_quic",
+    "with_utls",
+    "with_wireguard",
+    "with_acme",
+    "with_clash_api"
+  ],
+  "build_flags": [
+    "-mod=readonly",
+    "-p=2",
+    "-trimpath",
+    "-buildvcs=false",
+    "-s",
+    "-w"
+  ],
+  "race_test_host": "linux/arm64",
+  "patched_race_test_packages_passed": 11,
+  "embedded_sing_box": "cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295",
+  "embedded_sing_box_copy": "third_party/sing-box",
+  "dependency_upgrades": false,
+  "go_sum_unchanged_from_base": true,
+  "licenses": {
+    "backend": "MPL-2.0",
+    "embedded_sing_box": "GPL-3.0-or-later"
+  },
+  "profile": "xboard_node_113_singbox_hysteria2",
+  "report_protocol": "nanmonee-traffic-v1",
+  "access_protocol": "nanmonee-access-v1",
+  "hysteria2_identity_protocol": "nanmonee-hysteria2-identity-v1",
+  "cached_quic_identity_regression_failed_before_fix": true,
+  "cached_quic_tcp_udp_regression_race_runs": 10,
+  "source_reproduced_byte_for_byte": true,
+  "same_parameter_binary_rebuild_identical": true,
+  "source_tree_algorithm": "SHA256 of UTF-8 SOURCE-SHA256SUMS, sorted paths, <sha256>  <relative-path> followed by LF",
+  "remote_binary": "/opt/nanmonee-t29-20261020/bin/xboard-node-v1.13-nanmonee-hysteria2.1",
+  "patches": [
+    {
+      "path": "0001-start-on-first-users.patch",
+      "sha256": "e121df94e39c1aa6902a0a94b887c5588dbfad4e45af897b76d5b7a5f441ee48"
+    },
+    {
+      "path": "0002-reliable-traffic.patch",
+      "sha256": "2adf9b33481d7668fec159f84c84af1a466e20086781920a82607ba4f55fe671"
+    },
+    {
+      "path": "0003-enforce-access.patch",
+      "sha256": "f312309d22b53beca6da4b34bc5ac9c7207c1c976c6d58a440e3a286150a5eb6"
+    },
+    {
+      "path": "hysteria2/0001-stable-session-identity.patch",
+      "sha256": "1152fe27f27c28e06e2090e968a42bfa2f3e73528c1d1d3216e69c547d2c0811"
+    }
+  ]
+}

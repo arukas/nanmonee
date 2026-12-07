@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\CertificateSource;
+use App\Enums\NodeProtocol;
+use App\Models\MemberCredential;
+use App\Services\NodeAccess;
+use App\Subscriptions\QuantumultX;
+use App\Subscriptions\SubscriptionFormat;
+use App\Subscriptions\SubscriptionTemplates;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+
+class SubscriptionController extends Controller
+{
+    public const TOKEN_PATTERN = '[0-9a-f]{32}(?:[0-9a-f]{32})?';
+
+    public function __construct(private NodeAccess $access, private SubscriptionTemplates $templates)
+    {
+    }
+
+    public function __invoke(Request $request, SubscriptionFormat $format): Response
+    {
+        return $this->export($request, $format);
+    }
+
+    public function quantumultNodes(Request $request): Response
+    {
+        return $this->export($request, SubscriptionFormat::QuantumultX, nodeList: true);
+    }
+
+    public function legacy(Request $request, string $token): Response
+    {
+        abort_unless($request->isSecure(), 400);
+        $query = $request->server('QUERY_STRING', '');
+        abort_unless($request->getContent() === '' && strlen($query) <= 2048, 401);
+
+        $flag = $request->query('flag');
+        $types = $request->query('types');
+        $filter = $request->query('filter');
+        foreach ([$flag, $types, $filter] as $option) {
+            abort_unless($option === null || is_string($option) && mb_check_encoding($option, 'UTF-8'), 400);
+        }
+        return DB::transaction(function () use ($request, $flag, $filter, $token, $types): Response {
+            $credential = $this->credential($request, $token);
+            $nodes = $this->access->nodes($credential);
+            abort_if($nodes->isEmpty(), 403);
+            $format = $this->legacyFormat($flag ?? $request->userAgent() ?? '');
+            $nodeList = $format === SubscriptionFormat::QuantumultX;
+            $request->attributes->set('subscription_format', $nodeList ? 'qx-nodes' : $format->value);
+            $publicNodes = $this->publicNodes($this->filterLegacyNodes($nodes, $types, $filter), $format);
+            $assignment = $credential->user?->assignment?->load('plan');
+            abort_unless($assignment, 403);
+
+            return $this->configResponse($credential, $format, $publicNodes, $nodeList)->header('Subscription-Userinfo', sprintf(
+                'upload=%d; download=%d; total=%d; expire=%d',
+                $assignment->upload_bytes,
+                $assignment->download_bytes,
+                $assignment->quotaBytes() ?? 0,
+                $assignment->expires_at?->getTimestamp() ?? 0
+            ))
+                ->header('Profile-Update-Interval', '24');
+        });
+    }
+
+    private function export(Request $request, SubscriptionFormat $format, bool $nodeList = false): Response
+    {
+        abort_unless($request->isSecure(), 400);
+        abort_unless($request->getContent() === ''
+            && preg_match('/\Atoken=('.self::TOKEN_PATTERN.')\z/', $request->server('QUERY_STRING', ''), $matches), 401);
+
+        // Read the token, UUID and authorization from one snapshot during concurrent rotations.
+        return DB::transaction(function () use ($request, $format, $matches, $nodeList): Response {
+            $credential = $this->credential($request, $matches[1]);
+            $nodes = $this->access->nodes($credential);
+
+            return $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList);
+        });
+    }
+
+    private function credential(Request $request, string $token): MemberCredential
+    {
+        $credential = MemberCredential::where('subscription_token_hash', hash('sha256', $token))->first();
+        abort_unless($credential, 401);
+        $request->attributes->set('subscription_user_id', $credential->user_id);
+
+        return $credential;
+    }
+
+    private function legacyFormat(string $client): SubscriptionFormat
+    {
+        $client = strtolower(rawurldecode($client));
+        abort_if(preg_match('/shadowrocket|loon|surge|stash|surfboard|shadowsocks|v2rayn|passwall|ssrplus|sagernet/', $client), 406);
+
+        return match (true) {
+            preg_match('/(?:quantumult[ -]?x|quanx|\bqx\b)/', $client) === 1 => SubscriptionFormat::QuantumultX,
+            preg_match('/sing-?box|hiddify|\bsfm\b/', $client) === 1 => SubscriptionFormat::SingBox,
+            default => SubscriptionFormat::Mihomo,
+        };
+    }
+
+    private function filterLegacyNodes(Collection $nodes, ?string $types, ?string $filter): Collection
+    {
+        $allowed = $types === 'all' ? [] : array_filter(array_map(
+            fn (string $type) => match ($type) {
+                'hysteria', 'hy2' => 'hysteria2',
+                default => $type,
+            },
+            array_map('trim', preg_split('/[|,｜]+/u', $types ?? ''))
+        ));
+        $keywords = $filter !== null && mb_strlen($filter) <= 20
+            ? array_filter(array_map('trim', preg_split('/[|,｜]+/u', $filter))) : [];
+
+        return $nodes->filter(fn ($node) => ($allowed === [] || in_array($node->getRawOriginal('protocol'), $allowed, true))
+            && ($keywords === [] || array_any($keywords, fn (string $keyword) => mb_stripos($node->name, $keyword) !== false)));
+    }
+
+    private function publicNodes(Collection $nodes, SubscriptionFormat $format): array
+    {
+        $nodes->load('certificate');
+        abort_if($nodes->isEmpty(), 403);
+        $publicNodes = [];
+        foreach ($nodes as $node) {
+            $protocol = NodeProtocol::tryFrom((string) $node->getRawOriginal('protocol'));
+            abort_unless($protocol, 409);
+            if (! $format->supports($protocol)) {
+                continue;
+            }
+            $publicNodes[] = [
+                'name' => $node->name,
+                'protocol' => $protocol->value,
+                'server' => $node->connectionAddress(), 'port' => $node->connectionPort(), 'server_name' => $node->server_name,
+                'public_key' => $node->reality_public_key, 'short_id' => $node->reality_short_id,
+                'tls_insecure' => $node->certificate?->source === CertificateSource::SelfSigned,
+                ...($protocol === NodeProtocol::Hysteria2 ? [
+                    'hysteria2_ports' => $node->hysteria2_ports,
+                    'hysteria2_obfs_password' => $node->hysteria2_obfs_password,
+                    'hysteria2_up_mbps' => $node->hysteria2_up_mbps,
+                    'hysteria2_down_mbps' => $node->hysteria2_down_mbps,
+                ] : []),
+            ];
+        }
+        abort_if($publicNodes === [], 409);
+
+        return $publicNodes;
+    }
+
+    private function configResponse(MemberCredential $credential, SubscriptionFormat $format, array $publicNodes, bool $nodeList): Response
+    {
+        $uuid = $credential->connection_uuid;
+        $body = $nodeList
+            ? (new QuantumultX())->nodeList($publicNodes, $uuid)
+            : $format->render($publicNodes, $uuid, $this->templates->effective($format, $credential->user_id));
+        $filename = $nodeList ? 'qx-nodes.txt' : $format->value.'.'.$format->extension();
+
+        return response($body, 200, [
+            'Content-Type' => $format->contentType().'; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="nanmonee-'.$filename.'"',
+            'Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer', 'X-Content-Type-Options' => 'nosniff',
+            'X-Subscription-Version' => $format->value.'/'.$format->minimumVersion(),
+        ]);
+    }
+}

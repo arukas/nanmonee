@@ -1,0 +1,328 @@
+diff --git a/go.mod b/go.mod
+--- a/go.mod
++++ b/go.mod
+@@ -264,3 +264,5 @@
+ replace github.com/sagernet/sing-box => github.com/cedar2025/sing-box v1.14.0-alpha.2.0.20260316103356-2e665cb7e295
+ 
+ replace github.com/xtls/xray-core => github.com/cedar2025/Xray-core v0.0.0-20260409213332-f47935539965
++
++replace github.com/anytls/sing-anytls => ./third_party/sing-anytls
+diff --git a/internal/panel/client.go b/internal/panel/client.go
+--- a/internal/panel/client.go
++++ b/internal/panel/client.go
+@@ -18,6 +18,8 @@
+ 	"github.com/cedar2025/xboard-node/internal/nlog"
+ 	"github.com/go-viper/mapstructure/v2"
+ )
++
++const AnyTLSAuthProtocol = "nanmonee-anytls-auth-v1"
+ 
+ var (
+ 	trafficMapPool = sync.Pool{New: func() interface{} { return make(map[string][2]int64) }}
+@@ -85,6 +87,9 @@
+ // Handshake calls the new v2 API to get WS config + initial data in one shot.
+ func (c *Client) Handshake() (*HandshakeResponse, error) {
+ 	payload := map[string]interface{}{"report_protocol": TrafficProtocol, "access_protocol": AccessProtocol}
++	if c.nodeType == "anytls" {
++		payload["anytls_auth_protocol"] = AnyTLSAuthProtocol
++	}
+ 	c.injectAuth(payload)
+ 	body, _ := json.Marshal(payload)
+ 	resp, err := c.doRequest("POST", "/api/v2/server/handshake", body, "")
+@@ -107,6 +112,9 @@
+ 	}
+ 	if hs.Authorization.Protocol != AccessProtocol {
+ 		return nil, fmt.Errorf("panel does not support the required authorization protocol")
++	}
++	if c.nodeType == "anytls" && hs.Authorization.AnyTLSAuthProtocol != AnyTLSAuthProtocol {
++		return nil, fmt.Errorf("panel does not support synchronized AnyTLS authentication")
+ 	}
+ 	return &hs, nil
+ }
+diff --git a/internal/panel/types.go b/internal/panel/types.go
+--- a/internal/panel/types.go
++++ b/internal/panel/types.go
+@@ -33,7 +33,8 @@
+ 		MaxEntries int    `json:"max_entries"`
+ 	} `json:"reporting"`
+ 	Authorization struct {
+-		Protocol string `json:"protocol"`
++		Protocol           string `json:"protocol"`
++		AnyTLSAuthProtocol string `json:"anytls_auth_protocol"`
+ 	} `json:"authorization"`
+ }
+ 
+diff --git a/internal/panel/nanmonee_anytls_test.go b/internal/panel/nanmonee_anytls_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/panel/nanmonee_anytls_test.go
+@@ -0,0 +1,38 @@
++// SPDX-License-Identifier: MPL-2.0
++
++package panel
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/cedar2025/xboard-node/internal/config"
++)
++
++func TestNanmoneeAnyTLSRequiresSynchronizedAuthenticationNegotiation(t *testing.T) {
++	for _, protocol := range []string{"", "other", AnyTLSAuthProtocol} {
++		t.Run(protocol, func(t *testing.T) {
++			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++				var request map[string]interface{}
++				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
++					t.Error(err)
++				}
++				if request["node_type"] != "anytls" || request["anytls_auth_protocol"] != AnyTLSAuthProtocol {
++					t.Error("missing synchronized AnyTLS authentication negotiation")
++				}
++				json.NewEncoder(w).Encode(map[string]interface{}{
++					"reporting":     map[string]interface{}{"protocol": TrafficProtocol, "max_entries": 1000},
++					"authorization": map[string]string{"protocol": AccessProtocol, "anytls_auth_protocol": protocol},
++				})
++			}))
++			defer server.Close()
++			client := NewClient(config.PanelConfig{URL: server.URL, Token: "test-token", NodeID: 1, NodeType: "anytls"})
++			_, err := client.Handshake()
++			if (err == nil) != (protocol == AnyTLSAuthProtocol) {
++				t.Fatalf("unexpected identity negotiation: %v", err)
++			}
++		})
++	}
++}
+diff --git a/third_party/sing-anytls/service.go b/third_party/sing-anytls/service.go
+--- a/third_party/sing-anytls/service.go
++++ b/third_party/sing-anytls/service.go
+@@ -21,7 +21,7 @@
+ )
+ 
+ type Service struct {
+-	users           map[[32]byte]string
++	users           atomic.TypedValue[map[[32]byte]string]
+ 	padding         atomic.TypedValue[*padding.PaddingFactory]
+ 	handler         N.TCPConnectionHandlerEx
+ 	fallbackHandler N.TCPConnectionHandlerEx
+@@ -46,16 +46,13 @@
+ 		handler:         config.Handler,
+ 		fallbackHandler: config.FallbackHandler,
+ 		logger:          config.Logger,
+-		users:           make(map[[32]byte]string),
+ 	}
+ 
+ 	if service.handler == nil || service.logger == nil {
+ 		return nil, os.ErrInvalid
+ 	}
+ 
+-	for _, user := range config.Users {
+-		service.users[sha256.Sum256([]byte(user.Password))] = user.Name
+-	}
++	service.UpdateUsers(config.Users)
+ 
+ 	if !padding.UpdatePaddingScheme(config.PaddingScheme, &service.padding) {
+ 		return nil, errors.New("incorrect padding scheme format")
+@@ -69,7 +66,7 @@
+ 	for _, user := range users {
+ 		u[sha256.Sum256([]byte(user.Password))] = user.Name
+ 	}
+-	s.users = u
++	s.users.Store(u)
+ }
+ 
+ // NewConnection `conn` should be plaintext
+@@ -90,7 +87,7 @@
+ 	}
+ 	var passwordSha256 [32]byte
+ 	copy(passwordSha256[:], by)
+-	if user, ok := s.users[passwordSha256]; ok {
++	if user, ok := s.users.Load()[passwordSha256]; ok {
+ 		ctx = auth.ContextWithUser(ctx, user)
+ 	} else {
+ 		b.Resize(0, n)
+diff --git a/third_party/sing-anytls/session/stream.go b/third_party/sing-anytls/session/stream.go
+--- a/third_party/sing-anytls/session/stream.go
++++ b/third_party/sing-anytls/session/stream.go
+@@ -8,6 +8,7 @@
+ 	"time"
+ 
+ 	"github.com/anytls/sing-anytls/pipe"
++	"github.com/sagernet/sing/common/atomic"
+ )
+ 
+ // Stream implements net.Conn
+@@ -22,7 +23,7 @@
+ 
+ 	dieOnce sync.Once
+ 	dieHook func()
+-	dieErr  error
++	dieErr  atomic.TypedValue[error]
+ 
+ 	reportOnce sync.Once
+ }
+@@ -40,8 +41,8 @@
+ // Read implements net.Conn
+ func (s *Stream) Read(b []byte) (n int, err error) {
+ 	n, err = s.pipeR.Read(b)
+-	if n == 0 && s.dieErr != nil {
+-		err = s.dieErr
++	if closed := s.dieErr.Load(); n == 0 && closed != nil {
++		err = closed
+ 	}
+ 	return
+ }
+@@ -53,8 +54,8 @@
+ 		return 0, os.ErrDeadlineExceeded
+ 	default:
+ 	}
+-	if s.dieErr != nil {
+-		return 0, s.dieErr
++	if err := s.dieErr.Load(); err != nil {
++		return 0, err
+ 	}
+ 	n, err = s.sess.writeDataFrame(s.id, b)
+ 	return
+@@ -69,7 +70,7 @@
+ func (s *Stream) closeLocally() {
+ 	var once bool
+ 	s.dieOnce.Do(func() {
+-		s.dieErr = net.ErrClosed
++		s.dieErr.Store(net.ErrClosed)
+ 		s.pipeR.Close()
+ 		once = true
+ 	})
+@@ -84,7 +85,7 @@
+ func (s *Stream) closeWithError(err error) error {
+ 	var once bool
+ 	s.dieOnce.Do(func() {
+-		s.dieErr = err
++		s.dieErr.Store(err)
+ 		s.pipeR.Close()
+ 		once = true
+ 	})
+@@ -95,7 +96,7 @@
+ 		}
+ 		return s.sess.streamClosed(s.id)
+ 	} else {
+-		return s.dieErr
++		return s.dieErr.Load()
+ 	}
+ }
+ 
+diff --git a/third_party/sing-anytls/nanmonee_users_test.go b/third_party/sing-anytls/nanmonee_users_test.go
+new file mode 100644
+--- /dev/null
++++ b/third_party/sing-anytls/nanmonee_users_test.go
+@@ -0,0 +1,109 @@
++package anytls
++
++import (
++	"context"
++	"crypto/sha256"
++	"net"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/anytls/sing-anytls/padding"
++	"github.com/sagernet/sing/common/auth"
++	"github.com/sagernet/sing/common/logger"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type identityHandler struct{ identities chan string }
++
++func (h *identityHandler) NewConnectionEx(ctx context.Context, conn net.Conn, _ M.Socksaddr, _ M.Socksaddr, _ N.CloseHandlerFunc) {
++	name, _ := auth.UserFromContext[string](ctx)
++	h.identities <- name
++	conn.Close()
++}
++
++func TestNanmoneeConcurrentUserReplacementAndAuthentication(t *testing.T) {
++	users := []User{{Name: "member-a", Password: "password-a"}, {Name: "member-b", Password: "password-b"}}
++	service, err := NewService(ServiceConfig{Users: users, Handler: &identityHandler{}, Logger: logger.NOP(), PaddingScheme: padding.DefaultPaddingScheme})
++	if err != nil {
++		t.Fatal(err)
++	}
++	done := make(chan struct{})
++	var updates sync.WaitGroup
++	updates.Add(1)
++	go func() {
++		defer updates.Done()
++		for {
++			select {
++			case <-done:
++				return
++			default:
++			}
++			service.UpdateUsers(users[1:])
++			service.UpdateUsers(users)
++		}
++	}()
++	defer func() { close(done); updates.Wait() }()
++	password := sha256.Sum256([]byte("password-b"))
++	header := append(password[:], 0, 0)
++	for i := 0; i < 250; i++ {
++		client, server := net.Pipe()
++		written := make(chan struct{})
++		go func() { defer close(written); client.Write(header); client.Close() }()
++		err := service.NewConnection(context.Background(), server, M.Socksaddr{}, nil)
++		server.Close()
++		<-written
++		if err != nil {
++			t.Fatal(err)
++		}
++	}
++}
++
++func TestNanmoneeReusedSessionsKeepIdentityAfterUserRemoval(t *testing.T) {
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	users := []User{{Name: "member-a", Password: "password-a"}, {Name: "member-b", Password: "password-b"}}
++	handler := &identityHandler{identities: make(chan string, 8)}
++	service, err := NewService(ServiceConfig{Users: users, Handler: handler, Logger: logger.NOP(), PaddingScheme: padding.DefaultPaddingScheme})
++	if err != nil {
++		t.Fatal(err)
++	}
++	client := func(password string) *Client {
++		c, err := NewClient(ctx, ClientConfig{Password: password, MinIdleSession: 1,
++			IdleSessionCheckInterval: time.Minute, IdleSessionTimeout: time.Minute, Logger: logger.NOP(),
++			DialOut: func(context.Context) (net.Conn, error) {
++				client, server := net.Pipe()
++				go func() { service.NewConnection(ctx, server, M.Socksaddr{}, nil); server.Close() }()
++				return client, nil
++			}})
++		if err != nil {
++			t.Fatal(err)
++		}
++		t.Cleanup(func() { c.Close() })
++		return c
++	}
++	a, b := client("password-a"), client("password-b")
++	check := func(client *Client, want string) {
++		connection, err := client.CreateProxy(ctx, M.ParseSocksaddr("127.0.0.1:12345"))
++		if err != nil {
++			t.Fatal(err)
++		}
++		connection.Write([]byte("data"))
++		defer connection.Close()
++		select {
++		case got := <-handler.identities:
++			if got != want {
++				t.Fatalf("session changed identity: got %q, want %q", got, want)
++			}
++		case <-ctx.Done():
++			t.Fatal(ctx.Err())
++		}
++	}
++	check(a, "member-a")
++	check(b, "member-b")
++	service.UpdateUsers(users[1:])
++	// Preserve the removed identity so the node's tracker rejects its cached streams.
++	check(a, "member-a")
++	check(b, "member-b")
++}
