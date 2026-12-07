@@ -1,5 +1,7 @@
 # 管理员 MCP 可行性与完整交付方案
 
+实施进度见 [验收记录](admin-mcp-acceptance.md)。M8 已完成全目录与隔离发布演练，Telegram 真 Bot、DNS-01 公网签发及正式发布保留待验。
+
 建议在现有 Laravel 面板增加远程 MCP 服务。管理员在「站点设置 → MCP 接入」签发个人 Token，复制服务地址，把 Token 存进客户端的凭证配置，即可查询和操作后台。交付终点是管理员能通过 MCP 完成下文全部业务动作，网页和 MCP 对同一操作给出相同的权限判断、状态变化和业务记录。
 
 本文是开发方案。核对基线为 2026-12-07 的 `master@921fc79`。各批进度见[路线图](roadmap.md#第二十一阶段管理员-mcp)，实际登记见[路由覆盖](admin-mcp-coverage.md)。
@@ -9,7 +11,7 @@
 - **依赖已验证。** 在 tamadock 的 PHP workspace 中复制项目的 Composer 清单和锁文件到临时目录，执行 `composer require laravel/mcp --dry-run`，依赖解析成功。结果新增 `laravel/mcp v1.3.0` 和 `symfony/yaml v8.1.13`，已有包升级、移除均为 0。开发时锁定通过集成测试的版本。Laravel 官方包提供 Web MCP、工具注册与中间件入口。[Laravel MCP 文档](https://laravel.com/docs/13.x/mcp)
 - **权限和业务服务可以复用。** `UserPolicy::update` 只允许管理员操作普通成员；用量、套餐分配、成员凭证、订阅模板和 Telegram 已有可调用的服务。部分事务、并发校验、限流仍在 Controller 中，接入对应模块时再提取共用动作。[成员权限](../app/Policies/UserPolicy.php) · [现有服务](../app/Services) · [升级入口](../app/Http/Controllers/VpsUpgradeController.php)
 - **范围已经盘点。** 本机 Artisan 实际列出 162 条路由。112 条是面板管理、个人页面和相关表单，22 条属于 Horizon；另有 15 条机器通信、回调或订阅交付，6 条成员专属或管理员重定向，7 条登录、会话、文件服务和健康入口。表单、页面和动作存在多对一关系，工具数量由业务动作决定。下方索引可用于核对全部 162 条。[Web 路由](../routes/web.php) · [机器接口](../routes/api.php) · [启动路由](../bootstrap/app.php)
-- **联调依赖明确。** 握手、客户端工具发现、反向代理传递 Authorization、大工具目录、敏感附件交付要在真实客户端验证。升级、解锁上报和安装脚本要以另一位 agent 修复合并后的行为为准。这些是开发验收项，当前实测覆盖了路由盘点与依赖解析。
+- **联调依赖明确。** 握手、客户端工具发现、反向代理传递 Authorization、大工具目录、敏感附件交付要在真实客户端验证。升级、解锁上报和安装脚本要以另一位 agent 修复合并后的行为为准。
 
 ## 管理员体验和授权
 

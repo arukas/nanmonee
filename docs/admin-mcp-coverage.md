@@ -1,6 +1,6 @@
 # 管理员 MCP 路由覆盖
 
-基线为 921fc79 上运行 php artisan route:list --json 的 162 条路由。本表在 M1 再次运行同一命令核对，共 168 条，其中 6 条为新增 MCP 入口或 Token 页面。
+基线为 `921fc79` 上运行 `php artisan route:list --json` 的 162 条路由。在目标应用提交 `ec6de94` 复跑并逐行核对了 168 条路由。新增项为三个 MCP HTTP 方法和三个 Token 路由。Codex 和 MCP SDK 实际发现全部 132 个工具。[工具注册表](admin-mcp-tools.json) · [验收记录](admin-mcp-acceptance.md)
 
 每行以 HTTP 方法和路径唯一标识。命名路由另外列出路由名。工具权限均要求有效管理员 Token 和查询授权，其他授权与对象 Policy 按行补齐。
 
@@ -31,16 +31,16 @@
 | `GET, HEAD /api/node/v1/users` | `node-api.users` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
 | `GET, HEAD /api/subscriptions/qx/nodes` | `subscriptions.qx.nodes` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
 | `GET, HEAD /api/subscriptions/{format}` | `subscriptions.export` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
-| `POST /api/telegram/webhook` | `telegram.webhook` | Telegram 回调 | Webhook 专用密钥 | TelegramBotTest / M3 联调 |
+| `POST /api/telegram/webhook` | `telegram.webhook` | Telegram 回调 | Webhook 专用密钥 | TelegramBotTest / 真 Bot 待验 |
 | `POST /api/vps/updater/v1/check` | `vps.updater.check` | 升级器回报与取目标 | VPS 升级器身份 | UpdaterApiTest / M6 联调 |
 | `POST /api/vps/{vps}/network/v1/report` | `vps.network.report` | VPS 探针上报 | 专用探针凭证 | VpsNetworkTest / M5 联调 |
 | `GET, HEAD /certificates` | `certificates.index` | certificates_list | 查询 / CertificatePolicy::viewAny | AdminMcpCertificateTest / 自签 TLS 实测 |
-| `POST /certificates` | `certificates.store` | certificate_create | 管理 / CertificatePolicy::create / HTTPS | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `POST /certificates` | `certificates.store` | certificate_create | 管理 / CertificatePolicy::create / HTTPS | AdminMcpCertificateTest / 自签实测，DNS-01 公网待验 |
 | `GET, HEAD /certificates/create` | `certificates.create` | certificate_options | 查询 / CertificatePolicy::create | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `PUT /certificates/{certificate}` | `certificates.update` | certificate_update | 管理 / CertificatePolicy::update / HTTPS | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `DELETE /certificates/{certificate}` | `certificates.destroy` | certificate_delete | 管理 / CertificatePolicy::delete | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | certificate_get | 查询 / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
-| `POST /certificates/{certificate}/renew` | `certificates.renew` | certificate_renew / certificate_get | 管理续期、查询 revision / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `POST /certificates/{certificate}/renew` | `certificates.renew` | certificate_renew / certificate_get | 管理续期、查询 revision / CertificatePolicy::update | AdminMcpCertificateTest / 自签实测，DNS-01 公网待验 |
 | `GET, HEAD /help` | `help` | account_help | 查询 / 本人 | AdminMcpMemberTest · 账号工具 |
 | `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | horizon_batches_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
 | `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | horizon_batch_retry | 管理 + 运维 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
