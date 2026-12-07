@@ -8,10 +8,12 @@ use App\Models\AdminMcpToken;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +38,18 @@ class AdminTool extends Tool
     ) {
         $this->name = $name;
         $this->description = $description;
+    }
+
+    /** @param class-string<Model> $class */
+    public static function model(string $class, string $argument, string $ability): Closure
+    {
+        return function (Request $request) use ($class, $argument, $ability): Model {
+            $input = $request->validate([$argument => ['required', 'integer:strict', 'min:1']]);
+            $model = $class::findOrFail($input[$argument]);
+            Gate::authorize($ability, $model);
+
+            return $model;
+        };
     }
 
     public function title(): string

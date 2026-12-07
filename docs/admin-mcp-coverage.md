@@ -7,12 +7,12 @@
 | HTTP / 路径 | 路由名 | MCP 工具或路由归属 | 权限 | 验收 |
 | --- | --- | --- | --- | --- |
 | `GET, HEAD /` | `home` | 网页导航 | 访客 | MemberUsageTest · 登录与主页 |
-| `GET, HEAD /access-groups` | `access-groups.index` | 待实现 · M2 | 待核对 | 待验 |
-| `POST /access-groups` | `access-groups.store` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /access-groups/create` | `access-groups.create` | 待实现 · M2 | 待核对 | 待验 |
-| `PUT /access-groups/{accessGroup}` | `access-groups.update` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /access-groups/{accessGroup}/edit` | `access-groups.edit` | 待实现 · M2 | 待核对 | 待验 |
-| `PATCH /access-groups/{accessGroup}/status` | `access-groups.status` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /access-groups` | `access-groups.index` | access_groups_list | 查询 / AccessGroupPolicy::viewAny | AdminMcpPlanTest |
+| `POST /access-groups` | `access-groups.store` | access_group_create | 管理 / AccessGroupPolicy::create | AdminMcpPlanTest |
+| `GET, HEAD /access-groups/create` | `access-groups.create` | access_group_create · 输入约束 | 管理 / AccessGroupPolicy::create | AdminMcpPlanTest |
+| `PUT /access-groups/{accessGroup}` | `access-groups.update` | access_group_update | 管理 / AccessGroupPolicy::update | AdminMcpPlanTest |
+| `GET, HEAD /access-groups/{accessGroup}/edit` | `access-groups.edit` | access_group_get | 查询 / AccessGroupPolicy::update | AdminMcpPlanTest |
+| `PATCH /access-groups/{accessGroup}/status` | `access-groups.status` | access_group_status_set | 管理 / AccessGroupPolicy::update | AdminMcpPlanTest |
 | `GET, HEAD /account` | `account` | account_get | 查询 / 本人 | AdminMcpTest · 身份归属 |
 | `GET, HEAD /announcements` | `announcements.index` | 待实现 · M3 | 待核对 | 待验 |
 | `POST /announcements` | `announcements.store` | 待实现 · M3 | 待核对 | 待验 |
@@ -99,12 +99,12 @@
 | `GET, HEAD /operations/subscriptions` | `operations.subscriptions` | 待实现 · M3 | 待核对 | 待验 |
 | `GET, HEAD /password` | `password.edit` | account_password_change_request · 网页办理 | 管理 / 本人会话 | AdminMcpMemberTest · 链接归属 |
 | `PUT /password` | `password.update` | account_password_change_request · 网页提交当前密码和新密码 | 管理 / 本人会话与 CSRF | AdminMcpMemberTest / AuthenticationTest |
-| `GET, HEAD /plans` | `plans.index` | 待实现 · M2 | 待核对 | 待验 |
-| `POST /plans` | `plans.store` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /plans/create` | `plans.create` | 待实现 · M2 | 待核对 | 待验 |
-| `PUT /plans/{plan}` | `plans.update` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /plans/{plan}/edit` | `plans.edit` | 待实现 · M2 | 待核对 | 待验 |
-| `PATCH /plans/{plan}/status` | `plans.status` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /plans` | `plans.index` | plans_list | 查询 / PlanPolicy::viewAny | AdminMcpPlanTest |
+| `POST /plans` | `plans.store` | plan_create | 管理 / PlanPolicy::create | AdminMcpPlanTest |
+| `GET, HEAD /plans/create` | `plans.create` | plan_options | 查询 / PlanPolicy::create | AdminMcpPlanTest |
+| `PUT /plans/{plan}` | `plans.update` | plan_update | 管理 / PlanPolicy::update | AdminMcpPlanTest |
+| `GET, HEAD /plans/{plan}/edit` | `plans.edit` | plan_get | 查询 / PlanPolicy::update | AdminMcpPlanTest |
+| `PATCH /plans/{plan}/status` | `plans.status` | plan_status_set | 管理 / PlanPolicy::update | AdminMcpPlanTest |
 | `GET, HEAD /probes` | `probes.index` | 待实现 · M4 | 待核对 | 待验 |
 | `POST /probes` | `probes.store` | 待实现 · M4 | 待核对 | 待验 |
 | `PUT /probes/{probeTarget}` | `probes.update` | 待实现 · M4 | 待核对 | 待验 |
@@ -154,7 +154,7 @@
 | `POST /telegram/ticket` | `telegram.ticket` | 待实现 · M3 | 待核对 | 待验 |
 | `DELETE /telegram/ticket` | `telegram.ticket.cancel` | 待实现 · M3 | 待核对 | 待验 |
 | `POST /telegram/ticket/{ticket}/confirm` | `telegram.confirm` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /traffic` | `traffic.history` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /traffic` | `traffic.history` | traffic_history_get | 查询 / 管理员历史筛选 | AdminMcpPlanTest |
 | `GET, HEAD /up` | — | Laravel 健康检查 | 公开 | M8 · 发布冒烟 |
 | `GET, HEAD /usage` | `usage` | 成员自用页面 / 管理员跳转 | 本人 / 会话 | MemberUsageTest |
 | `GET, HEAD /vps` | `vps.index` | 待实现 · M5 | 待核对 | 待验 |

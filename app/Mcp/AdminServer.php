@@ -42,6 +42,7 @@ class AdminServer extends Server
             ),
             ...app(AssignmentTools::class)->tools(),
             ...app(MemberTools::class)->tools(),
+            ...app(PlanTools::class)->tools(),
             new AdminTool('account_help', '打开现有面板使用指南。', fn (): array => [
                 'url' => rtrim(config('app.url'), '/').route('help', absolute: false),
             ]),
