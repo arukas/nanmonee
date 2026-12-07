@@ -17,11 +17,10 @@ class MemberCredentialController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function showTokens(Request $request, User $member): Response
+    public function showTokens(Request $request, User $member, MemberCredentialService $credentials): Response
     {
         abort_unless($request->isSecure(), 400);
-        $credential = $member->credential;
-        abort_unless($credential, 404);
+        $credential = $credentials->forTokenExport($member);
 
         return response()->view('members.credentials', [
             'member' => $member,

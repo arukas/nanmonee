@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -31,6 +32,7 @@ class AdminTool extends Tool
         private readonly array $scopes = [],
         private readonly ?string $targetArgument = null,
         private readonly ?Closure $authorize = null,
+        private readonly int|string|null $throttle = null,
     ) {
         $this->name = $name;
         $this->description = $description;
@@ -74,7 +76,10 @@ class AdminTool extends Tool
 
         try {
             $subject = $this->authorize === null ? null : ($this->authorize)($request);
-            $action = fn (): array => ($this->action)($request, $subject);
+            if ($this->throttle !== null) {
+                app(ThrottleRequests::class)->handle(request(), fn () => response()->noContent(), $this->throttle);
+            }
+            $action = fn (string $callId): array => ($this->action)($request, $subject, $callId);
             if ($this->writes()) {
                 $key = $request->validate(['idempotency_key' => ['required', 'string', 'max:128']])['idempotency_key'];
                 $call = app(AdminMcpCalls::class)->write(
@@ -83,9 +88,9 @@ class AdminTool extends Tool
                     $target,
                     $key,
                     $request->all(),
-                    function () use ($action): array {
+                    function (string $id) use ($action): array {
                         try {
-                            return ['ok', DB::transaction($action)];
+                            return ['ok', DB::transaction(fn (): array => $action($id))];
                         } catch (ValidationException | AuthorizationException | ModelNotFoundException | HttpExceptionInterface $exception) {
                             return $this->failure($exception);
                         }
@@ -95,9 +100,10 @@ class AdminTool extends Tool
                 return $this->respond($call, $call->result ?? []);
             }
 
-            $data = $action();
+            $id = (string) Str::uuid7();
+            $data = $action($id);
 
-            return $this->respond(AdminMcpCall::record($token, $this->name(), 'ok', $target), $data);
+            return $this->respond(AdminMcpCall::record($token, $this->name(), 'ok', $target, $id), $data);
         } catch (Throwable $exception) {
             [$code, $data] = $this->failure($exception);
 
@@ -137,7 +143,10 @@ class AdminTool extends Tool
                 default => 'failed',
             };
 
-            return [$code, []];
+            $retryAfter = $exception->getHeaders()['Retry-After'] ?? null;
+            $data = $code === 'rate_limited' && is_numeric($retryAfter) ? ['retry_after_seconds' => (int) $retryAfter] : [];
+
+            return [$code, $data];
         }
 
         Log::error('Admin MCP tool failed', ['tool' => $this->name(), 'exception_type' => $exception::class]);

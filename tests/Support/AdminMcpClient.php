@@ -20,9 +20,9 @@ trait AdminMcpClient
         return [$response->viewData('plain'), $response->viewData('token')];
     }
 
-    private function mcp(string $method, ?string $bearer = null, array $params = [], array $headers = []): TestResponse
+    private function mcp(string $method, ?string $bearer = null, array $params = [], array $headers = [], bool $secure = false): TestResponse
     {
-        return $this->postJson('/mcp/admin', [
+        return $this->postJson($secure ? 'https://localhost/mcp/admin' : 'http://localhost/mcp/admin', [
             'jsonrpc' => '2.0',
             'id' => 1,
             'method' => $method,
@@ -35,8 +35,8 @@ trait AdminMcpClient
         ]);
     }
 
-    private function mcpTool(string $bearer, string $tool, array $arguments = []): TestResponse
+    private function mcpTool(string $bearer, string $tool, array $arguments = [], bool $secure = false): TestResponse
     {
-        return $this->mcp('tools/call', $bearer, ['name' => $tool, 'arguments' => (object) $arguments]);
+        return $this->mcp('tools/call', $bearer, ['name' => $tool, 'arguments' => (object) $arguments], secure: $secure);
     }
 }

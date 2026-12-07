@@ -41,7 +41,7 @@
 | `DELETE /certificates/{certificate}` | `certificates.destroy` | 待实现 · M4 | 待核对 | 待验 |
 | `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | 待实现 · M4 | 待核对 | 待验 |
 | `POST /certificates/{certificate}/renew` | `certificates.renew` | 待实现 · M4 | 待核对 | 待验 |
-| `GET, HEAD /help` | `help` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /help` | `help` | account_help | 查询 / 本人 | AdminMcpMemberTest · 账号工具 |
 | `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | 待实现 · M7 | 待核对 | 待验 |
 | `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | 待实现 · M7 | 待核对 | 待验 |
 | `GET, HEAD /horizon/api/batches/{id}` | `horizon.jobs-batches.show` | 待实现 · M7 | 待核对 | 待验 |
@@ -70,20 +70,20 @@
 | `GET, HEAD /mcp/admin` | — | Streamable HTTP 方法处理 | Bearer / 来源校验 / 405 | M8 · 非 POST 方法 |
 | `DELETE /mcp/admin` | — | Streamable HTTP 方法处理 | Bearer / 来源校验 / 405 | M8 · 非 POST 方法 |
 | `POST /mcp/admin` | `mcp.admin` | Streamable HTTP 工具入口 | Bearer / 来源与限流 / 工具授权 | AdminMcpTest · 握手、发现、调用 |
-| `GET, HEAD /members` | `members.index` | 待实现 · M2 | 待核对 | 待验 |
-| `POST /members` | `members.store` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /members/create` | `members.create` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members` | `members.index` | members_list | 查询 / UserPolicy::viewAny | AdminMcpMemberTest |
+| `POST /members` | `members.store` | member_create | 管理 / UserPolicy::create | AdminMcpMemberTest · 事务与重放 |
+| `GET, HEAD /members/create` | `members.create` | member_create · 输入约束 | 管理 / UserPolicy::create | AdminMcpMemberTest / MemberManagementTest |
 | `GET, HEAD /members/{member}/assignment` | `members.assignment.edit` | member_assignment_get | 查询 / UserPolicy::update | AdminMcpAssignmentTest · 可选套餐 |
 | `PUT /members/{member}/assignment` | `members.assignment.update` | member_plan_assign | 管理 / UserPolicy::update | AdminMcpAssignmentTest / MemberAssignmentConcurrencyTest |
 | `DELETE /members/{member}/assignment` | `members.assignment.revoke` | member_assignment_revoke | 管理 / UserPolicy::update | AdminMcpAssignmentTest · 撤销保留用量 |
 | `POST /members/{member}/assignment/usage/reset` | `members.assignment.usage.reset` | member_usage_reset | 管理 / UserPolicy::update | AdminMcpAssignmentTest · 确认与重放 |
-| `GET, HEAD /members/{member}/credentials` | `members.credentials.show` | 待实现 · M2 | 待核对 | 待验 |
-| `POST /members/{member}/credentials` | `members.credentials.store` | 待实现 · M2 | 待核对 | 待验 |
-| `PUT /members/{member}/credentials/reset` | `members.credentials.reset` | 待实现 · M2 | 待核对 | 待验 |
-| `POST /members/{member}/credentials/tokens` | `members.credentials.tokens` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /members/{member}/edit` | `members.edit` | 待实现 · M2 | 待核对 | 待验 |
-| `PUT /members/{member}/password` | `members.password` | 待实现 · M2 | 待核对 | 待验 |
-| `PATCH /members/{member}/status` | `members.status` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/{member}/credentials` | `members.credentials.show` | member_credential_get | 查询 / UserPolicy::update | AdminMcpMemberTest |
+| `POST /members/{member}/credentials` | `members.credentials.store` | member_credential_create | 管理 / UserPolicy::update | AdminMcpMemberTest |
+| `PUT /members/{member}/credentials/reset` | `members.credentials.reset` | member_credential_rotate | 管理 / UserPolicy::update | AdminMcpMemberTest · 重放与版本冲突 |
+| `POST /members/{member}/credentials/tokens` | `members.credentials.tokens` | member_credential_token_export / resources/read / attachment_get | 查询 + 敏感 / UserPolicy::update / 同 Token 与 HTTPS | AdminMcpMemberTest / SDK TLS 实测 |
+| `GET, HEAD /members/{member}/edit` | `members.edit` | member_get | 查询 / UserPolicy::update | AdminMcpMemberTest |
+| `PUT /members/{member}/password` | `members.password` | member_password_reset | 管理 / UserPolicy::update | AdminMcpMemberTest |
+| `PATCH /members/{member}/status` | `members.status` | member_status_set | 管理 / UserPolicy::update | AdminMcpMemberTest |
 | `GET, HEAD /members/{member}/usage` | `members.usage` | member_usage_get | 查询 / UserPolicy::update | AdminMcpTest · 网页语义与大整数 |
 | `GET, HEAD /nodes` | `nodes.index` | 待实现 · M5 | 待核对 | 待验 |
 | `GET, HEAD /nodes/create` | `nodes.create` | 待实现 · M5 | 待核对 | 待验 |
@@ -97,8 +97,8 @@
 | `GET, HEAD /operations` | `operations.index` | 待实现 · M3 | 待核对 | 待验 |
 | `GET, HEAD /operations/failures` | `operations.failures` | 待实现 · M3 | 待核对 | 待验 |
 | `GET, HEAD /operations/subscriptions` | `operations.subscriptions` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /password` | `password.edit` | 待实现 · M2 | 待核对 | 待验 |
-| `PUT /password` | `password.update` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /password` | `password.edit` | account_password_change_request · 网页办理 | 管理 / 本人会话 | AdminMcpMemberTest · 链接归属 |
+| `PUT /password` | `password.update` | account_password_change_request · 网页提交当前密码和新密码 | 管理 / 本人会话与 CSRF | AdminMcpMemberTest / AuthenticationTest |
 | `GET, HEAD /plans` | `plans.index` | 待实现 · M2 | 待核对 | 待验 |
 | `POST /plans` | `plans.store` | 待实现 · M2 | 待核对 | 待验 |
 | `GET, HEAD /plans/create` | `plans.create` | 待实现 · M2 | 待核对 | 待验 |

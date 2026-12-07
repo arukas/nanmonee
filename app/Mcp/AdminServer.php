@@ -3,6 +3,7 @@
 namespace App\Mcp;
 
 use App\Models\AdminMcpCall;
+use App\Models\AdminMcpToken;
 use App\Models\User;
 use App\Services\MemberUsageService;
 use Brick\Math\BigInteger;
@@ -18,6 +19,8 @@ class AdminServer extends Server
     protected string $version = '1.0.0';
 
     protected string $instructions = '使用面板签发的个人 Token。成员操作使用明确的成员 ID。当前用量按计费周期计算。';
+
+    protected array $resources = [AdminAttachmentResource::class];
 
     protected function boot(): void
     {
@@ -38,6 +41,31 @@ class AdminServer extends Server
                 targetArgument: 'call_id',
             ),
             ...app(AssignmentTools::class)->tools(),
+            ...app(MemberTools::class)->tools(),
+            new AdminTool('account_help', '打开现有面板使用指南。', fn (): array => [
+                'url' => rtrim(config('app.url'), '/').route('help', absolute: false),
+            ]),
+            new AdminTool(
+                'account_password_change_request',
+                '申请本人改密。请登录面板打开短期链接，在网页输入当前密码和新密码。',
+                fn (Request $request, mixed $subject, string $id): array => [
+                    'status' => 'awaiting_web',
+                    'expires_at' => now()->addMinutes(10)->toIso8601String(),
+                    'url' => rtrim(config('app.url'), '/').route('password.edit', ['mcp_call' => $id], absolute: false),
+                ],
+                scopes: [AdminMcpToken::MANAGE],
+            ),
+            new AdminTool(
+                'attachment_get',
+                '通过同一 Token 领取已签发的短期附件，适用于仅支持工具的客户端。',
+                function (Request $request): array {
+                    $input = $request->validate(['uri' => ['required', 'string', 'max:120']]);
+
+                    return app(AdminMcpAttachments::class)->read($input['uri']);
+                },
+                fn (JsonSchema $schema): array => ['uri' => $schema->string()->max(120)->required()],
+                [AdminMcpToken::SENSITIVE],
+            ),
         ];
     }
 

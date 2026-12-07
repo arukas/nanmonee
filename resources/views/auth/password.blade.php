@@ -10,6 +10,10 @@
         <form class="form-stack" method="post" action="{{ route('password.update') }}">
             @csrf
             @method('put')
+            @isset($mcpCall)
+                <input type="hidden" name="mcp_call" value="{{ $mcpCall }}">
+                <p class="field-hint">保存后将完成此 MCP 改密请求。</p>
+            @endisset
             <x-field name="current_password" label="当前密码" type="password" autocomplete="current-password" maxlength="72" reveal required />
             <x-field name="password" label="新密码" type="password" autocomplete="new-password" minlength="8" maxlength="72" hint="至少 8 个字符，不超过 72 字节；可以使用空格。点右侧眼睛可查看明文。" reveal required />
             <x-field name="password_confirmation" label="确认新密码" type="password" autocomplete="new-password" minlength="8" maxlength="72" reveal required />

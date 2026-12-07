@@ -49,7 +49,7 @@ class AdminMcpCalls
                 return $previous;
             }
 
-            [$code, $result] = $action();
+            [$code, $result] = $action($id);
             $call = AdminMcpCall::findOrFail($id);
             $call->forceFill(['result_code' => $code, 'result' => $result])->save();
 

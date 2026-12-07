@@ -11,6 +11,11 @@ use Illuminate\Validation\ValidationException;
 
 class MemberCredentialService
 {
+    public function forTokenExport(User $member): MemberCredential
+    {
+        return $member->credential()->firstOrFail();
+    }
+
     public function create(User $actor, User $member): void
     {
         DB::transaction(function () use ($actor, $member): void {

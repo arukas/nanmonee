@@ -62,12 +62,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/operations', [OperationHistoryController::class, 'index'])->can('viewAny', User::class)->name('operations.index');
     Route::get('/operations/failures', [OperationHistoryController::class, 'failures'])->can('viewAny', User::class)->name('operations.failures');
     Route::get('/operations/subscriptions', [OperationHistoryController::class, 'subscriptions'])->can('viewAny', User::class)->name('operations.subscriptions');
-    Route::view('/password', 'auth.password')->name('password.edit');
+    Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/password', [PasswordController::class, 'update'])->name('password.update');
 
     Route::prefix('settings/mcp')->name('settings.mcp.')->can('viewAny', User::class)->group(function () {
         Route::get('/', [AdminMcpTokenController::class, 'index'])->name('index');
-        Route::post('/', [AdminMcpTokenController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::post('/', [AdminMcpTokenController::class, 'store'])->middleware('throttle:10,1,admin-mcp-issue:')->name('store');
         Route::delete('/{token}', [AdminMcpTokenController::class, 'destroy'])->whereNumber('token')->name('destroy');
     });
 

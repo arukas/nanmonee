@@ -42,9 +42,10 @@ class AdminMcpCall extends Model
         return ['result' => 'array'];
     }
 
-    public static function record(AdminMcpToken $token, string $tool, string $code, ?string $target = null): self
+    public static function record(AdminMcpToken $token, string $tool, string $code, ?string $target = null, ?string $id = null): self
     {
         return self::forceCreate([
+            ...($id === null ? [] : ['id' => $id]),
             'admin_mcp_token_id' => $token->id,
             'actor_id' => $token->user_id,
             'tool' => $tool,

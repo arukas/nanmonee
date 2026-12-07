@@ -10,7 +10,6 @@ use App\Models\SiteResetSetting;
 use App\Models\User;
 use App\Services\MemberAssignmentService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
 
 class AssignmentTools
@@ -32,7 +31,7 @@ class AssignmentTools
                     'page' => $schema->integer()->min(1),
                 ],
                 targetArgument: 'member_id',
-                authorize: $this->member(...),
+                authorize: MemberTools::member(...),
             ),
             new AdminTool(
                 'member_plan_assign',
@@ -47,7 +46,7 @@ class AssignmentTools
                 ],
                 [AdminMcpToken::MANAGE],
                 'member_id',
-                $this->member(...),
+                MemberTools::member(...),
             ),
             new AdminTool(
                 'member_assignment_revoke',
@@ -59,7 +58,7 @@ class AssignmentTools
                 $this->memberInput(...),
                 [AdminMcpToken::MANAGE],
                 'member_id',
-                $this->member(...),
+                MemberTools::member(...),
             ),
             new AdminTool(
                 'member_usage_reset',
@@ -71,7 +70,7 @@ class AssignmentTools
                 ],
                 [AdminMcpToken::MANAGE],
                 'member_id',
-                $this->member(...),
+                MemberTools::member(...),
             ),
         ];
     }
@@ -79,15 +78,6 @@ class AssignmentTools
     private function memberInput(JsonSchema $schema): array
     {
         return ['member_id' => $schema->integer()->min(1)->required()];
-    }
-
-    private function member(Request $request): User
-    {
-        $data = $request->validate(['member_id' => ['required', 'integer:strict', 'min:1']]);
-        $member = User::findOrFail($data['member_id']);
-        Gate::authorize('update', $member);
-
-        return $member;
     }
 
     private function show(Request $request, User $member): array
