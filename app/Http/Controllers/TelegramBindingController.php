@@ -44,14 +44,14 @@ class TelegramBindingController extends Controller
             'binding' => $binding,
             'ticket' => $ticket,
             'token' => $token,
-            'botReady' => $this->ready($settings),
+            'botReady' => $this->bindings->isReady($settings),
             'ttlMinutes' => TelegramBindingService::TICKET_TTL_MINUTES,
         ]);
     }
 
     public function createTicket(Request $request): RedirectResponse
     {
-        if (! $this->ready(TelegramSetting::current())) {
+        if (! $this->bindings->isReady(TelegramSetting::current())) {
             return redirect()->route('telegram.show')
                 ->withErrors(['telegram' => '站点尚未启用 Telegram Bot，暂时不能生成绑定票据。']);
         }
@@ -99,10 +99,7 @@ class TelegramBindingController extends Controller
 
     public function updatePreferences(Request $request): RedirectResponse
     {
-        $request->validate([
-            'daily' => ['sometimes', 'boolean'],
-            'announcement' => ['sometimes', 'boolean'],
-        ]);
+        $request->validate(TelegramBindingService::PREFERENCE_RULES);
 
         $binding = $this->bindings->updatePreferences(
             $request->user(),
@@ -115,14 +112,6 @@ class TelegramBindingController extends Controller
         }
 
         return back()->with('status', '提醒偏好已保存。');
-    }
-
-    private function ready(TelegramSetting $settings): bool
-    {
-        return $settings->hasToken()
-            && $settings->bot_username !== null
-            && (bool) config('telegram.enabled')
-            && $settings->is_enabled;
     }
 
     public function destroy(Request $request): RedirectResponse

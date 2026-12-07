@@ -63,7 +63,7 @@ class TelegramSettingController extends Controller
     public function updateSchedule(Request $request, TelegramBot $bot): RedirectResponse
     {
         $validated = $request->validate([
-            'daily_report_time' => ['required', 'date_format:H:i'],
+            'daily_report_time' => TelegramBot::DAILY_REPORT_RULES,
         ]);
 
         return $this->redirect($bot->setDailyReportTime($request->user(), $validated['daily_report_time']));
@@ -82,7 +82,7 @@ class TelegramSettingController extends Controller
     public function storeChat(Request $request, TelegramChatService $chats): RedirectResponse
     {
         $validated = $request->validate([
-            'query' => ['required', 'string', 'max:100'],
+            'query' => TelegramChatService::QUERY_RULES,
         ]);
 
         $result = $chats->addManual($validated['query'], TelegramSetting::current());

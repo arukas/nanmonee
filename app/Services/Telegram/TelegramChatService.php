@@ -19,6 +19,8 @@ class TelegramChatService
 {
     public const string OK = 'ok';
 
+    public const QUERY_RULES = ['required', 'string', 'max:100'];
+
     public const string CHAT_NOT_FOUND = 'chat_not_found';
 
     public const string UNSUPPORTED_TYPE = 'unsupported_type';
@@ -275,10 +277,12 @@ class TelegramChatService
      */
     public function candidates(): \Illuminate\Database\Eloquent\Collection
     {
-        return TelegramChat::query()
-            ->orderByDesc('last_checked_at')
-            ->orderByDesc('id')
-            ->get();
+        return $this->candidateQuery()->get();
+    }
+
+    public function candidateQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return TelegramChat::query()->orderByDesc('last_checked_at')->orderByDesc('id');
     }
 
     /**

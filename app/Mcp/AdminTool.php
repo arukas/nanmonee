@@ -35,6 +35,7 @@ class AdminTool extends Tool
         private readonly ?string $targetArgument = null,
         private readonly ?Closure $authorize = null,
         private readonly int|string|null $throttle = null,
+        private readonly bool $external = false,
     ) {
         $this->name = $name;
         $this->description = $description;
@@ -104,11 +105,19 @@ class AdminTool extends Tool
                     $request->all(),
                     function (string $id) use ($action): array {
                         try {
-                            return ['ok', DB::transaction(fn (): array => $action($id))];
-                        } catch (ValidationException | AuthorizationException | ModelNotFoundException | HttpExceptionInterface $exception) {
+                            return ['ok', $this->external ? $action($id) : DB::transaction(fn (): array => $action($id))];
+                        } catch (ValidationException | AuthorizationException | ModelNotFoundException | HttpExceptionInterface | AdminMcpOperationException $exception) {
                             return $this->failure($exception);
+                        } catch (Throwable $exception) {
+                            if (! $this->external) {
+                                throw $exception;
+                            }
+                            $this->failure($exception);
+
+                            return ['unknown', []];
                         }
                     },
+                    external: $this->external,
                 );
 
                 return $this->respond($call, $call->result ?? []);
@@ -132,6 +141,10 @@ class AdminTool extends Tool
 
     private function failure(Throwable $exception): array
     {
+        if ($exception instanceof AdminMcpOperationException) {
+            return [$exception->resultCode, $exception->details];
+        }
+
         if ($exception instanceof ValidationException) {
             $fields = array_map(fn (string $key): string => Str::before($key, '.'), array_keys($exception->errors()));
 

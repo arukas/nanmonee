@@ -129,18 +129,18 @@
 | `GET, HEAD /settings/subscription-templates/{format}` | `settings.subscription-templates.edit` | subscription_template_get / subscription_templates_list | 查询 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
 | `PUT /settings/subscription-templates/{format}` | `settings.subscription-templates.save` | subscription_template_save | 管理 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
 | `DELETE /settings/subscription-templates/{format}` | `settings.subscription-templates.reset` | subscription_template_reset | 管理 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
-| `GET, HEAD /settings/telegram` | `settings.telegram.edit` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /settings/telegram/chats` | `settings.telegram.chats.store` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /settings/telegram/chats/{telegramChat}/refresh` | `settings.telegram.chats.refresh` | 待实现 · M3 | 待核对 | 待验 |
-| `PUT /settings/telegram/chats/{telegramChat}/select` | `settings.telegram.chats.select` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /settings/telegram/diagnostics` | `settings.telegram.diagnostics` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /settings/telegram/import` | `settings.telegram.import` | 待实现 · M3 | 待核对 | 待验 |
-| `PATCH /settings/telegram/schedule` | `settings.telegram.schedule.update` | 待实现 · M3 | 待核对 | 待验 |
-| `PATCH /settings/telegram/status` | `settings.telegram.status` | 待实现 · M3 | 待核对 | 待验 |
-| `DELETE /settings/telegram/target` | `settings.telegram.target.clear` | 待实现 · M3 | 待核对 | 待验 |
-| `PUT /settings/telegram/token` | `settings.telegram.token.update` | 待实现 · M3 | 待核对 | 待验 |
-| `PUT /settings/telegram/webhook` | `settings.telegram.webhook.update` | 待实现 · M3 | 待核对 | 待验 |
-| `DELETE /settings/telegram/webhook` | `settings.telegram.webhook.delete` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /settings/telegram` | `settings.telegram.edit` | telegram_settings_get / telegram_chats_list / telegram_deliveries_list | 查询 / TelegramSettingPolicy::view | AdminMcpTelegramTest / 真 Bot 待验 |
+| `POST /settings/telegram/chats` | `settings.telegram.chats.store` | telegram_chat_add | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `POST /settings/telegram/chats/{telegramChat}/refresh` | `settings.telegram.chats.refresh` | telegram_chat_refresh | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `PUT /settings/telegram/chats/{telegramChat}/select` | `settings.telegram.chats.select` | telegram_chat_select | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `POST /settings/telegram/diagnostics` | `settings.telegram.diagnostics` | telegram_diagnostics | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `POST /settings/telegram/import` | `settings.telegram.import` | telegram_import | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `PATCH /settings/telegram/schedule` | `settings.telegram.schedule.update` | telegram_schedule_set | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `PATCH /settings/telegram/status` | `settings.telegram.status` | telegram_status_set | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `DELETE /settings/telegram/target` | `settings.telegram.target.clear` | telegram_target_clear | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `PUT /settings/telegram/token` | `settings.telegram.token.update` | telegram_token_replace | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
+| `PUT /settings/telegram/webhook` | `settings.telegram.webhook.update` | telegram_webhook_register | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest / 真 Bot 待验 |
+| `DELETE /settings/telegram/webhook` | `settings.telegram.webhook.delete` | telegram_webhook_delete | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest / 真 Bot 待验 |
 | `GET, HEAD /storage/{path}` | `storage.local` | 框架本地文件下载 | 框架文件服务校验 | M8 · 入口复核 |
 | `PUT /storage/{path}` | `storage.local.upload` | 框架本地文件上传 | 框架文件服务校验 | M8 · 入口复核 |
 | `GET, HEAD /subscription` | `subscription.show` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
@@ -148,12 +148,12 @@
 | `GET, HEAD /subscription/templates/{format}` | `subscription.templates.edit` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
 | `PUT /subscription/templates/{format}` | `subscription.templates.save` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
 | `DELETE /subscription/templates/{format}` | `subscription.templates.reset` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
-| `GET, HEAD /telegram` | `telegram.show` | 待实现 · M3 | 待核对 | 待验 |
-| `DELETE /telegram` | `telegram.unbind` | 待实现 · M3 | 待核对 | 待验 |
-| `PATCH /telegram/preferences` | `telegram.preferences` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /telegram/ticket` | `telegram.ticket` | 待实现 · M3 | 待核对 | 待验 |
-| `DELETE /telegram/ticket` | `telegram.ticket.cancel` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /telegram/ticket/{ticket}/confirm` | `telegram.confirm` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /telegram` | `telegram.show` | telegram_binding_get / telegram_ticket_get | 查询 / 本人 | AdminMcpTelegramTest |
+| `DELETE /telegram` | `telegram.unbind` | telegram_binding_unbind | 管理 / 本人 | AdminMcpTelegramTest |
+| `PATCH /telegram/preferences` | `telegram.preferences` | telegram_binding_preferences_set | 管理 / 本人 | AdminMcpTelegramTest |
+| `POST /telegram/ticket` | `telegram.ticket` | telegram_ticket_issue / attachment_get / resources/read | 管理 + 敏感 / 本人 / 同 Token / HTTPS | AdminMcpTelegramTest / 真 Bot 待验 |
+| `DELETE /telegram/ticket` | `telegram.ticket.cancel` | telegram_ticket_cancel | 管理 / 本人 | AdminMcpTelegramTest / 真 Bot 待验 |
+| `POST /telegram/ticket/{ticket}/confirm` | `telegram.confirm` | telegram_binding_confirm | 管理 / 本人 / 私聊授权 | AdminMcpTelegramTest / 真 Bot 待验 |
 | `GET, HEAD /traffic` | `traffic.history` | traffic_history_get | 查询 / 管理员历史筛选 | AdminMcpPlanTest |
 | `GET, HEAD /up` | — | Laravel 健康检查 | 公开 | M8 · 发布冒烟 |
 | `GET, HEAD /usage` | `usage` | 成员自用页面 / 管理员跳转 | 本人 / 会话 | MemberUsageTest |

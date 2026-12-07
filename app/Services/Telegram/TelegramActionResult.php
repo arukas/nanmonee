@@ -16,8 +16,8 @@ final class TelegramActionResult
         return new self(true, $message, $data);
     }
 
-    public static function fail(string $message): self
+    public static function fail(string $message, array $data = []): self
     {
-        return new self(false, $message);
+        return new self(false, $message, $data);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services\Telegram;
 use App\Models\TelegramBinding;
 use App\Models\TelegramBindingTicket;
 use App\Models\TelegramDelivery;
+use App\Models\TelegramSetting;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,11 @@ use Illuminate\Support\Str;
 class TelegramBindingService
 {
     public const int TICKET_TTL_MINUTES = 10;
+
+    public const PREFERENCE_RULES = [
+        'daily' => ['sometimes', 'boolean'],
+        'announcement' => ['sometimes', 'boolean'],
+    ];
 
     public const string SCAN_SCANNED = 'scanned';
 
@@ -35,6 +41,14 @@ class TelegramBindingService
     public const string CONFIRM_CHAT_TAKEN = 'chat_taken';
 
     public const string CONFIRM_CONFLICT = 'conflict';
+
+    public function isReady(TelegramSetting $settings): bool
+    {
+        return $settings->hasToken()
+            && $settings->bot_username !== null
+            && (bool) config('telegram.enabled')
+            && $settings->is_enabled;
+    }
 
     /**
      * Create a 10-minute one-time ticket. Only the hash is stored; the raw

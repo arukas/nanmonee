@@ -5,6 +5,7 @@ namespace App\Mcp;
 use App\Http\Middleware\AuthenticateAdminMcp;
 use App\Models\AdminMcpCall;
 use App\Models\AdminMcpToken;
+use App\Models\TelegramBindingTicket;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -33,7 +34,7 @@ class AdminMcpAttachments
         $scopes = [AdminMcpToken::SENSITIVE, ...$scopes];
         abort_unless($token?->permits($scopes) && request()->isSecure(), 403);
         $id = (string) Str::uuid();
-        $expires = now()->addMinutes(5);
+        $expires = $target instanceof TelegramBindingTicket ? $target->expires_at : now()->addMinutes(5);
         $metadata = [
             'uri' => self::URI_PREFIX.$id,
             'filename' => $filename,
@@ -78,7 +79,12 @@ class AdminMcpAttachments
             404,
         );
 
-        if ($target = $attachment['target_type']) {
+        $target = $attachment['target_type'];
+        if ($target === TelegramBindingTicket::class) {
+            abort_unless(TelegramBindingTicket::query()->whereKey($attachment['target_id'])
+                ->where('user_id', $token->user_id)->whereNull('used_at')->whereNull('scanned_at')
+                ->where('expires_at', '>', now())->exists(), 404);
+        } elseif ($target !== null) {
             Gate::authorize('update', $target::findOrFail($attachment['target_id']));
         }
 

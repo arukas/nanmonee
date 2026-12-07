@@ -12,6 +12,8 @@ use Illuminate\Support\Str;
 
 class TelegramBot
 {
+    public const DAILY_REPORT_RULES = ['required', 'date_format:H:i'];
+
     public function importFromEnvironment(User $actor): TelegramActionResult
     {
         $token = config('telegram.bot_token');
@@ -99,7 +101,7 @@ class TelegramBot
         if (! $result->ok) {
             $settings->forceFill(['last_error_code' => $result->failure])->save();
 
-            return TelegramActionResult::fail('Webhook 注册失败，Telegram 未接受当前地址。请检查 APP_URL 与网络。');
+            return TelegramActionResult::fail('Webhook 注册失败，Telegram 未接受当前地址。请检查 APP_URL 与网络。', $this->remoteFailure($result));
         }
 
         $before = $this->publicValues($settings);
@@ -123,7 +125,7 @@ class TelegramBot
 
         $result = (new TelegramApi($settings->token))->deleteWebhook();
         if (! $result->ok) {
-            return TelegramActionResult::fail('Webhook 删除失败，请稍后再试。');
+            return TelegramActionResult::fail('Webhook 删除失败，请稍后再试。', $this->remoteFailure($result));
         }
 
         $before = $this->publicValues($settings);
@@ -179,12 +181,21 @@ class TelegramBot
         ]);
     }
 
+    private function remoteFailure(TelegramResult $result): array
+    {
+        return match (true) {
+            $result->isTransportFailure() => ['code' => 'unknown'],
+            $result->isRateLimited() => ['code' => 'rate_limited', 'retry_after_seconds' => $result->retryAfter],
+            default => ['code' => 'remote_rejected'],
+        };
+    }
+
     private function verifyAndStore(User $actor, string $token, string $action): TelegramActionResult
     {
         $api = new TelegramApi($token);
         $me = $api->getMe();
         if (! $me->ok) {
-            return TelegramActionResult::fail('Bot 身份核验失败，请确认 Token 属于一个有效 Bot。');
+            return TelegramActionResult::fail('Bot 身份核验失败，请确认 Token 属于一个有效 Bot。', $this->remoteFailure($me));
         }
 
         $botId = (int) ($me->result['id'] ?? 0);
