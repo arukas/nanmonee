@@ -85,15 +85,15 @@
 | `PUT /members/{member}/password` | `members.password` | member_password_reset | 管理 / UserPolicy::update | AdminMcpMemberTest |
 | `PATCH /members/{member}/status` | `members.status` | member_status_set | 管理 / UserPolicy::update | AdminMcpMemberTest |
 | `GET, HEAD /members/{member}/usage` | `members.usage` | member_usage_get | 查询 / UserPolicy::update | AdminMcpTest · 网页语义与大整数 |
-| `GET, HEAD /nodes` | `nodes.index` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /nodes/create` | `nodes.create` | 待实现 · M5 | 待核对 | 待验 |
-| `PUT /nodes/{node}` | `nodes.update` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /nodes/{node}/api-config` | `nodes.api-config` | 待实现 · M5 | 待核对 | 待验 |
-| `PUT /nodes/{node}/api-key` | `nodes.api-key.update` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /nodes/{node}/deploy` | `nodes.deploy` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /nodes/{node}/edit` | `nodes.edit` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /nodes/{node}/install.sh` | `nodes.install` | 待实现 · M5 | 待核对 | 待验 |
-| `PATCH /nodes/{node}/status` | `nodes.status` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /nodes` | `nodes.index` | nodes_list | 查询 / NodePolicy::viewAny | AdminMcpNodeTest |
+| `GET, HEAD /nodes/create` | `nodes.create` | node_create_options | 查询 / NodePolicy::create | AdminMcpNodeTest |
+| `PUT /nodes/{node}` | `nodes.update` | node_update | 管理 / NodePolicy::update | AdminMcpNodeTest |
+| `GET, HEAD /nodes/{node}/api-config` | `nodes.api-config` | node_api_config_get / attachment_get | 查询与敏感 / NodePolicy::update | AdminMcpNodeTest |
+| `PUT /nodes/{node}/api-key` | `nodes.api-key.update` | node_api_key_rotate | 管理 / NodePolicy::update | AdminMcpNodeTest、MemberAssignmentConcurrencyTest |
+| `GET, HEAD /nodes/{node}/deploy` | `nodes.deploy` | node_deploy_get | 查询 / NodePolicy::update | AdminMcpNodeTest |
+| `GET, HEAD /nodes/{node}/edit` | `nodes.edit` | node_get | 查询 / NodePolicy::update | AdminMcpNodeTest |
+| `GET, HEAD /nodes/{node}/install.sh` | `nodes.install` | node_install_script / attachment_get | 查询与敏感 / NodePolicy::update | AdminMcpNodeTest |
+| `PATCH /nodes/{node}/status` | `nodes.status` | node_status_set | 管理 / NodePolicy::update | AdminMcpNodeTest |
 | `GET, HEAD /operations` | `operations.index` | operations_list / mcp_calls_list | 查询 / 业务审计和本人 MCP 记录 | AdminMcpSiteTest |
 | `GET, HEAD /operations/failures` | `operations.failures` | task_failures_list | 查询 / UserPolicy::viewAny | AdminMcpSiteTest |
 | `GET, HEAD /operations/subscriptions` | `operations.subscriptions` | subscription_requests_list | 查询 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
@@ -167,8 +167,8 @@
 | `GET, HEAD /vps/{vps}/edit` | `vps.edit` | vps_get / vps_update · 详情及输入约束 | 查询 / VpsPolicy::view；提交时管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/network/probe` | `vps.network.download` | vps_network_script / attachment_get | 管理与敏感 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/network/refresh` | `vps.network.refresh` | vps_network_refresh | 管理 / VpsPolicy::update | AdminMcpVpsTest |
-| `POST /vps/{vps}/nodes` | `nodes.store` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /vps/{vps}/nodes/create` | `vps.nodes.create` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps/{vps}/nodes` | `nodes.store` | node_create | 管理 / NodePolicy::create、VpsPolicy::view | AdminMcpNodeTest |
+| `GET, HEAD /vps/{vps}/nodes/create` | `vps.nodes.create` | node_create_options · 指定 VPS | 查询 / NodePolicy::create、VpsPolicy::view | AdminMcpNodeTest |
 | `PATCH /vps/{vps}/status` | `vps.status` | vps_status_set | 管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/unlock/refresh` | `vps.unlock.refresh` | vps_unlock_refresh | 管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/updater/install-script` | `vps.updater.install` | 待实现 · M6 | 待核对 | 待验 |

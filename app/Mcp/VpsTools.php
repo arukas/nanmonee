@@ -5,8 +5,6 @@ namespace App\Mcp;
 use App\Http\Requests\SaveVpsRequest;
 use App\Http\Requests\UpdateVpsStatusRequest;
 use App\Models\AdminMcpToken;
-use App\Models\Node;
-use App\Models\NodeSystemStatus;
 use App\Models\ProbeResult;
 use App\Models\Vps;
 use App\Services\VpsManagement;
@@ -82,17 +80,7 @@ class VpsTools
             'business_timezone' => $details['businessTimezone'],
             'active_nodes_count' => $details['activeNodesCount'],
             'inherited_nodes_count' => $details['inheritedCount'],
-            'nodes' => $vps->nodes->map(fn (Node $node): array => [
-                ...$node->only(['id', 'name', 'is_active', 'transport', 'sort_order']),
-                'protocol' => $node->protocol->value,
-                'connection_address' => $node->connectionAddress(),
-                'connection_port' => $node->connectionPort(),
-                'inherits_address' => $node->connect_address === null,
-                'access_group_ids' => $node->accessGroups->modelKeys(),
-                'communicating' => $node->hasRecentCommunication(),
-                'last_seen_at' => $node->last_seen_at?->toIso8601String(),
-                'system' => self::system($node->systemStatus),
-            ])->all(),
+            'nodes' => $vps->nodes->map(fn ($node): array => NodeTools::summary($node->setRelation('vps', $vps)))->all(),
             'probe_targets' => $details['probeTargets']->map(fn ($target): array => $target->only(['id', 'name', 'type', 'target']))->all(),
             'probe_results' => $details['probeResults']->flatten(1)->map(fn (ProbeResult $result): array => [
                 ...$result->only(['probe_target_id', 'node_id', 'latency_ms', 'error']),
@@ -100,25 +88,6 @@ class VpsTools
             ])->values()->all(),
             'network' => $this->networkDetails($vps),
             'unlock' => $this->unlock($vps, $details['hasUnlockCapableNode']),
-        ];
-    }
-
-    public static function system(?NodeSystemStatus $system): ?array
-    {
-        if ($system === null) {
-            return null;
-        }
-
-        return [
-            ...$system->only([
-                'agent_version', 'kernel_version', 'kernel_commit', 'hostname', 'os', 'kernel',
-                'arch', 'virtualization', 'cpu_model', 'cpu_cores', 'cpu_physical_cores', 'cpu_mhz',
-                'uptime_seconds', 'cpu_percent', 'load_one', 'load_five', 'load_fifteen',
-                'memory_total_bytes', 'memory_used_bytes', 'memory_available_bytes', 'swap_total_bytes',
-                'swap_used_bytes', 'disks', 'disk_error', 'process_rss_bytes', 'process_threads', 'process_goroutines',
-            ]),
-            'sampled_at' => $system->sampled_at->toIso8601String(),
-            'reported_at' => $system->reported_at->toIso8601String(),
         ];
     }
 
