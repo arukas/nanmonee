@@ -7,6 +7,7 @@ use App\Services\OperationHistory;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -30,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
                 DB::table('scheduled_task_failures')->insert(['task' => $event->task->description, 'created_at' => now()]);
             }
         });
+
+        Auth::viaRequest('admin-mcp', fn () => null);
 
         Password::defaults(fn () => Password::min(8)->rules([
             function (string $attribute, mixed $value, Closure $fail): void {

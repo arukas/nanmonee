@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Mcp;
+
+use App\Models\User;
+use App\Services\MemberUsageService;
+use Brick\Math\BigInteger;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Gate;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Server;
+
+class AdminServer extends Server
+{
+    protected string $name = 'Nanmonee Admin';
+
+    protected string $version = '1.0.0';
+
+    protected string $instructions = '使用面板签发的个人 Token。成员操作使用明确的成员 ID。当前用量按计费周期计算。';
+
+    protected function boot(): void
+    {
+        $this->tools = [
+            new AdminTool('account_get', '查询当前管理员本人账号。', $this->account(...)),
+            new AdminTool(
+                'member_usage_get',
+                '按成员 ID 查询当前计费周期的用量、剩余流量与有效期。字节数为十进制字符串。',
+                $this->memberUsage(...),
+                fn (JsonSchema $schema): array => ['member_id' => $schema->integer()->min(1)->required()],
+                targetArgument: 'member_id',
+            ),
+        ];
+    }
+
+    private function account(Request $request): array
+    {
+        $user = $request->user();
+
+        return ['id' => $user->id, 'name' => $user->name, 'username' => $user->username];
+    }
+
+    private function memberUsage(Request $request): array
+    {
+        $data = $request->validate(['member_id' => ['required', 'integer:strict', 'min:1']]);
+        $member = User::findOrFail($data['member_id']);
+        Gate::authorize('update', $member);
+
+        $summary = app(MemberUsageService::class)->summary($member);
+        $assignment = $summary['assignment'];
+        $timezone = $summary['settings']->business_timezone;
+
+        return [
+            'member_id' => $member->id,
+            'plan_id' => $assignment?->plan_id,
+            'business_timezone' => $timezone,
+            'used_bytes' => (string) BigInteger::of($assignment?->upload_bytes ?? 0)->plus($assignment?->download_bytes ?? 0),
+            'remaining_bytes' => $summary['remaining_bytes'] === null ? null : (string) $summary['remaining_bytes'],
+            'status' => $summary['status'],
+            'active' => $summary['active'],
+            'reset_mode' => $summary['effective_reset_mode']?->value,
+            'reset_due' => $summary['reset_due'],
+            'next_reset_at' => $assignment?->next_reset_at?->setTimezone($timezone)->toIso8601String(),
+            'expires_at' => $assignment?->expires_at?->setTimezone($timezone)->toIso8601String(),
+        ];
+    }
+}

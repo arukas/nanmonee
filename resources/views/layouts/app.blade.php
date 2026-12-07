@@ -59,6 +59,9 @@
                             <div class="nav-group-links" id="nav-site">
                                 <a @class(['nav-link', 'is-current' => request()->routeIs('settings.reset.*')]) href="{{ route('settings.reset.edit') }}" @if(request()->routeIs('settings.reset.*')) aria-current="page" @endif><x-icon name="reset" /><span>站点重置</span></a>
                                 <a @class(['nav-link', 'is-current' => request()->routeIs('settings.subscription-templates.*')]) href="{{ route('settings.subscription-templates.edit', 'mihomo') }}" @if(request()->routeIs('settings.subscription-templates.*')) aria-current="page" @endif><x-icon name="templates" /><span>订阅模板</span></a>
+                                @if (config('admin-mcp.enabled') === true)
+                                    <a @class(['nav-link', 'is-current' => request()->routeIs('settings.mcp.*')]) href="{{ route('settings.mcp.index') }}" @if(request()->routeIs('settings.mcp.*')) aria-current="page" @endif><x-icon name="templates" /><span>MCP 接入</span></a>
+                                @endif
                                 <a @class(['nav-link', 'is-current' => request()->routeIs('settings.telegram.*')]) href="{{ route('settings.telegram.edit') }}" @if(request()->routeIs('settings.telegram.*')) aria-current="page" @endif><x-icon name="bot" /><span>Telegram Bot</span></a>
                                 <a @class(['nav-link', 'is-current' => request()->routeIs('operations.*')]) href="{{ route('operations.index') }}" @if(request()->routeIs('operations.*')) aria-current="page" @endif><x-icon name="operations" /><span>操作与任务记录</span></a>
                             </div>

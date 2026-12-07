@@ -138,6 +138,22 @@ document.querySelectorAll('[data-subscription-link]').forEach((section) => {
     });
 });
 
+document.querySelectorAll('[data-copy-value]').forEach((button) => {
+    const value = document.getElementById(button.dataset.copyValue);
+    const status = document.querySelector('[data-copy-status]');
+
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(value.value);
+            status.textContent = '已复制。';
+        } catch {
+            value.focus();
+            value.select();
+            status.textContent = '内容已选中，请手动复制。';
+        }
+    });
+});
+
 const templateSource = document.querySelector('[data-template-source][data-editor-language="yaml"]');
 if (templateSource) {
     import('./template-editor.js')

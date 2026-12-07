@@ -1,5 +1,7 @@
 # 开发交接
 
+- 管理员 MCP M1 已接通。Laravel MCP 1.3.0，默认关闭入口，网页签发时仅返回一次明文，后续每个 Bearer 请求检查账号版本、状态、授权和撤销。Codex CLI 0.174.0-alpha.17 与 MCP SDK 1.32.2 均已发现并查询本地隔离数据，撤销后原 Codex 会话调用失败。桌面与 390 px 窄屏通过签发、复制和撤销。路由从 162 条增至 168 条，见[覆盖清单](admin-mcp-coverage.md)。SQLite 与 PostgreSQL 18 各 1022 项、9420 次断言，Pint、9 项 JS 测试及构建通过。下一叶子任务为 M2 套餐分配、写入去重和调用结果查询，生产反向代理及发布验收留 M8。
+
 - 2026-12-03 N12 已实现规则集管理，面板下发启用且被节点引用的远程 HTTPS 二进制规则集。全局和节点均可引用，停用、改名或删除前须移除引用。SQLite/PostgreSQL 各 1001 项，Go 竞态、HTTPS 二进制规则集 TCP/UDP 回归和隔离 VLESS 联调均通过。引用规则集要求 Agent 0.18.0；在旧 Agent 升级前保持规则集无引用，尤其是全局出站规则。WARP 运行时归属另行推进。见 [节点同步](modules/node-sync.md#sing-box-出站规则)。
 
 - 2026-12-02 N10 节点证书管理已完成双仓源码实现：面板支持上传、自签、Cloudflare DNS-01、30 天续期窗口和每小时重试；Hysteria2/AnyTLS/TUIC 可下拉绑定，旧 file 路径兼容。Agent 0.15.0 校验 PEM、有效期和密钥匹配，原子写入 StateDirectory 并在材料变化时重建监听。私钥、CF Token 和 ACME 账户密钥加密且脱敏。双数据库各 990 项 / 8775 断言、9 项 JS、Go race/内核/32 项脚本、固定构建与真实面板响应驱动三协议 runtime 的首发/续期联调通过；真实浏览器创建自签、节点下拉选择/路径隐藏和手机布局通过，临时实例与页面已清理。真实 Cloudflare/公网 CA 未实测，后续使用目标 Zone Token 做首次真实签发；旧内容寻址证书文件暂未自动 GC。详见[证书模块](modules/certificates.md)。

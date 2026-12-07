@@ -1,0 +1,176 @@
+# 管理员 MCP 路由覆盖
+
+基线为 921fc79 上运行 php artisan route:list --json 的 162 条路由。本表在 M1 再次运行同一命令核对，共 168 条，其中 6 条为新增 MCP 入口或 Token 页面。
+
+每行以 HTTP 方法和路径唯一标识。命名路由另外列出路由名。工具权限均要求有效管理员 Token 和查询授权，其他授权与对象 Policy 按行补齐。
+
+| HTTP / 路径 | 路由名 | MCP 工具或路由归属 | 权限 | 验收 |
+| --- | --- | --- | --- | --- |
+| `GET, HEAD /` | `home` | 网页导航 | 访客 | MemberUsageTest · 登录与主页 |
+| `GET, HEAD /access-groups` | `access-groups.index` | 待实现 · M2 | 待核对 | 待验 |
+| `POST /access-groups` | `access-groups.store` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /access-groups/create` | `access-groups.create` | 待实现 · M2 | 待核对 | 待验 |
+| `PUT /access-groups/{accessGroup}` | `access-groups.update` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /access-groups/{accessGroup}/edit` | `access-groups.edit` | 待实现 · M2 | 待核对 | 待验 |
+| `PATCH /access-groups/{accessGroup}/status` | `access-groups.status` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /account` | `account` | account_get | 查询 / 本人 | AdminMcpTest · 身份归属 |
+| `GET, HEAD /announcements` | `announcements.index` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /announcements` | `announcements.store` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /announcements/create` | `announcements.create` | 待实现 · M3 | 待核对 | 待验 |
+| `PUT /announcements/{announcement}` | `announcements.update` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /announcements/{announcement}/edit` | `announcements.edit` | 待实现 · M3 | 待核对 | 待验 |
+| `PATCH /announcements/{announcement}/publication` | `announcements.publication` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /api/node/v1/config` | `node-api.config` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `POST /api/node/v1/handshake` | `node-api.handshake` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `GET, HEAD /api/node/v1/probes` | `node-api.probes` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `POST /api/node/v1/probes` | `node-api.probes.report` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `POST /api/node/v1/report` | `node-api.report` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `POST /api/node/v1/system` | `node-api.system` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `GET, HEAD /api/node/v1/unlock` | `node-api.unlock.task` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `POST /api/node/v1/unlock` | `node-api.unlock.report` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `GET, HEAD /api/node/v1/users` | `node-api.users` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
+| `GET, HEAD /api/subscriptions/qx/nodes` | `subscriptions.qx.nodes` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
+| `GET, HEAD /api/subscriptions/{format}` | `subscriptions.export` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
+| `POST /api/telegram/webhook` | `telegram.webhook` | Telegram 回调 | Webhook 专用密钥 | TelegramBotTest / M3 联调 |
+| `POST /api/vps/updater/v1/check` | `vps.updater.check` | 升级器回报与取目标 | VPS 升级器身份 | UpdaterApiTest / M6 联调 |
+| `POST /api/vps/{vps}/network/v1/report` | `vps.network.report` | VPS 探针上报 | 专用探针凭证 | VpsNetworkTest / M5 联调 |
+| `GET, HEAD /certificates` | `certificates.index` | 待实现 · M4 | 待核对 | 待验 |
+| `POST /certificates` | `certificates.store` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /certificates/create` | `certificates.create` | 待实现 · M4 | 待核对 | 待验 |
+| `PUT /certificates/{certificate}` | `certificates.update` | 待实现 · M4 | 待核对 | 待验 |
+| `DELETE /certificates/{certificate}` | `certificates.destroy` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | 待实现 · M4 | 待核对 | 待验 |
+| `POST /certificates/{certificate}/renew` | `certificates.renew` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /help` | `help` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | 待实现 · M7 | 待核对 | 待验 |
+| `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/batches/{id}` | `horizon.jobs-batches.show` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/jobs/completed` | `horizon.completed-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/jobs/failed` | `horizon.failed-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/jobs/failed/{id}` | `horizon.failed-jobs.show` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/jobs/pending` | `horizon.pending-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
+| `POST /horizon/api/jobs/retry/{id}` | `horizon.retry-jobs.show` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/jobs/silenced` | `horizon.silenced-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/jobs/{id}` | `horizon.jobs.show` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/masters` | `horizon.masters.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/metrics/jobs` | `horizon.jobs-metrics.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/metrics/jobs/{id}` | `horizon.jobs-metrics.show` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/metrics/queues` | `horizon.queues-metrics.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/metrics/queues/{id}` | `horizon.queues-metrics.show` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/monitoring` | `horizon.monitoring.index` | 待实现 · M7 | 待核对 | 待验 |
+| `POST /horizon/api/monitoring` | `horizon.monitoring.store` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/monitoring/{tag}` | `horizon.monitoring-tag.paginate` | 待实现 · M7 | 待核对 | 待验 |
+| `DELETE /horizon/api/monitoring/{tag}` | `horizon.monitoring-tag.destroy` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/stats` | `horizon.stats.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/workload` | `horizon.workload.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/{view?}` | `horizon.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /login` | `login` | 网页登录页 | 访客 | MemberUsageTest · 登录与主页 |
+| `POST /login` | — | 网页登录动作 | 访客 / CSRF / 登录限流 | MemberUsageTest · 登录与主页 |
+| `POST /logout` | `logout` | 网页登录会话退出 | 已登录账号 | AccountAuditTest · 会话 |
+| `GET, HEAD /mcp/admin` | — | Streamable HTTP 方法处理 | Bearer / 来源校验 / 405 | M8 · 非 POST 方法 |
+| `DELETE /mcp/admin` | — | Streamable HTTP 方法处理 | Bearer / 来源校验 / 405 | M8 · 非 POST 方法 |
+| `POST /mcp/admin` | `mcp.admin` | Streamable HTTP 工具入口 | Bearer / 来源与限流 / 工具授权 | AdminMcpTest · 握手、发现、调用 |
+| `GET, HEAD /members` | `members.index` | 待实现 · M2 | 待核对 | 待验 |
+| `POST /members` | `members.store` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/create` | `members.create` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/{member}/assignment` | `members.assignment.edit` | 待实现 · M2 | 待核对 | 待验 |
+| `PUT /members/{member}/assignment` | `members.assignment.update` | 待实现 · M2 | 待核对 | 待验 |
+| `DELETE /members/{member}/assignment` | `members.assignment.revoke` | 待实现 · M2 | 待核对 | 待验 |
+| `POST /members/{member}/assignment/usage/reset` | `members.assignment.usage.reset` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/{member}/credentials` | `members.credentials.show` | 待实现 · M2 | 待核对 | 待验 |
+| `POST /members/{member}/credentials` | `members.credentials.store` | 待实现 · M2 | 待核对 | 待验 |
+| `PUT /members/{member}/credentials/reset` | `members.credentials.reset` | 待实现 · M2 | 待核对 | 待验 |
+| `POST /members/{member}/credentials/tokens` | `members.credentials.tokens` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/{member}/edit` | `members.edit` | 待实现 · M2 | 待核对 | 待验 |
+| `PUT /members/{member}/password` | `members.password` | 待实现 · M2 | 待核对 | 待验 |
+| `PATCH /members/{member}/status` | `members.status` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/{member}/usage` | `members.usage` | member_usage_get | 查询 / UserPolicy::update | AdminMcpTest · 网页语义与大整数 |
+| `GET, HEAD /nodes` | `nodes.index` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /nodes/create` | `nodes.create` | 待实现 · M5 | 待核对 | 待验 |
+| `PUT /nodes/{node}` | `nodes.update` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /nodes/{node}/api-config` | `nodes.api-config` | 待实现 · M5 | 待核对 | 待验 |
+| `PUT /nodes/{node}/api-key` | `nodes.api-key.update` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /nodes/{node}/deploy` | `nodes.deploy` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /nodes/{node}/edit` | `nodes.edit` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /nodes/{node}/install.sh` | `nodes.install` | 待实现 · M5 | 待核对 | 待验 |
+| `PATCH /nodes/{node}/status` | `nodes.status` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /operations` | `operations.index` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /operations/failures` | `operations.failures` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /operations/subscriptions` | `operations.subscriptions` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /password` | `password.edit` | 待实现 · M2 | 待核对 | 待验 |
+| `PUT /password` | `password.update` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /plans` | `plans.index` | 待实现 · M2 | 待核对 | 待验 |
+| `POST /plans` | `plans.store` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /plans/create` | `plans.create` | 待实现 · M2 | 待核对 | 待验 |
+| `PUT /plans/{plan}` | `plans.update` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /plans/{plan}/edit` | `plans.edit` | 待实现 · M2 | 待核对 | 待验 |
+| `PATCH /plans/{plan}/status` | `plans.status` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /probes` | `probes.index` | 待实现 · M4 | 待核对 | 待验 |
+| `POST /probes` | `probes.store` | 待实现 · M4 | 待核对 | 待验 |
+| `PUT /probes/{probeTarget}` | `probes.update` | 待实现 · M4 | 待核对 | 待验 |
+| `DELETE /probes/{probeTarget}` | `probes.destroy` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /releases` | `releases.index` | 待实现 · M6 | 待核对 | 待验 |
+| `POST /releases` | `releases.store` | 待实现 · M6 | 待核对 | 待验 |
+| `POST /releases/sync` | `releases.sync` | 待实现 · M6 | 待核对 | 待验 |
+| `PUT /releases/{nodeRelease}` | `releases.update` | 待实现 · M6 | 待核对 | 待验 |
+| `PATCH /releases/{nodeRelease}/retire` | `releases.retire` | 待实现 · M6 | 待核对 | 待验 |
+| `GET, HEAD /rule-sets` | `rule-sets.index` | 待实现 · M4 | 待核对 | 待验 |
+| `POST /rule-sets` | `rule-sets.store` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /rule-sets/create` | `rule-sets.create` | 待实现 · M4 | 待核对 | 待验 |
+| `PUT, PATCH /rule-sets/{rule_set}` | `rule-sets.update` | 待实现 · M4 | 待核对 | 待验 |
+| `DELETE /rule-sets/{rule_set}` | `rule-sets.destroy` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /rule-sets/{rule_set}/edit` | `rule-sets.edit` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /s/{token}` | `subscriptions.legacy.path` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
+| `GET, HEAD /settings/mcp` | `settings.mcp.index` | 网页 Token 列表 | 启用管理员 / 本人 | AdminMcpTest · 列表与归属 |
+| `POST /settings/mcp` | `settings.mcp.store` | 网页 Token 签发 | 启用管理员 / 会话与 CSRF | AdminMcpTest · 签发与权限 |
+| `DELETE /settings/mcp/{token}` | `settings.mcp.destroy` | 网页 Token 撤销 | 启用管理员 / 会话与 CSRF / 本人 | AdminMcpTest · 即时撤销 |
+| `GET, HEAD /settings/reset` | `settings.reset.edit` | 待实现 · M3 | 待核对 | 待验 |
+| `PUT /settings/reset` | `settings.reset.update` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /settings/subscription-templates/{format}` | `settings.subscription-templates.edit` | 待实现 · M3 | 待核对 | 待验 |
+| `PUT /settings/subscription-templates/{format}` | `settings.subscription-templates.save` | 待实现 · M3 | 待核对 | 待验 |
+| `DELETE /settings/subscription-templates/{format}` | `settings.subscription-templates.reset` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /settings/telegram` | `settings.telegram.edit` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /settings/telegram/chats` | `settings.telegram.chats.store` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /settings/telegram/chats/{telegramChat}/refresh` | `settings.telegram.chats.refresh` | 待实现 · M3 | 待核对 | 待验 |
+| `PUT /settings/telegram/chats/{telegramChat}/select` | `settings.telegram.chats.select` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /settings/telegram/diagnostics` | `settings.telegram.diagnostics` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /settings/telegram/import` | `settings.telegram.import` | 待实现 · M3 | 待核对 | 待验 |
+| `PATCH /settings/telegram/schedule` | `settings.telegram.schedule.update` | 待实现 · M3 | 待核对 | 待验 |
+| `PATCH /settings/telegram/status` | `settings.telegram.status` | 待实现 · M3 | 待核对 | 待验 |
+| `DELETE /settings/telegram/target` | `settings.telegram.target.clear` | 待实现 · M3 | 待核对 | 待验 |
+| `PUT /settings/telegram/token` | `settings.telegram.token.update` | 待实现 · M3 | 待核对 | 待验 |
+| `PUT /settings/telegram/webhook` | `settings.telegram.webhook.update` | 待实现 · M3 | 待核对 | 待验 |
+| `DELETE /settings/telegram/webhook` | `settings.telegram.webhook.delete` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /storage/{path}` | `storage.local` | 框架本地文件下载 | 框架文件服务校验 | M8 · 入口复核 |
+| `PUT /storage/{path}` | `storage.local.upload` | 框架本地文件上传 | 框架文件服务校验 | M8 · 入口复核 |
+| `GET, HEAD /subscription` | `subscription.show` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
+| `PUT /subscription/reset` | `subscription.reset` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
+| `GET, HEAD /subscription/templates/{format}` | `subscription.templates.edit` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
+| `PUT /subscription/templates/{format}` | `subscription.templates.save` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
+| `DELETE /subscription/templates/{format}` | `subscription.templates.reset` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
+| `GET, HEAD /telegram` | `telegram.show` | 待实现 · M3 | 待核对 | 待验 |
+| `DELETE /telegram` | `telegram.unbind` | 待实现 · M3 | 待核对 | 待验 |
+| `PATCH /telegram/preferences` | `telegram.preferences` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /telegram/ticket` | `telegram.ticket` | 待实现 · M3 | 待核对 | 待验 |
+| `DELETE /telegram/ticket` | `telegram.ticket.cancel` | 待实现 · M3 | 待核对 | 待验 |
+| `POST /telegram/ticket/{ticket}/confirm` | `telegram.confirm` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /traffic` | `traffic.history` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /up` | — | Laravel 健康检查 | 公开 | M8 · 发布冒烟 |
+| `GET, HEAD /usage` | `usage` | 成员自用页面 / 管理员跳转 | 本人 / 会话 | MemberUsageTest |
+| `GET, HEAD /vps` | `vps.index` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps` | `vps.store` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /vps/create` | `vps.create` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /vps/outbound-rules` | `vps.outbound-rules.edit` | 待实现 · M4 | 待核对 | 待验 |
+| `PUT /vps/outbound-rules` | `vps.outbound-rules.update` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /vps/{vps}` | `vps.show` | 待实现 · M5 | 待核对 | 待验 |
+| `PUT /vps/{vps}` | `vps.update` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /vps/{vps}/edit` | `vps.edit` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps/{vps}/network/probe` | `vps.network.download` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps/{vps}/network/refresh` | `vps.network.refresh` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps/{vps}/nodes` | `nodes.store` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /vps/{vps}/nodes/create` | `vps.nodes.create` | 待实现 · M5 | 待核对 | 待验 |
+| `PATCH /vps/{vps}/status` | `vps.status` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps/{vps}/unlock/refresh` | `vps.unlock.refresh` | 待实现 · M5 | 待核对 | 待验 |
+| `POST /vps/{vps}/updater/install-script` | `vps.updater.install` | 待实现 · M6 | 待核对 | 待验 |
+| `POST /vps/{vps}/upgrade` | `vps.upgrade.request` | 待实现 · M6 | 待核对 | 待验 |
+| `POST /vps/{vps}/upgrade/cancel` | `vps.upgrade.cancel` | 待实现 · M6 | 待核对 | 待验 |

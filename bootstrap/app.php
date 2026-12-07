@@ -36,6 +36,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return;
             }
 
+            if (request()->is('mcp/admin')) {
+                Log::error('Admin MCP request failed', ['exception_type' => $exception::class]);
+
+                return false;
+            }
+
             if (request()->is('api/*', 's/*') && ! request()->is('api/telegram/*')) {
                 Log::error('Node API request failed', ['exception_type' => $exception::class]);
 
@@ -43,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
         $exceptions->render(function (Throwable $exception, Request $request) {
-            if ($request->is('api/*', 's/*')) {
+            if ($request->is('api/*', 's/*', 'mcp/admin')) {
                 $status = $exception instanceof ValidationException ? 422 : ($exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500);
 
                 return response()->json(
@@ -56,6 +62,6 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*', 's/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*', 's/*', 'mcp/admin') || $request->expectsJson(),
         );
     })->create();

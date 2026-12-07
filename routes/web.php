@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccessGroupController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AdminMcpTokenController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberAssignmentController;
@@ -63,6 +64,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/operations/subscriptions', [OperationHistoryController::class, 'subscriptions'])->can('viewAny', User::class)->name('operations.subscriptions');
     Route::view('/password', 'auth.password')->name('password.edit');
     Route::put('/password', [PasswordController::class, 'update'])->name('password.update');
+
+    Route::prefix('settings/mcp')->name('settings.mcp.')->can('viewAny', User::class)->group(function () {
+        Route::get('/', [AdminMcpTokenController::class, 'index'])->name('index');
+        Route::post('/', [AdminMcpTokenController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::delete('/{token}', [AdminMcpTokenController::class, 'destroy'])->whereNumber('token')->name('destroy');
+    });
 
     Route::get('/settings/reset', [SiteResetSettingController::class, 'edit'])->can('update', SiteResetSetting::class)->name('settings.reset.edit');
     Route::put('/settings/reset', [SiteResetSettingController::class, 'update'])->can('update', SiteResetSetting::class)->name('settings.reset.update');

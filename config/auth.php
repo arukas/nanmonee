@@ -7,6 +7,7 @@ return [
 
     'guards' => [
         'web' => ['driver' => 'session', 'provider' => 'users'],
+        'admin-mcp' => ['driver' => 'admin-mcp'],
     ],
 
     'providers' => [
