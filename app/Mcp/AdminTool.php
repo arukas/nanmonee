@@ -87,7 +87,9 @@ class AdminTool extends Tool
         }
 
         $target = $this->targetArgument === null ? null : $request->get($this->targetArgument);
-        $target = (is_int($target) && $target > 0) || (is_string($target) && Str::isUuid($target)) ? (string) $target : null;
+        $target = (is_int($target) && $target > 0)
+            || (is_string($target) && (Str::isUuid($target) || (strlen($target) <= 19 && ctype_digit($target))))
+            ? (string) $target : null;
 
         try {
             $subject = $this->authorize === null ? null : ($this->authorize)($request);

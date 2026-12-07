@@ -42,28 +42,28 @@
 | `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | certificate_get | 查询 / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `POST /certificates/{certificate}/renew` | `certificates.renew` | certificate_renew / certificate_get | 管理续期、查询 revision / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `GET, HEAD /help` | `help` | account_help | 查询 / 本人 | AdminMcpMemberTest · 账号工具 |
-| `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | 待实现 · M7 | 待核对 | 待验 |
-| `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/batches/{id}` | `horizon.jobs-batches.show` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/jobs/completed` | `horizon.completed-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/jobs/failed` | `horizon.failed-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/jobs/failed/{id}` | `horizon.failed-jobs.show` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/jobs/pending` | `horizon.pending-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
-| `POST /horizon/api/jobs/retry/{id}` | `horizon.retry-jobs.show` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/jobs/silenced` | `horizon.silenced-jobs.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/jobs/{id}` | `horizon.jobs.show` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/masters` | `horizon.masters.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/metrics/jobs` | `horizon.jobs-metrics.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/metrics/jobs/{id}` | `horizon.jobs-metrics.show` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/metrics/queues` | `horizon.queues-metrics.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/metrics/queues/{id}` | `horizon.queues-metrics.show` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/monitoring` | `horizon.monitoring.index` | 待实现 · M7 | 待核对 | 待验 |
-| `POST /horizon/api/monitoring` | `horizon.monitoring.store` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/monitoring/{tag}` | `horizon.monitoring-tag.paginate` | 待实现 · M7 | 待核对 | 待验 |
-| `DELETE /horizon/api/monitoring/{tag}` | `horizon.monitoring-tag.destroy` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/stats` | `horizon.stats.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/api/workload` | `horizon.workload.index` | 待实现 · M7 | 待核对 | 待验 |
-| `GET, HEAD /horizon/{view?}` | `horizon.index` | 待实现 · M7 | 待核对 | 待验 |
+| `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | horizon_batches_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | horizon_batch_retry | 管理 + 运维 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/batches/{id}` | `horizon.jobs-batches.show` | horizon_batch_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/jobs/completed` | `horizon.completed-jobs.index` | horizon_jobs_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/jobs/failed` | `horizon.failed-jobs.index` | horizon_jobs_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/jobs/failed/{id}` | `horizon.failed-jobs.show` | horizon_job_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/jobs/pending` | `horizon.pending-jobs.index` | horizon_jobs_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `POST /horizon/api/jobs/retry/{id}` | `horizon.retry-jobs.show` | horizon_job_retry | 管理 + 运维 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/jobs/silenced` | `horizon.silenced-jobs.index` | horizon_jobs_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/jobs/{id}` | `horizon.jobs.show` | horizon_job_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/masters` | `horizon.masters.index` | horizon_supervisors_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/metrics/jobs` | `horizon.jobs-metrics.index` | horizon_metrics_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/metrics/jobs/{id}` | `horizon.jobs-metrics.show` | horizon_metrics_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/metrics/queues` | `horizon.queues-metrics.index` | horizon_metrics_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/metrics/queues/{id}` | `horizon.queues-metrics.show` | horizon_metrics_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/monitoring` | `horizon.monitoring.index` | horizon_tags_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `POST /horizon/api/monitoring` | `horizon.monitoring.store` | horizon_tag_add | 管理 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/monitoring/{tag}` | `horizon.monitoring-tag.paginate` | horizon_tag_jobs_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `DELETE /horizon/api/monitoring/{tag}` | `horizon.monitoring-tag.destroy` | horizon_tag_remove | 管理 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/stats` | `horizon.stats.index` | horizon_stats_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/api/workload` | `horizon.workload.index` | horizon_workload_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
+| `GET, HEAD /horizon/{view?}` | `horizon.index` | Horizon 网页导航 / horizon_stats_get | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
 | `GET, HEAD /login` | `login` | 网页登录页 | 访客 | MemberUsageTest · 登录与主页 |
 | `POST /login` | — | 网页登录动作 | 访客 / CSRF / 登录限流 | MemberUsageTest · 登录与主页 |
 | `POST /logout` | `logout` | 网页登录会话退出 | 已登录账号 | AccountAuditTest · 会话 |

@@ -2,14 +2,25 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\HorizonBatchController;
+use App\Http\Controllers\HorizonRetryController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Horizon\Horizon;
 use Laravel\Horizon\HorizonApplicationServiceProvider;
+use Laravel\Horizon\Http\Controllers\BatchesController;
+use Laravel\Horizon\Http\Controllers\RetryController;
 
 class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
+    public function register(): void
+    {
+        parent::register();
+        $this->app->bind(RetryController::class, HorizonRetryController::class);
+        $this->app->bind(BatchesController::class, HorizonBatchController::class);
+    }
+
     protected function authorization(): void
     {
         $this->gate();
