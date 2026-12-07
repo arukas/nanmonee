@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $result_code
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $idempotency_key_hash
+ * @property string|null $request_hash
+ * @property array<array-key, mixed>|null $result
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall query()
@@ -21,6 +24,9 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereAdminMcpTokenId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereIdempotencyKeyHash($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereRequestHash($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereResult($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereResultCode($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereTargetId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdminMcpCall whereTool($value)
@@ -30,6 +36,11 @@ use Illuminate\Database\Eloquent\Model;
 class AdminMcpCall extends Model
 {
     use HasUuids;
+
+    protected function casts(): array
+    {
+        return ['result' => 'array'];
+    }
 
     public static function record(AdminMcpToken $token, string $tool, string $code, ?string $target = null): self
     {

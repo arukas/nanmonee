@@ -2,6 +2,7 @@
 
 namespace App\Mcp;
 
+use App\Models\AdminMcpCall;
 use App\Models\User;
 use App\Services\MemberUsageService;
 use Brick\Math\BigInteger;
@@ -29,6 +30,14 @@ class AdminServer extends Server
                 fn (JsonSchema $schema): array => ['member_id' => $schema->integer()->min(1)->required()],
                 targetArgument: 'member_id',
             ),
+            new AdminTool(
+                'mcp_call_get',
+                '按调用编号查询本人 MCP 操作的状态和安全结果。',
+                $this->call(...),
+                fn (JsonSchema $schema): array => ['call_id' => $schema->string()->format('uuid')->required()],
+                targetArgument: 'call_id',
+            ),
+            ...app(AssignmentTools::class)->tools(),
         ];
     }
 
@@ -37,6 +46,22 @@ class AdminServer extends Server
         $user = $request->user();
 
         return ['id' => $user->id, 'name' => $user->name, 'username' => $user->username];
+    }
+
+    private function call(Request $request): array
+    {
+        $data = $request->validate(['call_id' => ['required', 'uuid']]);
+        $call = AdminMcpCall::query()->where('actor_id', $request->user()->id)->findOrFail($data['call_id']);
+
+        return ['call' => [
+            'id' => $call->id,
+            'tool' => $call->tool,
+            'target_id' => $call->target_id,
+            'result_code' => $call->result_code,
+            'result' => $call->result,
+            'created_at' => $call->created_at->toIso8601String(),
+            'updated_at' => $call->updated_at->toIso8601String(),
+        ]];
     }
 
     private function memberUsage(Request $request): array

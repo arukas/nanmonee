@@ -18,12 +18,9 @@ class MemberAssignmentService
     {
     }
 
-    /**
-     * @return array{switched: bool, usage_reset: bool}
-     */
-    public function save(User $actor, User $member, array $data): array
+    public function save(User $actor, User $member, array $data, bool $requireExplicitUsageHandling = false): array
     {
-        return DB::transaction(function () use ($actor, $member, $data): array {
+        return DB::transaction(function () use ($actor, $member, $data, $requireExplicitUsageHandling): array {
             $this->lockMember($member);
             $assignment = MemberAssignment::with('plan.accessGroups')->lockForUpdate()->firstOrNew(['user_id' => $member->id]);
             $before = $assignment->exists ? $this->snapshot($assignment) : null;
@@ -36,6 +33,10 @@ class MemberAssignmentService
 
             $wasRevoked = $assignment->exists && $assignment->revoked_at !== null;
             $switchingPlan = $assignment->exists && $assignment->plan_id !== $plan->id;
+            if ($switchingPlan && $requireExplicitUsageHandling && ! isset($data['usage_handling'])) {
+                throw ValidationException::withMessages(['usage_handling' => '更换套餐时请选择保留或重置当前用量。']);
+            }
+
             $usageHandling = $data['usage_handling'] ?? 'keep';
             $resetUsage = $usageHandling === 'reset';
 
@@ -86,19 +87,27 @@ class MemberAssignmentService
                 $assignment->forceFill(['next_reset_at' => $this->calendar->next($assignment, $setting, $now)]);
             }
 
+            $operationId = null;
             if ($assignment->isDirty()) {
                 $assignment->save();
                 $assignment->refresh()->load('plan.accessGroups');
-                $this->recordOperation($actor, $assignment, $action, $before);
+                $operationId = $this->recordOperation($actor, $assignment, $action, $before)->id;
             }
 
-            return ['switched' => $switchingPlan, 'usage_reset' => $resetUsage];
+            return [
+                'assignment_id' => $assignment->id,
+                'operation_id' => $operationId,
+                'previous_plan_id' => $before['plan_id'] ?? null,
+                'plan_id' => $assignment->plan_id,
+                'switched' => $switchingPlan,
+                'usage_reset' => $resetUsage,
+            ];
         }, 5);
     }
 
-    public function revoke(User $actor, User $member): void
+    public function revoke(User $actor, User $member): ?int
     {
-        DB::transaction(function () use ($actor, $member): void {
+        return DB::transaction(function () use ($actor, $member): ?int {
             $this->lockMember($member);
             $assignment = MemberAssignment::where('user_id', $member->id)->lockForUpdate()->first();
 
@@ -107,15 +116,16 @@ class MemberAssignmentService
                 $assignment->forceFill(['revoked_at' => now(), 'next_reset_at' => null]);
                 $assignment->save();
                 $assignment->refresh();
-                $this->recordOperation($actor, $assignment, 'revoked', $before);
+                return $this->recordOperation($actor, $assignment, 'revoked', $before)->id;
             }
-        }, 5);
 
+            return null;
+        }, 5);
     }
 
-    public function resetUsage(User $actor, User $member): void
+    public function resetUsage(User $actor, User $member): ?int
     {
-        DB::transaction(function () use ($actor, $member): void {
+        return DB::transaction(function () use ($actor, $member): ?int {
             $this->lockMember($member);
             $assignment = MemberAssignment::where('user_id', $member->id)->lockForUpdate()->first();
 
@@ -130,8 +140,10 @@ class MemberAssignmentService
                 }
                 $assignment->forceFill(['upload_bytes' => 0, 'download_bytes' => 0])->save();
                 $assignment->refresh();
-                $this->recordOperation($actor, $assignment, 'usage_reset', $before);
+                return $this->recordOperation($actor, $assignment, 'usage_reset', $before)->id;
             }
+
+            return null;
         }, 5);
     }
 
@@ -232,9 +244,9 @@ class MemberAssignmentService
         ];
     }
 
-    private function recordOperation(?User $actor, MemberAssignment $assignment, string $action, ?array $before): void
+    private function recordOperation(?User $actor, MemberAssignment $assignment, string $action, ?array $before): MemberAssignmentOperation
     {
-        MemberAssignmentOperation::create([
+        return MemberAssignmentOperation::create([
             'assignment_id' => $assignment->id,
             'actor_id' => $actor?->id,
             'action' => $action,

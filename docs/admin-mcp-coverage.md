@@ -73,10 +73,10 @@
 | `GET, HEAD /members` | `members.index` | 待实现 · M2 | 待核对 | 待验 |
 | `POST /members` | `members.store` | 待实现 · M2 | 待核对 | 待验 |
 | `GET, HEAD /members/create` | `members.create` | 待实现 · M2 | 待核对 | 待验 |
-| `GET, HEAD /members/{member}/assignment` | `members.assignment.edit` | 待实现 · M2 | 待核对 | 待验 |
-| `PUT /members/{member}/assignment` | `members.assignment.update` | 待实现 · M2 | 待核对 | 待验 |
-| `DELETE /members/{member}/assignment` | `members.assignment.revoke` | 待实现 · M2 | 待核对 | 待验 |
-| `POST /members/{member}/assignment/usage/reset` | `members.assignment.usage.reset` | 待实现 · M2 | 待核对 | 待验 |
+| `GET, HEAD /members/{member}/assignment` | `members.assignment.edit` | member_assignment_get | 查询 / UserPolicy::update | AdminMcpAssignmentTest · 可选套餐 |
+| `PUT /members/{member}/assignment` | `members.assignment.update` | member_plan_assign | 管理 / UserPolicy::update | AdminMcpAssignmentTest / MemberAssignmentConcurrencyTest |
+| `DELETE /members/{member}/assignment` | `members.assignment.revoke` | member_assignment_revoke | 管理 / UserPolicy::update | AdminMcpAssignmentTest · 撤销保留用量 |
+| `POST /members/{member}/assignment/usage/reset` | `members.assignment.usage.reset` | member_usage_reset | 管理 / UserPolicy::update | AdminMcpAssignmentTest · 确认与重放 |
 | `GET, HEAD /members/{member}/credentials` | `members.credentials.show` | 待实现 · M2 | 待核对 | 待验 |
 | `POST /members/{member}/credentials` | `members.credentials.store` | 待实现 · M2 | 待核对 | 待验 |
 | `PUT /members/{member}/credentials/reset` | `members.credentials.reset` | 待实现 · M2 | 待核对 | 待验 |
@@ -174,3 +174,5 @@
 | `POST /vps/{vps}/updater/install-script` | `vps.updater.install` | 待实现 · M6 | 待核对 | 待验 |
 | `POST /vps/{vps}/upgrade` | `vps.upgrade.request` | 待实现 · M6 | 待核对 | 待验 |
 | `POST /vps/{vps}/upgrade/cancel` | `vps.upgrade.cancel` | 待实现 · M6 | 待核对 | 待验 |
+
+MCP 专有调用查询使用 `mcp_call_get`。有效查询 Token 只能读取签发账号本人的安全调用结果，绑相同账号的后续 Token 可查询原记录。验收见 AdminMcpAssignmentTest。

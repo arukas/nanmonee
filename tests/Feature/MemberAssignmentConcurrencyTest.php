@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ResetMode;
+use App\Models\AdminMcpToken;
 use App\Models\MemberAssignment;
 use App\Models\AccessGroup;
 use App\Models\PlanOperation;
@@ -22,10 +23,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
+use Tests\Support\AdminMcpClient;
 use Tests\TestCase;
 
 class MemberAssignmentConcurrencyTest extends TestCase
 {
+    use AdminMcpClient;
+
     private string $database;
 
     private ?string $schema = null;
@@ -86,6 +90,28 @@ class MemberAssignmentConcurrencyTest extends TestCase
         $this->assertSame(10 * MemberAssignment::BYTES_PER_GIB, $operations[1]->values_before['quota_bytes']);
         $this->assertSame(20 * MemberAssignment::BYTES_PER_GIB, $operations[1]->values_after['quota_bytes']);
         $this->assertSame($operations[0]->values_after['assigned_at'], $operations[1]->values_after['assigned_at']);
+    }
+
+    public function test_simultaneous_mcp_writes_share_one_call_and_operation(): void
+    {
+        [$actor, $member, $plan] = $this->fixtures();
+        config(['admin-mcp.enabled' => true]);
+        [$token] = $this->issueMcpToken($actor, [AdminMcpToken::MANAGE]);
+        $first = $this->worker($actor, $member, $plan, [
+            'mode' => 'mcp', 'pause' => $this->database.'.pause', 'release' => $this->database.'.release',
+        ], $token);
+        $this->waitForMarker('.pause');
+        $second = $this->worker($actor, $member, $plan, ['mode' => 'mcp', 'attempt' => $this->database.'.attempt'], $token);
+        $this->waitForMarker('.attempt');
+        $this->assertTrue($first->isRunning() && $second->isRunning());
+        file_put_contents($this->database.'.release', 'go');
+        $this->finish($first);
+        $this->finish($second);
+
+        $this->assertSame($first->getOutput(), $second->getOutput());
+        $this->assertSame(1, DB::table('admin_mcp_calls')->where('tool', 'member_plan_assign')->count());
+        $this->assertDatabaseCount('member_assignments', 1);
+        $this->assertDatabaseCount('member_assignment_operations', 1);
     }
 
     public function test_an_interleaved_usage_increment_is_not_lost_during_a_plan_switch(): void
@@ -358,14 +384,17 @@ class MemberAssignmentConcurrencyTest extends TestCase
         $this->assertFalse($node->is_active);
     }
 
-    private function worker(User $actor, User $member, Plan $plan, array $options): Process
+    private function worker(User $actor, User $member, Plan $plan, array $options, ?string $mcpBearer = null): Process
     {
         $arguments = [
             'database' => $this->database, 'actor_id' => $actor->id, 'member_id' => $member->id,
             'driver' => DB::getDriverName(), 'schema' => $this->schema,
             'plan_id' => $plan->id, 'mode' => 'save', ...$options,
         ];
-        $process = new Process([PHP_BINARY, base_path('tests/Support/member-assignment-worker.php'), json_encode($arguments, JSON_THROW_ON_ERROR)], base_path(), ['APP_ENV' => 'testing']);
+        $process = new Process([PHP_BINARY, base_path('tests/Support/member-assignment-worker.php'), json_encode($arguments, JSON_THROW_ON_ERROR)], base_path(), [
+            'APP_ENV' => 'testing',
+            ...($mcpBearer === null ? [] : ['NANMONEE_MCP_TEST_BEARER' => $mcpBearer]),
+        ]);
         $process->setTimeout(10);
         $process->start();
         $this->processes[] = $process;

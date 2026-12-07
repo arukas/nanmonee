@@ -18,6 +18,8 @@ use App\Services\MemberCredentialService;
 use App\Services\TrafficAccounting;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -84,6 +86,32 @@ try {
             'batch_id' => $arguments['batch_id'], 'sampled_from' => 1, 'sampled_to' => 2,
             'entries' => [['user_id' => $arguments['member_id'], 'upload_bytes' => 7, 'download_bytes' => 9]],
         ]);
+    } elseif ($arguments['mode'] === 'mcp') {
+        $app['config']->set('admin-mcp.enabled', true);
+        $request = Request::create('/mcp/admin', 'POST', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json, text/event-stream',
+            'HTTP_AUTHORIZATION' => 'Bearer '.getenv('NANMONEE_MCP_TEST_BEARER'),
+        ], json_encode([
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'member_plan_assign',
+                'arguments' => [
+                    'member_id' => $arguments['member_id'],
+                    'plan_id' => $arguments['plan_id'],
+                    'business_timezone' => 'Asia/Singapore',
+                    'idempotency_key' => 'simultaneous-plan-assignment',
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR));
+        $response = $app->make(HttpKernel::class)->handle($request);
+        $result = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        if ($response->getStatusCode() !== 200 || ($result['result']['isError'] ?? true)) {
+            throw new RuntimeException('MCP assignment failed: '.$response->getContent());
+        }
+        echo $result['result']['structuredContent']['call_id'];
     } elseif ($arguments['mode'] === 'node_api_key') {
         $request = UpdateNodeApiKeyRequest::create('/', 'PUT', ['version' => $arguments['version'], 'confirm_rotation' => 1]);
         $request->setContainer($app)->setRedirector($app['redirect']);
