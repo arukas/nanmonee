@@ -100,6 +100,17 @@ class SaveCertificateRequest extends FormRequest
         });
     }
 
+    public function certificateData(): array
+    {
+        return [
+            ...$this->safe()->only(['name', 'source', 'cloudflare_zone_id', 'cloudflare_token']),
+            'domains' => $this->domainList(),
+            'key_algorithm' => $this->keyAlgorithm(),
+            'update_key_algorithm' => $this->filled('key_algorithm'),
+            'uploaded_material' => $this->uploadedMaterial(),
+        ];
+    }
+
     public function domainList(): array
     {
         $input = $this->input('domains');

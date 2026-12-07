@@ -34,13 +34,13 @@
 | `POST /api/telegram/webhook` | `telegram.webhook` | Telegram 回调 | Webhook 专用密钥 | TelegramBotTest / M3 联调 |
 | `POST /api/vps/updater/v1/check` | `vps.updater.check` | 升级器回报与取目标 | VPS 升级器身份 | UpdaterApiTest / M6 联调 |
 | `POST /api/vps/{vps}/network/v1/report` | `vps.network.report` | VPS 探针上报 | 专用探针凭证 | VpsNetworkTest / M5 联调 |
-| `GET, HEAD /certificates` | `certificates.index` | 待实现 · M4 | 待核对 | 待验 |
-| `POST /certificates` | `certificates.store` | 待实现 · M4 | 待核对 | 待验 |
-| `GET, HEAD /certificates/create` | `certificates.create` | 待实现 · M4 | 待核对 | 待验 |
-| `PUT /certificates/{certificate}` | `certificates.update` | 待实现 · M4 | 待核对 | 待验 |
-| `DELETE /certificates/{certificate}` | `certificates.destroy` | 待实现 · M4 | 待核对 | 待验 |
-| `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | 待实现 · M4 | 待核对 | 待验 |
-| `POST /certificates/{certificate}/renew` | `certificates.renew` | 待实现 · M4 | 待核对 | 待验 |
+| `GET, HEAD /certificates` | `certificates.index` | certificates_list | 查询 / CertificatePolicy::viewAny | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `POST /certificates` | `certificates.store` | certificate_create | 管理 / CertificatePolicy::create / HTTPS | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `GET, HEAD /certificates/create` | `certificates.create` | certificate_options | 查询 / CertificatePolicy::create | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `PUT /certificates/{certificate}` | `certificates.update` | certificate_update | 管理 / CertificatePolicy::update / HTTPS | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `DELETE /certificates/{certificate}` | `certificates.destroy` | certificate_delete | 管理 / CertificatePolicy::delete | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | certificate_get | 查询 / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
+| `POST /certificates/{certificate}/renew` | `certificates.renew` | certificate_renew / certificate_get | 管理续期、查询 revision / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `GET, HEAD /help` | `help` | account_help | 查询 / 本人 | AdminMcpMemberTest · 账号工具 |
 | `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | 待实现 · M7 | 待核对 | 待验 |
 | `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | 待实现 · M7 | 待核对 | 待验 |
