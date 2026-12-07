@@ -56,6 +56,7 @@
     @if ($vps->upgrade_request_id !== null && $vps->upgrade_outcome === null)
         <form method="post" action="{{ route('vps.upgrade.cancel', $vps) }}">
             @csrf
+            <input type="hidden" name="upgrade_request_id" value="{{ $vps->upgrade_request_id }}">
             <button class="button button-secondary" type="submit">撤销未执行的请求</button>
         </form>
     @endif

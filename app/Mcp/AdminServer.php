@@ -51,6 +51,7 @@ class AdminServer extends Server
             ...app(VpsTools::class)->tools(),
             ...app(NodeTools::class)->tools(),
             ...app(ReleaseTools::class)->tools(),
+            ...app(UpgradeTools::class)->tools(),
             new AdminTool('account_help', '打开现有面板使用指南。', fn (): array => [
                 'url' => rtrim(config('app.url'), '/').route('help', absolute: false),
             ]),

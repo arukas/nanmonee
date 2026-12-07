@@ -62,7 +62,7 @@ class OperationHistory
         'vps' => [
             'name', 'public_address', 'notes', 'is_active', 'node_release_id', 'upgrade_request_id',
             'upgrade_requested_at', 'upgrade_requested_by', 'upgrade_completed_at',
-            'upgrade_outcome', 'upgrade_error', 'updater_token_issued_at', 'updater_version',
+            'upgrade_outcome', 'updater_token_issued_at', 'updater_version',
             'unlock_check_requested_at',
         ],
         'setting' => ['default_reset_mode', 'business_timezone'],
@@ -95,7 +95,7 @@ class OperationHistory
         'default_reset_mode' => '默认重置方式', 'business_timezone' => '业务时区',
         'node_release_id' => '目标版本', 'upgrade_request_id' => '升级请求', 'upgrade_requested_at' => '请求时间',
         'upgrade_requested_by' => '请求人', 'upgrade_completed_at' => '完成时间', 'upgrade_outcome' => '升级结果',
-        'upgrade_error' => '失败原因', 'updater_token_issued_at' => '升级器令牌签发时间', 'updater_version' => '升级器版本',
+        'updater_token_issued_at' => '升级器令牌签发时间', 'updater_version' => '升级器版本',
         'unlock_check_requested_at' => '请求解锁检测时间',
         'title' => '标题', 'is_published' => '已发布', 'published_at' => '发布时间',
         'bot_id' => 'Bot 编号', 'bot_username' => 'Bot 用户名', 'bot_name' => 'Bot 名称',

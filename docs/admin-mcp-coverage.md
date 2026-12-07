@@ -162,7 +162,7 @@
 | `GET, HEAD /vps/create` | `vps.create` | vps_create · 输入约束 | 管理 / VpsPolicy::create | AdminMcpVpsTest |
 | `GET, HEAD /vps/outbound-rules` | `vps.outbound-rules.edit` | site_outbound_rules_get | 查询 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
 | `PUT /vps/outbound-rules` | `vps.outbound-rules.update` | site_outbound_rules_update | 管理 / VpsPolicy::create | AdminMcpInfrastructureTest |
-| `GET, HEAD /vps/{vps}` | `vps.show` | vps_get / vps_network_get / vps_unlock_get / traffic_history_get | 查询 / VpsPolicy::view、流量 Gate | AdminMcpVpsTest、AdminMcpPlanTest |
+| `GET, HEAD /vps/{vps}` | `vps.show` | vps_get / vps_network_get / vps_unlock_get / vps_upgrade_get / traffic_history_get | 查询 / VpsPolicy::view、流量 Gate | AdminMcpVpsTest、AdminMcpUpgradeTest、AdminMcpPlanTest |
 | `PUT /vps/{vps}` | `vps.update` | vps_update | 管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `GET, HEAD /vps/{vps}/edit` | `vps.edit` | vps_get / vps_update · 详情及输入约束 | 查询 / VpsPolicy::view；提交时管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/network/probe` | `vps.network.download` | vps_network_script / attachment_get | 管理与敏感 / VpsPolicy::update | AdminMcpVpsTest |
@@ -171,8 +171,8 @@
 | `GET, HEAD /vps/{vps}/nodes/create` | `vps.nodes.create` | node_create_options · 指定 VPS | 查询 / NodePolicy::create、VpsPolicy::view | AdminMcpNodeTest |
 | `PATCH /vps/{vps}/status` | `vps.status` | vps_status_set | 管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/unlock/refresh` | `vps.unlock.refresh` | vps_unlock_refresh | 管理 / VpsPolicy::update | AdminMcpVpsTest |
-| `POST /vps/{vps}/updater/install-script` | `vps.updater.install` | 待实现 · M6 | 待核对 | 待验 |
-| `POST /vps/{vps}/upgrade` | `vps.upgrade.request` | 待实现 · M6 | 待核对 | 待验 |
-| `POST /vps/{vps}/upgrade/cancel` | `vps.upgrade.cancel` | 待实现 · M6 | 待核对 | 待验 |
+| `POST /vps/{vps}/updater/install-script` | `vps.updater.install` | vps_updater_script / attachment_get | 管理、运维与敏感 / VpsPolicy::update | AdminMcpUpgradeTest |
+| `POST /vps/{vps}/upgrade` | `vps.upgrade.request` | vps_upgrade_request / vps_upgrade_get | 管理与运维 / VpsPolicy::update，查进度需查询 / VpsPolicy::view | AdminMcpUpgradeTest、UpdaterApiTest |
+| `POST /vps/{vps}/upgrade/cancel` | `vps.upgrade.cancel` | vps_upgrade_cancel | 管理与运维 / VpsPolicy::update | AdminMcpUpgradeTest |
 
 MCP 专有调用查询使用 `mcp_call_get`。有效查询 Token 只能读取签发账号本人的安全调用结果，绑相同账号的后续 Token 可查询原记录。验收见 AdminMcpAssignmentTest。
