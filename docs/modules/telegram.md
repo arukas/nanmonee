@@ -17,6 +17,7 @@
 | `TELEGRAM_BOT_TOKEN` | 首次导入或更换 Token 的来源 | 只在明确点击导入/更换时读取；核验成功后加密保存到数据库。之后修改环境变量不会覆盖已保存 Token |
 | `TELEGRAM_GROUP_ID` | 首次导入时的初始公告目标 | 必须是非 0 整数（私密群为负数）；导入时只读 `getChat` 记录类型、标题和 chat ID。值为 0 或非法时忽略 |
 | `TELEGRAM_SERVICE_ENABLE` | 服务总开关 | 严格布尔：`true`/`1`/`on`/`yes` 为开，其余（含空值和非法值）为关。只认环境变量，面板不能绕过 |
+| `TELEGRAM_WEBHOOK_BASE_URL` | 可选的公网 HTTPS Webhook 源站地址 | 留空时沿用面板地址。使用独立主机时只转发 `POST /api/telegram/webhook`，注册和诊断共用这一配置 |
 
 判定顺序：`config('telegram.enabled') && telegram_settings.is_enabled` 同时为真才处理更新和发送消息。环境开关关闭时，合请求仍会进行来源校验与去重入账，但不生成回复、日报或公告；面板关闭同理。
 

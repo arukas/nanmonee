@@ -34,6 +34,7 @@ return [
     'api_base' => 'https://api.telegram.org',
 
     'webhook_path' => 'api/telegram/webhook',
+    'webhook_base_url' => env('TELEGRAM_WEBHOOK_BASE_URL'),
 
     'queue' => 'telegram',
 

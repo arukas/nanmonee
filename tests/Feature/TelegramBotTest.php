@@ -201,25 +201,33 @@ class TelegramBotTest extends TestCase
         $this->assertSame('site_disabled', $delivery->fresh()->error_code);
     }
 
-    public function test_webhook_registration_uses_the_current_site_url_and_keeps_the_secret_encrypted(): void
+    #[DataProvider('webhookBaseUrls')]
+    public function test_webhook_registration_uses_the_configured_endpoint_and_keeps_the_secret_encrypted(?string $base): void
     {
         $this->fakeTelegram();
         $this->verifiedSettings();
         $this->signIn(User::factory()->admin()->create());
+        config(['telegram.webhook_base_url' => $base]);
+        $expected = $base === null ? url('api/telegram/webhook') : 'https://hook.example.test:88/api/telegram/webhook';
 
         $this->put(route('settings.telegram.webhook.update'))->assertRedirect()->assertSessionHasNoErrors();
 
         $settings = TelegramSetting::current()->fresh();
-        $this->assertSame(url('api/telegram/webhook'), $settings->webhook_url);
+        $this->assertSame($expected, $settings->webhook_url);
         $this->assertSame(self::SECRET, $settings->webhook_secret);
         $raw = (string) DB::table('telegram_settings')->where('id', 1)->value('webhook_secret');
         $this->assertStringNotContainsString(self::SECRET, $raw);
         $this->assertStringNotContainsString(self::TOKEN, $settings->webhook_url);
 
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/setWebhook')
-            && $request['url'] === url('api/telegram/webhook')
+            && $request['url'] === $expected
             && $request['secret_token'] === $settings->webhook_secret
             && $request['allowed_updates'] === ['message', 'my_chat_member']);
+    }
+
+    public static function webhookBaseUrls(): array
+    {
+        return ['panel URL' => [null], 'dedicated HTTPS host' => ['https://hook.example.test:88/']];
     }
 
     #[DataProvider('unauthorizedWebhookAttempts')]

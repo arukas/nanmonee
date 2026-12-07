@@ -76,7 +76,10 @@ class TelegramSetting extends Model
 
     public function webhookUrl(): string
     {
-        return url(config('telegram.webhook_path'));
+        $path = config('telegram.webhook_path');
+        $base = config('telegram.webhook_base_url');
+
+        return is_string($base) && trim($base) !== '' ? rtrim(trim($base), '/').'/'.ltrim($path, '/') : url($path);
     }
 
     /**
