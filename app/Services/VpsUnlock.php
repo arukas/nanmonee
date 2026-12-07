@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use App\Models\VpsOperation;
+use App\Models\User;
 use App\Models\Node;
 use App\Models\Vps;
 use Carbon\CarbonInterface;
@@ -66,6 +70,37 @@ class VpsUnlock
     public static function hasCapableOnlineNode(Vps $vps): bool
     {
         return self::representativeNodeId($vps->id) !== null;
+    }
+
+    public static function requestRefresh(User $actor, Vps $vps): array
+    {
+        if (! self::hasCapableOnlineNode($vps)) {
+            return ['status' => 'not_ready'];
+        }
+
+        $key = 'vps-unlock:'.$vps->id.':'.$vps->public_address;
+        $cooldown = (int) config('vps-unlock.manual_cooldown_seconds', 300);
+        $accepted = RateLimiter::attempt($key, 1, function () use ($actor, $vps): void {
+            DB::transaction(function () use ($actor, $vps): void {
+                $requestedAt = now();
+                Vps::query()->whereKey($vps->id)->toBase()->update([
+                    'unlock_check_requested_at' => $requestedAt,
+                ]);
+                VpsOperation::create([
+                    'vps_id' => $vps->id,
+                    'actor_id' => $actor->id,
+                    'action' => 'unlock_check_requested',
+                    'values_after' => [
+                        'public_address' => $vps->public_address,
+                        'unlock_check_requested_at' => $requestedAt->toIso8601String(),
+                    ],
+                ]);
+            }, 5);
+        }, $cooldown);
+
+        return $accepted
+            ? ['status' => 'queued', 'requested_at' => $vps->refresh()->unlock_check_requested_at?->toIso8601String()]
+            : ['status' => 'rate_limited', 'retry_after_seconds' => RateLimiter::availableIn($key)];
     }
 
     /**

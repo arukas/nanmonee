@@ -157,20 +157,20 @@
 | `GET, HEAD /traffic` | `traffic.history` | traffic_history_get | 查询 / 管理员历史筛选 | AdminMcpPlanTest |
 | `GET, HEAD /up` | — | Laravel 健康检查 | 公开 | M8 · 发布冒烟 |
 | `GET, HEAD /usage` | `usage` | 成员自用页面 / 管理员跳转 | 本人 / 会话 | MemberUsageTest |
-| `GET, HEAD /vps` | `vps.index` | 待实现 · M5 | 待核对 | 待验 |
-| `POST /vps` | `vps.store` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /vps/create` | `vps.create` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /vps` | `vps.index` | vps_list | 查询 / VpsPolicy::viewAny | AdminMcpVpsTest |
+| `POST /vps` | `vps.store` | vps_create | 管理 / VpsPolicy::create | AdminMcpVpsTest |
+| `GET, HEAD /vps/create` | `vps.create` | vps_create · 输入约束 | 管理 / VpsPolicy::create | AdminMcpVpsTest |
 | `GET, HEAD /vps/outbound-rules` | `vps.outbound-rules.edit` | site_outbound_rules_get | 查询 / VpsPolicy::viewAny | AdminMcpInfrastructureTest |
 | `PUT /vps/outbound-rules` | `vps.outbound-rules.update` | site_outbound_rules_update | 管理 / VpsPolicy::create | AdminMcpInfrastructureTest |
-| `GET, HEAD /vps/{vps}` | `vps.show` | 待实现 · M5 | 待核对 | 待验 |
-| `PUT /vps/{vps}` | `vps.update` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /vps/{vps}/edit` | `vps.edit` | 待实现 · M5 | 待核对 | 待验 |
-| `POST /vps/{vps}/network/probe` | `vps.network.download` | 待实现 · M5 | 待核对 | 待验 |
-| `POST /vps/{vps}/network/refresh` | `vps.network.refresh` | 待实现 · M5 | 待核对 | 待验 |
+| `GET, HEAD /vps/{vps}` | `vps.show` | vps_get / vps_network_get / vps_unlock_get / traffic_history_get | 查询 / VpsPolicy::view、流量 Gate | AdminMcpVpsTest、AdminMcpPlanTest |
+| `PUT /vps/{vps}` | `vps.update` | vps_update | 管理 / VpsPolicy::update | AdminMcpVpsTest |
+| `GET, HEAD /vps/{vps}/edit` | `vps.edit` | vps_get / vps_update · 详情及输入约束 | 查询 / VpsPolicy::view；提交时管理 / VpsPolicy::update | AdminMcpVpsTest |
+| `POST /vps/{vps}/network/probe` | `vps.network.download` | vps_network_script / attachment_get | 管理与敏感 / VpsPolicy::update | AdminMcpVpsTest |
+| `POST /vps/{vps}/network/refresh` | `vps.network.refresh` | vps_network_refresh | 管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/nodes` | `nodes.store` | 待实现 · M5 | 待核对 | 待验 |
 | `GET, HEAD /vps/{vps}/nodes/create` | `vps.nodes.create` | 待实现 · M5 | 待核对 | 待验 |
-| `PATCH /vps/{vps}/status` | `vps.status` | 待实现 · M5 | 待核对 | 待验 |
-| `POST /vps/{vps}/unlock/refresh` | `vps.unlock.refresh` | 待实现 · M5 | 待核对 | 待验 |
+| `PATCH /vps/{vps}/status` | `vps.status` | vps_status_set | 管理 / VpsPolicy::update | AdminMcpVpsTest |
+| `POST /vps/{vps}/unlock/refresh` | `vps.unlock.refresh` | vps_unlock_refresh | 管理 / VpsPolicy::update | AdminMcpVpsTest |
 | `POST /vps/{vps}/updater/install-script` | `vps.updater.install` | 待实现 · M6 | 待核对 | 待验 |
 | `POST /vps/{vps}/upgrade` | `vps.upgrade.request` | 待实现 · M6 | 待核对 | 待验 |
 | `POST /vps/{vps}/upgrade/cancel` | `vps.upgrade.cancel` | 待实现 · M6 | 待核对 | 待验 |

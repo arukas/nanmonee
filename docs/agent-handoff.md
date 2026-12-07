@@ -1,5 +1,7 @@
 # 开发交接
 
+- 管理员 MCP M5 VPS 叶子已验收。网页与 MCP 共用输入、启停级联、网络查询冷却、探针签发和解锁请求，重复请求复用收据，上报按同一 VPS 读回。双库各 1051 项、10010 次断言及 Pint 通过。节点修复 `f8ae64c` 已进入上游 `0ba94e0` 和 `node-v0.19.2`，按 CI 标签复跑 worker 与 updater 的 Go 竞态测试通过。下一项为节点配置、密钥、部署及隔离 agent。
+
 - 管理员 MCP M7 已验收。Horizon 接口共用 viewHorizon 及原仓储、队列动作。网页和 MCP 按原 job ID 共用重试占位，查阅只返回白名单。真实 SDK 经隔离 Caddy 和 Valkey，由专用 Horizon worker 验证单任务及批次失败后的各一次重试、标签、指标和撤销，已停测试 worker。双库各 1048 项、9941 次断言及 Pint 通过。下一项为 M5 VPS 和节点接口。
 
 - 管理员 MCP M4 证书代码和本地链路通过。PEM 与 Base64 文件输入共用网页校验和上传限制，引用保护通过。真实 SDK 经隔离 Caddy HTTPS 完成自签、续期作业、按原 revision 核对结果及清理，双库各 1046 项、9909 次断言与 Pint 通过。DNS-01 提交及凭证脱敏已测，缺独立测试域名与受限 Zone DNS Token，公网签发仍待验。下一项为 M7 Horizon。
