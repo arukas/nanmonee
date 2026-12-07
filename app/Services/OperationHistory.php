@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\SiteResetSetting;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
 class OperationHistory
@@ -140,5 +143,47 @@ class OperationHistory
         }
 
         return $changes;
+    }
+
+    public function browse(array $filters, bool $failures): array
+    {
+        if (! $failures && ! empty($filters['object_id']) && empty($filters['type'])) {
+            throw ValidationException::withMessages(['type' => '按对象编号查询时，请同时选择对象类型。'])->redirectTo(route('operations.index'));
+        }
+        $timezone = SiteResetSetting::findOrFail(1)->business_timezone;
+        $query = $failures ? $this->failures() : $this->operations();
+        $query->when($filters['type'] ?? null, fn ($query, $type) => $query->where('records.type', $type));
+        if (! $failures) {
+            $query->when($filters['object_id'] ?? null, fn ($query, $id) => $query->where('records.object_id', $id))
+                ->when($filters['action'] ?? null, fn ($query, $action) => $query->where('records.action', $action));
+        }
+        if (! empty($filters['start'])) {
+            $start = CarbonImmutable::createFromFormat('!Y-m-d', $filters['start'], $timezone)->utc();
+            $end = CarbonImmutable::createFromFormat('!Y-m-d', $filters['end'], $timezone)->addDay()->utc();
+            $query->where('records.created_at', '>=', $start)->where('records.created_at', '<', $end);
+        }
+        $records = $query->orderByDesc('records.created_at')->orderBy('records.type')->orderByDesc('records.id')
+            ->paginate(15, ['*'], 'page', isset($filters['page']) ? (int) $filters['page'] : null)->appends($filters);
+        if (! $failures) {
+            $records->through(function ($record) {
+                $record->changes = $this->changes($record);
+                unset($record->values_before, $record->values_after);
+
+                return $record;
+            });
+        }
+
+        return compact('records', 'filters', 'failures', 'timezone');
+    }
+
+    public function subscriptionRequests(array $filters, ?int $page = null): array
+    {
+        $member = $filters['member'] ?? null;
+        $records = DB::table('subscription_request_logs as logs')->leftJoin('users', 'users.id', '=', 'logs.user_id')
+            ->when($member !== null, fn ($query) => $query->where('logs.user_id', $member))
+            ->select('logs.*', 'users.username')->orderByDesc('logs.id')->paginate(25, ['*'], 'page', $page)->appends($filters);
+        $timezone = SiteResetSetting::findOrFail(1)->business_timezone;
+
+        return compact('records', 'member', 'timezone');
     }
 }

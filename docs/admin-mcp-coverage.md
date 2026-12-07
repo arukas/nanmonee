@@ -14,12 +14,12 @@
 | `GET, HEAD /access-groups/{accessGroup}/edit` | `access-groups.edit` | access_group_get | 查询 / AccessGroupPolicy::update | AdminMcpPlanTest |
 | `PATCH /access-groups/{accessGroup}/status` | `access-groups.status` | access_group_status_set | 管理 / AccessGroupPolicy::update | AdminMcpPlanTest |
 | `GET, HEAD /account` | `account` | account_get | 查询 / 本人 | AdminMcpTest · 身份归属 |
-| `GET, HEAD /announcements` | `announcements.index` | 待实现 · M3 | 待核对 | 待验 |
-| `POST /announcements` | `announcements.store` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /announcements/create` | `announcements.create` | 待实现 · M3 | 待核对 | 待验 |
-| `PUT /announcements/{announcement}` | `announcements.update` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /announcements/{announcement}/edit` | `announcements.edit` | 待实现 · M3 | 待核对 | 待验 |
-| `PATCH /announcements/{announcement}/publication` | `announcements.publication` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /announcements` | `announcements.index` | announcements_list | 查询 / AnnouncementPolicy::viewAny | AdminMcpSiteTest |
+| `POST /announcements` | `announcements.store` | announcement_create | 管理 / AnnouncementPolicy::create | AdminMcpSiteTest |
+| `GET, HEAD /announcements/create` | `announcements.create` | announcement_create · 输入约束 | 管理 / AnnouncementPolicy::create | AdminMcpSiteTest |
+| `PUT /announcements/{announcement}` | `announcements.update` | announcement_update | 管理 / AnnouncementPolicy::update | AdminMcpSiteTest |
+| `GET, HEAD /announcements/{announcement}/edit` | `announcements.edit` | announcement_get | 查询 / AnnouncementPolicy::update | AdminMcpSiteTest |
+| `PATCH /announcements/{announcement}/publication` | `announcements.publication` | announcement_publication_set | 管理 / AnnouncementPolicy::update | AdminMcpSiteTest |
 | `GET, HEAD /api/node/v1/config` | `node-api.config` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
 | `POST /api/node/v1/handshake` | `node-api.handshake` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
 | `GET, HEAD /api/node/v1/probes` | `node-api.probes` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
@@ -94,9 +94,9 @@
 | `GET, HEAD /nodes/{node}/edit` | `nodes.edit` | 待实现 · M5 | 待核对 | 待验 |
 | `GET, HEAD /nodes/{node}/install.sh` | `nodes.install` | 待实现 · M5 | 待核对 | 待验 |
 | `PATCH /nodes/{node}/status` | `nodes.status` | 待实现 · M5 | 待核对 | 待验 |
-| `GET, HEAD /operations` | `operations.index` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /operations/failures` | `operations.failures` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /operations/subscriptions` | `operations.subscriptions` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /operations` | `operations.index` | operations_list / mcp_calls_list | 查询 / 业务审计和本人 MCP 记录 | AdminMcpSiteTest |
+| `GET, HEAD /operations/failures` | `operations.failures` | task_failures_list | 查询 / UserPolicy::viewAny | AdminMcpSiteTest |
+| `GET, HEAD /operations/subscriptions` | `operations.subscriptions` | subscription_requests_list | 查询 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
 | `GET, HEAD /password` | `password.edit` | account_password_change_request · 网页办理 | 管理 / 本人会话 | AdminMcpMemberTest · 链接归属 |
 | `PUT /password` | `password.update` | account_password_change_request · 网页提交当前密码和新密码 | 管理 / 本人会话与 CSRF | AdminMcpMemberTest / AuthenticationTest |
 | `GET, HEAD /plans` | `plans.index` | plans_list | 查询 / PlanPolicy::viewAny | AdminMcpPlanTest |
@@ -124,11 +124,11 @@
 | `GET, HEAD /settings/mcp` | `settings.mcp.index` | 网页 Token 列表 | 启用管理员 / 本人 | AdminMcpTest · 列表与归属 |
 | `POST /settings/mcp` | `settings.mcp.store` | 网页 Token 签发 | 启用管理员 / 会话与 CSRF | AdminMcpTest · 签发与权限 |
 | `DELETE /settings/mcp/{token}` | `settings.mcp.destroy` | 网页 Token 撤销 | 启用管理员 / 会话与 CSRF / 本人 | AdminMcpTest · 即时撤销 |
-| `GET, HEAD /settings/reset` | `settings.reset.edit` | 待实现 · M3 | 待核对 | 待验 |
-| `PUT /settings/reset` | `settings.reset.update` | 待实现 · M3 | 待核对 | 待验 |
-| `GET, HEAD /settings/subscription-templates/{format}` | `settings.subscription-templates.edit` | 待实现 · M3 | 待核对 | 待验 |
-| `PUT /settings/subscription-templates/{format}` | `settings.subscription-templates.save` | 待实现 · M3 | 待核对 | 待验 |
-| `DELETE /settings/subscription-templates/{format}` | `settings.subscription-templates.reset` | 待实现 · M3 | 待核对 | 待验 |
+| `GET, HEAD /settings/reset` | `settings.reset.edit` | site_reset_get | 查询 / SiteResetSettingPolicy::update | AdminMcpSiteTest |
+| `PUT /settings/reset` | `settings.reset.update` | site_reset_update | 管理 / SiteResetSettingPolicy::update | AdminMcpSiteTest |
+| `GET, HEAD /settings/subscription-templates/{format}` | `settings.subscription-templates.edit` | subscription_template_get / subscription_templates_list | 查询 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
+| `PUT /settings/subscription-templates/{format}` | `settings.subscription-templates.save` | subscription_template_save | 管理 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
+| `DELETE /settings/subscription-templates/{format}` | `settings.subscription-templates.reset` | subscription_template_reset | 管理 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
 | `GET, HEAD /settings/telegram` | `settings.telegram.edit` | 待实现 · M3 | 待核对 | 待验 |
 | `POST /settings/telegram/chats` | `settings.telegram.chats.store` | 待实现 · M3 | 待核对 | 待验 |
 | `POST /settings/telegram/chats/{telegramChat}/refresh` | `settings.telegram.chats.refresh` | 待实现 · M3 | 待核对 | 待验 |
