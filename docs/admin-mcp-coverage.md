@@ -1,6 +1,6 @@
 # 管理员 MCP 路由覆盖
 
-基线为 `921fc79` 上运行 `php artisan route:list --json` 的 162 条路由。在目标应用提交 `ec6de94` 复跑并逐行核对了 168 条路由。新增项为三个 MCP HTTP 方法和三个 Token 路由。Codex 和 MCP SDK 实际发现全部 132 个工具。[工具注册表](admin-mcp-tools.json) · [验收记录](admin-mcp-acceptance.md)
+基线为 `921fc79` 上运行 `php artisan route:list --json` 的 162 条路由。在目标应用提交 `455d66c` 和生产分别复跑了 168 条路由，逐行对应。新增项为三个 MCP HTTP 方法和三个 Token 路由。Codex 和 MCP SDK 在全授权验收中发现全部 132 个工具，并在生产验证 117 个获授权工具。[工具注册表](admin-mcp-tools.json) · [验收记录](admin-mcp-acceptance.md)
 
 每行以 HTTP 方法和路径唯一标识。命名路由另外列出路由名。工具权限均要求有效管理员 Token 和查询授权，其他授权与对象 Policy 按行补齐。
 
@@ -31,16 +31,16 @@
 | `GET, HEAD /api/node/v1/users` | `node-api.users` | Go 节点通信接口 | 节点 Key / 机器协议 | 原节点 API 测试 / M5 联调 |
 | `GET, HEAD /api/subscriptions/qx/nodes` | `subscriptions.qx.nodes` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
 | `GET, HEAD /api/subscriptions/{format}` | `subscriptions.export` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
-| `POST /api/telegram/webhook` | `telegram.webhook` | Telegram 回调 | Webhook 专用密钥 | TelegramBotTest / 真 Bot 待验 |
+| `POST /api/telegram/webhook` | `telegram.webhook` | Telegram 回调 | Webhook 专用密钥 | TelegramBotTest / 生产 Bot 实测 |
 | `POST /api/vps/updater/v1/check` | `vps.updater.check` | 升级器回报与取目标 | VPS 升级器身份 | UpdaterApiTest / M6 联调 |
 | `POST /api/vps/{vps}/network/v1/report` | `vps.network.report` | VPS 探针上报 | 专用探针凭证 | VpsNetworkTest / M5 联调 |
 | `GET, HEAD /certificates` | `certificates.index` | certificates_list | 查询 / CertificatePolicy::viewAny | AdminMcpCertificateTest / 自签 TLS 实测 |
-| `POST /certificates` | `certificates.store` | certificate_create | 管理 / CertificatePolicy::create / HTTPS | AdminMcpCertificateTest / 自签实测，DNS-01 公网待验 |
+| `POST /certificates` | `certificates.store` | certificate_create | 管理 / CertificatePolicy::create / HTTPS | AdminMcpCertificateTest / 自签实测，DNS-01 公网实测 |
 | `GET, HEAD /certificates/create` | `certificates.create` | certificate_options | 查询 / CertificatePolicy::create | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `PUT /certificates/{certificate}` | `certificates.update` | certificate_update | 管理 / CertificatePolicy::update / HTTPS | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `DELETE /certificates/{certificate}` | `certificates.destroy` | certificate_delete | 管理 / CertificatePolicy::delete | AdminMcpCertificateTest / 自签 TLS 实测 |
 | `GET, HEAD /certificates/{certificate}/edit` | `certificates.edit` | certificate_get | 查询 / CertificatePolicy::update | AdminMcpCertificateTest / 自签 TLS 实测 |
-| `POST /certificates/{certificate}/renew` | `certificates.renew` | certificate_renew / certificate_get | 管理续期、查询 revision / CertificatePolicy::update | AdminMcpCertificateTest / 自签实测，DNS-01 公网待验 |
+| `POST /certificates/{certificate}/renew` | `certificates.renew` | certificate_renew / certificate_get | 管理续期、查询 revision / CertificatePolicy::update | AdminMcpCertificateTest / 自签实测，DNS-01 公网实测 |
 | `GET, HEAD /help` | `help` | account_help | 查询 / 本人 | AdminMcpMemberTest · 账号工具 |
 | `GET, HEAD /horizon/api/batches` | `horizon.jobs-batches.index` | horizon_batches_list | 查询 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
 | `POST /horizon/api/batches/retry/{id}` | `horizon.jobs-batches.retry` | horizon_batch_retry | 管理 + 运维 / viewHorizon | AdminMcpHorizonTest / 隔离 worker 实测 |
@@ -129,7 +129,7 @@
 | `GET, HEAD /settings/subscription-templates/{format}` | `settings.subscription-templates.edit` | subscription_template_get / subscription_templates_list | 查询 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
 | `PUT /settings/subscription-templates/{format}` | `settings.subscription-templates.save` | subscription_template_save | 管理 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
 | `DELETE /settings/subscription-templates/{format}` | `settings.subscription-templates.reset` | subscription_template_reset | 管理 / UserPolicy::viewAny / HTTPS | AdminMcpSiteTest |
-| `GET, HEAD /settings/telegram` | `settings.telegram.edit` | telegram_settings_get / telegram_chats_list / telegram_deliveries_list | 查询 / TelegramSettingPolicy::view | AdminMcpTelegramTest / 真 Bot 待验 |
+| `GET, HEAD /settings/telegram` | `settings.telegram.edit` | telegram_settings_get / telegram_chats_list / telegram_deliveries_list | 查询 / TelegramSettingPolicy::view | AdminMcpTelegramTest / 生产 Bot 实测 |
 | `POST /settings/telegram/chats` | `settings.telegram.chats.store` | telegram_chat_add | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
 | `POST /settings/telegram/chats/{telegramChat}/refresh` | `settings.telegram.chats.refresh` | telegram_chat_refresh | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
 | `PUT /settings/telegram/chats/{telegramChat}/select` | `settings.telegram.chats.select` | telegram_chat_select | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
@@ -139,8 +139,8 @@
 | `PATCH /settings/telegram/status` | `settings.telegram.status` | telegram_status_set | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
 | `DELETE /settings/telegram/target` | `settings.telegram.target.clear` | telegram_target_clear | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
 | `PUT /settings/telegram/token` | `settings.telegram.token.update` | telegram_token_replace | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest |
-| `PUT /settings/telegram/webhook` | `settings.telegram.webhook.update` | telegram_webhook_register | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest / 真 Bot 待验 |
-| `DELETE /settings/telegram/webhook` | `settings.telegram.webhook.delete` | telegram_webhook_delete | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest / 真 Bot 待验 |
+| `PUT /settings/telegram/webhook` | `settings.telegram.webhook.update` | telegram_webhook_register | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest / 生产 Bot 实测 |
+| `DELETE /settings/telegram/webhook` | `settings.telegram.webhook.delete` | telegram_webhook_delete | 管理 / TelegramSettingPolicy::update | AdminMcpTelegramTest / 生产 Bot 实测 |
 | `GET, HEAD /storage/{path}` | `storage.local` | 框架本地文件下载 | 框架文件服务校验 | M8 · 入口复核 |
 | `PUT /storage/{path}` | `storage.local.upload` | 框架本地文件上传 | 框架文件服务校验 | M8 · 入口复核 |
 | `GET, HEAD /subscription` | `subscription.show` | 成员专属网页。对应后台入口见凭证、全局模板。 | 成员本人 / Policy | MemberSubscriptionTest / SubscriptionTemplateTest |
@@ -151,9 +151,9 @@
 | `GET, HEAD /telegram` | `telegram.show` | telegram_binding_get / telegram_ticket_get | 查询 / 本人 | AdminMcpTelegramTest |
 | `DELETE /telegram` | `telegram.unbind` | telegram_binding_unbind | 管理 / 本人 | AdminMcpTelegramTest |
 | `PATCH /telegram/preferences` | `telegram.preferences` | telegram_binding_preferences_set | 管理 / 本人 | AdminMcpTelegramTest |
-| `POST /telegram/ticket` | `telegram.ticket` | telegram_ticket_issue / attachment_get / resources/read | 管理 + 敏感 / 本人 / 同 Token / HTTPS | AdminMcpTelegramTest / 真 Bot 待验 |
-| `DELETE /telegram/ticket` | `telegram.ticket.cancel` | telegram_ticket_cancel | 管理 / 本人 | AdminMcpTelegramTest / 真 Bot 待验 |
-| `POST /telegram/ticket/{ticket}/confirm` | `telegram.confirm` | telegram_binding_confirm | 管理 / 本人 / 私聊授权 | AdminMcpTelegramTest / 真 Bot 待验 |
+| `POST /telegram/ticket` | `telegram.ticket` | telegram_ticket_issue / attachment_get / resources/read | 管理 + 敏感 / 本人 / 同 Token / HTTPS | AdminMcpTelegramTest / 生产 Bot 实测 |
+| `DELETE /telegram/ticket` | `telegram.ticket.cancel` | telegram_ticket_cancel | 管理 / 本人 | AdminMcpTelegramTest / 生产 Bot 实测 |
+| `POST /telegram/ticket/{ticket}/confirm` | `telegram.confirm` | telegram_binding_confirm | 管理 / 本人 / 私聊授权 | AdminMcpTelegramTest / 生产 Bot 实测 |
 | `GET, HEAD /traffic` | `traffic.history` | traffic_history_get | 查询 / 管理员历史筛选 | AdminMcpPlanTest |
 | `GET, HEAD /up` | — | Laravel 健康检查 | 公开 | M8 · 发布冒烟 |
 | `GET, HEAD /usage` | `usage` | 成员自用页面 / 管理员跳转 | 本人 / 会话 | MemberUsageTest |

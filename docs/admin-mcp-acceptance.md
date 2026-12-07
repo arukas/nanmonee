@@ -1,6 +1,6 @@
 # 管理员 MCP 验收记录
 
-2026-12-07。目标应用提交为 `ec6de94`。全部业务工具已接入，Telegram 真 Bot、DNS-01 公网签发和生产发布仍待验。
+2026-12-08。M1–M8 已验收，应用提交 `455d66c` 已快进推送到 `master` 并发布到 gc-tyo。
 
 ## 签名提交与双库验收
 
@@ -21,8 +21,9 @@
 | M5 节点配置、密钥及部署取件 | `91dc8f1` | 1056 / 10138 |
 | M6 版本登记、同步和引用保护 | `0797066` | 1058 / 10169 |
 | M6 升级请求、回报、撤销 | `ec6de94` | 1061 / 10238 |
+| M8 独立 Telegram Webhook 地址 | `455d66c` | 1062 / 10245 |
 
-M8 全量复跑的两库结果各为 1061 项、10238 次断言。Pint 检查 361 个文件，JavaScript 9 项及 Vite 生产构建通过。Token 和调用记录模型在开发时已执行迁移及 IDE Helper。测试使用独立 tamadock 工作树挂载、PostgreSQL 库和角色、SQLite、Valkey 与队列前缀。
+发布目标的 SQLite 和 PostgreSQL 各通过 1062 项、10245 次断言，Pint 检查 361 个文件，JavaScript 9 项及 Vite 生产构建通过。已执行迁移及 IDE Helper。测试使用独立 tamadock 工作树挂载、PostgreSQL 库和角色、SQLite、Valkey 与队列前缀。
 
 ## 路由、权限和客户端
 
@@ -41,9 +42,10 @@ bearer_token_env_var = "NANMONEE_ADMIN_MCP_TOKEN"
 - 节点修复 `f8ae64c` 已进入上游 `0ba94e0` 和 `node-v0.19.2`。worker 与 updater 按 CI 标签通过 Go 竞态测试。gc-tyo 隔离 agent 使用同摘要二进制和 MCP 取回的 VLESS Reality 配置，验证停用启动、启用重连、TCP 探测、服务解锁及系统回报。网络探针由签发脚本完成一次回报。停用 VPS 后机器接口返回 `403`。
 - gc-tyo 隔离 updater 用真实产物校验、安装、回报和重放。已撤销请求返回空操作，迟到回报保持新请求有效。隔离的 systemctl 替身模拟指定节点健康检查失败，实际 updater 恢复旧链接，并按原请求号回报失败。
 - 隔离 Horizon worker 实际重试一项任务和一个批次，各仅重试一次。标签和指标从 SDK 调用验证，验收 worker 已停止。
-- 自签证书以真实 SDK 和 OpenSSL 完成创建、续期及 revision 回查。上传链、引用保护和 DNS-01 提交行为通过双库。
+- 自签证书以真实 SDK 和 OpenSSL 完成创建及续期。DNS-01 用生产 Zone 的临时子域名完成公网 CA 签发及续期，MCP 查询确认 revision 从 1 到 2，临时 TXT 已清理。
+- 生产 Bot 收到真实 Telegram 私聊票据，MCP 读取扫码状态后确认隔离账号绑定。隔离公告分别向私聊和两人公告群投递一次，相同请求重放沿用原调用收据。正式切换后通过独立 HTTPS Webhook 收到并回复真实私聊命令，Telegram 队列为 0。
 
-## 发布演练与待验
+## 发布和回退
 
 在 gc-tyo 用独立目录、SQLite 快照、Valkey、PHP-FPM、Caddy TLS 和回环端口完成演练。用 `921fc79` 建立回退版本，备份后应用 `000001`、`000002`、`000003` 三个增量迁移。发布包安装依赖后核验 FPM 用户可读，切换应用链接时重启专用 FPM，确保工作进程读取新版本。
 
@@ -51,7 +53,8 @@ bearer_token_env_var = "NANMONEE_ADMIN_MCP_TOKEN"
 
 回退实测先撤销验收 Token、确认 `401`，再关闭入口及签发页，恢复旧应用链接并重启专用 FPM。旧版本健康检查和节点 API 通过，新增表与撤销审计仍在隔离库中。随后清理临时进程、监听、目录和 CA。生产 `/up` 返回 `200`，Caddy、FPM、Horizon 和调度服务正常。
 
-正式发布等待下列两项外部验收。远端 `master` 的基线为 `921fc79`，签名提交保存在 `codex/admin-mcp`。
+正式发布前，生产旧版 302 个运行文件与验收基线逐一核对。完整备份在隔离库恢复通过，核对 49 张表、序列、持久文件和 HTTP。三条增量迁移成功后切换应用链接。MCP 初始返回 `404`，开启后匿名返回 `401`，Codex 和 SDK 各发现验收 Token 获授权的 117 个工具。生产成员查询、隔离写入、原调用回查与重放通过，验收 Token 撤销后重试返回 `401`，Caddy 与应用日志中无该 Token 明文。
 
-- M3 Telegram 需要独立测试 Bot、测试群和可用私聊账号，以验证真实 Webhook、票据绑定及私聊和群组投递。现有 Bot 正在使用，实测留待专用对象。
-- M4 DNS-01 需要独立测试域名、Zone ID 和限于该 Zone 的 DNS 编辑凭证，以验证公网签发和续期。
+Webhook 专用主机提供 TLS 1.2 与 TLS 1.3，只转发 `POST /api/telegram/webhook`。面板通过现有 TLS 1.3 策略提供 MCP。收口时生产首页健康，原节点鉴权通过，Horizon 和调度正常，失败队列任务为 0。
+
+生产上一版本保留。应用回退按隔离演练的顺序撤销相关 Token、关闭 MCP、切回原应用链接并重载 FPM，数据库保留增量表和审计。生产备份编号、回退路径、独立 Webhook 的 Caddy 配置及健康记录保存在 Git 忽略的本地验收记录。
