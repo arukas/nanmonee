@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $queued_at
  * @property array<array-key, mixed>|null $reply_markup
+ * @property int|null $subscription_page
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery query()
@@ -50,6 +51,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereSentAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereSettingVersion($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereSubscriptionPage($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereTelegramMessageId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereText($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereUpdatedAt($value)
@@ -57,7 +59,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Fillable([
     'bot_id', 'kind', 'dedupe_key', 'chat_id', 'binding_id', 'binding_version', 'setting_version',
-    'report_date', 'announcement_id', 'announcement_operation_id', 'text', 'reply_markup', 'status', 'attempts',
+    'report_date', 'announcement_id', 'announcement_operation_id', 'text', 'reply_markup', 'subscription_page', 'status', 'attempts',
     'last_attempt_at', 'sent_at', 'telegram_message_id', 'error_code',
 ])]
 class TelegramDelivery extends Model
@@ -106,6 +108,7 @@ class TelegramDelivery extends Model
             'setting_version' => 'integer',
             'announcement_id' => 'integer',
             'announcement_operation_id' => 'integer',
+            'subscription_page' => 'integer',
             'reply_markup' => 'array',
             'attempts' => 'integer',
             'telegram_message_id' => 'integer',

@@ -20,6 +20,7 @@
                 <div><dt>VPS 名称</dt><dd>{{ $vps->name }}</dd></div>
                 <div><dt>状态</dt><dd><span @class(['badge', 'badge-active' => $vps->is_active, 'badge-inactive' => ! $vps->is_active])>{{ $vps->is_active ? '已启用' : '已停用' }}</span></dd></div>
                 <div><dt>公网地址</dt><dd class="tabular">{{ $vps->public_address }}</dd></div>
+                <div><dt>线路与标称带宽</dt><dd>{{ implode(' · ', $vps->networkSpecs()) ?: '未配置' }}</dd></div>
                 <div><dt>备注</dt><dd>{{ $vps->notes ?: '—' }}</dd></div>
                 <div><dt>节点数</dt><dd>{{ $vps->nodes->count() }}（已启用 {{ $activeNodesCount }}）</dd></div>
                 <div><dt>继承地址节点</dt><dd>{{ $inheritedCount }}</dd></div>

@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\ResetMode;
+use App\Models\AccessGroup;
 use App\Models\MemberAssignment;
+use App\Services\MemberCredentialService;
 use App\Models\Plan;
 use App\Models\TelegramBinding;
 use App\Models\TelegramDelivery;
@@ -62,6 +64,43 @@ class TelegramMemberMenuTest extends TestCase
         $this->message($binding, '管理订阅');
         $this->assertSame('https://panel.example.test/subscription', $this->reply()->reply_markup['inline_keyboard'][0][0]['url']);
         $this->get(route('subscription.show'))->assertRedirect(route('login'));
+    }
+
+    public function test_subscription_pages_show_only_current_authorized_node_and_host_information(): void
+    {
+        $binding = $this->binding();
+        app(MemberCredentialService::class)->create(User::factory()->admin()->create(), $binding->user);
+        $plan = Plan::create(['name' => '套餐', 'quota_gib' => null, 'reset_mode' => ResetMode::Never, 'is_active' => true]);
+        MemberAssignment::create(['user_id' => $binding->user_id, 'plan_id' => $plan->id, 'assigned_at' => now()]);
+        $group = AccessGroup::create(['name' => '授权组', 'is_active' => true]);
+        $plan->accessGroups()->attach($group);
+        $vps = $this->makeVps(['mobile_route' => 'CMIN2', 'egress_mbps' => 200]);
+        $this->makeNode(['name' => '未授权', 'is_active' => true], $vps);
+        foreach (range(1, 9) as $i) {
+            $node = $this->makeNode(['name' => '节点'.$i, 'is_active' => true, 'sort_order' => $i], $vps);
+            $node->accessGroups()->attach($group);
+        }
+
+        $send = function (string $command) use ($binding): string {
+            $this->travel(2)->seconds();
+            $this->message($binding, $command);
+            $this->assertSame('sent', app(TelegramDeliveryService::class)->send($this->reply()->id)['outcome']);
+
+            return Http::recorded()->last()[0]['text'];
+        };
+        $text = $send('管理订阅');
+        foreach (['节点1', '节点8', '移动 CMIN2 · 整机出站 200 Mbps', '/subscription 2'] as $expected) {
+            $this->assertStringContainsString($expected, $text);
+        }
+        foreach (['节点9', '未授权', $vps->public_address, $node->api_key, $binding->user->credential->subscription_token] as $hidden) {
+            $this->assertStringNotContainsString($hidden, $text);
+        }
+        $this->assertStringContainsString('节点9', $send('/subscription 2'));
+        $this->message($binding, '/subscription');
+        $group->update(['is_active' => false]);
+        $this->travel(2)->seconds();
+        $this->assertSame('sent', app(TelegramDeliveryService::class)->send($this->reply()->id)['outcome']);
+        $this->assertSame('当前没有可用的订阅节点。', Http::recorded()->last()[0]['text']);
     }
 
     public function test_notification_buttons_restore_only_the_selected_category_after_stop(): void

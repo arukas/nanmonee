@@ -62,7 +62,7 @@ class OperationHistory
         'node' => ['vps_id', 'name', 'protocol', 'port', 'connect_address', 'connect_port', 'hysteria2_ports', 'hysteria2_up_mbps', 'hysteria2_down_mbps', 'warp_summary', 'server_name', 'handshake_address', 'handshake_port', 'certificate_id', 'tls_certificate_path', 'tls_private_key_path', 'sort_order', 'is_active', 'access_group_ids', 'api_key_version', 'api_key_rotated_at', 'outbound_rules'],
         'certificate' => ['name', 'source', 'domains', 'status', 'expires_at', 'revision', 'cloudflare_zone_id'],
         'vps' => [
-            'name', 'public_address', 'notes', 'is_active', 'node_release_id', 'upgrade_request_id',
+            'name', 'public_address', 'notes', 'is_active', 'telecom_route', 'unicom_route', 'mobile_route', 'ingress_mbps', 'egress_mbps', 'node_release_id', 'upgrade_request_id',
             'upgrade_requested_at', 'upgrade_requested_by', 'upgrade_completed_at',
             'upgrade_outcome', 'updater_token_issued_at', 'updater_version',
             'unlock_check_requested_at',
@@ -89,6 +89,8 @@ class OperationHistory
         'tls_certificate_path' => '证书文件路径', 'tls_private_key_path' => '私钥文件路径',
         'api_key_version' => '节点密钥版本', 'api_key_rotated_at' => '节点密钥更新时间',
         'outbound_rules' => '出站规则',
+        'telecom_route' => '电信线路', 'unicom_route' => '联通线路', 'mobile_route' => '移动线路',
+        'ingress_mbps' => '整机入站（Mbps）', 'egress_mbps' => '整机出站（Mbps）',
         'connect_port' => '公网连接端口',
         'hysteria2_ports' => 'Hysteria2 端口跳跃范围',
         'hysteria2_up_mbps' => 'Hysteria2 上行带宽（Mbps）',

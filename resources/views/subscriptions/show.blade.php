@@ -64,7 +64,11 @@
                             @php($unlockSummary = \App\Services\VpsUnlock::memberSummary($node->vps))
                             @php($unlockTime = \App\Services\VpsUnlock::formatTime($unlockSummary['checked_at'], $businessTimezone))
                             <tr>
-                                <th scope="row"><span class="table-name">{{ $node->name }}</span></th>
+                                <th scope="row"><span class="table-name">{{ $node->name }}</span>
+                                    @if ($specs = $node->vps->networkSpecs())
+                                        <span class="muted block">所属 VPS：{{ implode(' · ', $specs) }}</span>
+                                    @endif
+                                </th>
                                 <td data-label="类型"><span class="protocol-type table-cell-value"><img class="protocol-logo" src="{{ asset('images/protocols/'.$protocolIcon) }}" alt="" aria-hidden="true" width="32" height="32" loading="lazy" decoding="async"><span>{{ $node->protocol->label() }}</span></span></td>
                                 <td data-label="可用性"><x-node-communication :node="$node" /></td>
                                 <td data-label="流量倍率" class="tabular"><span class="table-cell-value">{{ $node->traffic_multiplier }} 倍</span></td>

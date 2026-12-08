@@ -49,7 +49,8 @@ class VpsManagementTest extends TestCase
         $created = VpsOperation::sole();
         $this->assertSame('created', $created->action);
         $this->assertSame($admin->id, $created->actor_id);
-        $this->assertSame(['name' => '西雅图 01', 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true], $created->values_after);
+        $this->assertSame(['name' => '西雅图 01', 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
+            'telecom_route' => null, 'unicom_route' => null, 'mobile_route' => null, 'ingress_mbps' => null, 'egress_mbps' => null], $created->values_after);
 
         $this->post(route('vps.store'), $this->payload(['name' => '重复地址']))->assertSessionHasErrors('public_address');
         $this->assertDatabaseCount('vps', 1);
@@ -63,12 +64,30 @@ class VpsManagementTest extends TestCase
         $this->assertSame('仅管理员可见', $vps->notes);
         $updated = VpsOperation::orderByDesc('id')->first();
         $this->assertSame('updated', $updated->action);
-        $this->assertSame(['name' => '西雅图 01', 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true], $updated->values_before);
+        $this->assertSame(['name' => '西雅图 01', 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
+            'telecom_route' => null, 'unicom_route' => null, 'mobile_route' => null, 'ingress_mbps' => null, 'egress_mbps' => null], $updated->values_before);
 
         $this->put(route('vps.update', $vps), $this->payload([
             'name' => '东京 02', 'public_address' => '2001:db8::1', 'notes' => '仅管理员可见',
         ]))->assertRedirect();
         $this->assertDatabaseCount('vps_operations', 2);
+    }
+
+    public function test_admin_can_configure_clear_and_audit_each_carrier_and_port_speed(): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $this->get(route('vps.create'))->assertOk()->assertSee('移动线路')->assertSee('CN2 GIA');
+        $specs = ['telecom_route' => 'CN2 GIA', 'unicom_route' => '直连', 'mobile_route' => 'CN2 GIA', 'ingress_mbps' => '1000', 'egress_mbps' => '300'];
+        $this->post(route('vps.store'), $this->payload($specs))->assertSessionHasNoErrors();
+        $vps = Vps::sole();
+        $this->get(route('vps.show', $vps))->assertOk()->assertSee('电信 CN2 GIA · 联通 直连 · 移动 CN2 GIA · 整机入站 1 Gbps · 整机出站 300 Mbps');
+        $this->put(route('vps.update', $vps), $this->payload(['telecom_route' => 'wrong', 'ingress_mbps' => 0, 'egress_mbps' => '1.5']))
+            ->assertSessionHasErrors(['telecom_route', 'ingress_mbps', 'egress_mbps']);
+        $this->put(route('vps.update', $vps), $this->payload(['telecom_route' => '', 'egress_mbps' => null]))->assertSessionHasNoErrors();
+        $op = VpsOperation::latest('id')->first();
+        $this->assertSame('CN2 GIA', $op->values_before['telecom_route']);
+        $this->assertNull($op->values_after['telecom_route']);
+        $this->assertSame(['联通 直连', '移动 CN2 GIA', '整机入站 1 Gbps'], $vps->refresh()->networkSpecs());
     }
 
     public function test_address_change_reports_inherited_nodes_and_only_changes_their_effective_address(): void

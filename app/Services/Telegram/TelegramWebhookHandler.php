@@ -79,7 +79,15 @@ class TelegramWebhookHandler
             }
 
             [$text, $markup] = $this->memberReply($command, $binding);
-            $this->deliveries->queueReply($updateId, $chatId, $text, $markup, $binding?->user?->is_active ? $binding : null);
+            $page = null;
+            if ($command === 'subscription' && $binding?->user?->is_active && $binding->user->can('viewSubscription', User::class)) {
+                $page = filter_var($argument === '' ? '1' : $argument, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
+                if ($page === false) {
+                    $page = null;
+                    $text = '请输入有效页码，例如 /subscription 2。';
+                }
+            }
+            $this->deliveries->queueReply($updateId, $chatId, $text, $markup, $binding?->user?->is_active ? $binding : null, $page);
 
             return;
         }
@@ -247,7 +255,7 @@ class TelegramWebhookHandler
             '/start <票据> 完成网站生成的绑定票据',
             '/stop 停止全部私人推送',
             '/usage 查询今日与当前周期用量',
-            '/subscription 打开订阅管理',
+            '/subscription 查询可用节点、三网线路与整机带宽',
             '/notifications 调整或恢复通知',
             '/menu 返回主菜单',
             '',

@@ -37,6 +37,9 @@ class SaveVpsRequest extends FormRequest
                 }
             }],
             'public_address' => ['bail', ...$unique],
+            ...array_fill_keys(array_keys(Vps::CARRIERS), ['nullable', 'string', Rule::in(Vps::routeOptions())]),
+            'ingress_mbps' => ['nullable', 'integer', 'between:1,2147483647'],
+            'egress_mbps' => ['nullable', 'integer', 'between:1,2147483647'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -46,6 +49,9 @@ class SaveVpsRequest extends FormRequest
         return [
             'name.*' => '请填写不超过 100 个字符的 VPS 名称。',
             'public_address.*' => '请填写有效的域名、IPv4 或 IPv6 地址，不含协议、端口、路径或尾随点。',
+            ...array_fill_keys(array_map(fn ($field) => $field.'.*', array_keys(Vps::CARRIERS)), '请选择列表中的线路。'),
+            'ingress_mbps.*' => '入站带宽须为 1 至 2147483647 之间的整数（Mbps）。',
+            'egress_mbps.*' => '出站带宽须为 1 至 2147483647 之间的整数（Mbps）。',
             'notes.*' => '备注不能超过 1000 个字符。',
         ];
     }

@@ -30,7 +30,7 @@ class AdminMcpVpsTest extends TestCase
         $admin = User::factory()->admin()->create();
         [$read] = $this->issueMcpToken($admin);
         [$write] = $this->issueMcpToken($admin, [AdminMcpToken::MANAGE]);
-        $create = ['name' => '测试 VPS', 'public_address' => 'Node.TEST.Example', 'idempotency_key' => 'create'];
+        $create = ['name' => '测试 VPS', 'public_address' => 'Node.TEST.Example', 'mobile_route' => 'CN2 GIA', 'egress_mbps' => 1000, 'idempotency_key' => 'create'];
         $this->mcpTool($read, 'vps_create', $create)->assertBadRequest()->assertJsonPath('error.code', -32602);
         $vps = Vps::findOrFail($this->mcpTool($write, 'vps_create', $create)->assertOk()
             ->json('result.structuredContent.vps_id'));
@@ -40,6 +40,7 @@ class AdminMcpVpsTest extends TestCase
         $third = $this->makeNode([], $vps);
 
         $this->mcpTool($read, 'vps_get', ['vps_id' => $vps->id])->assertOk()
+            ->assertJsonPath('result.structuredContent.mobile_route', 'CN2 GIA')->assertJsonPath('result.structuredContent.egress_mbps', 1000)
             ->assertJsonPath('result.structuredContent.active_nodes_count', 2)
             ->assertJsonPath('result.structuredContent.nodes.1.connection_address', 'override.example')
             ->assertDontSee($first->api_key)->assertDontSee($first->reality_private_key);

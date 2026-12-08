@@ -30,7 +30,7 @@ class VpsController extends Controller
 
     public function store(SaveVpsRequest $request, VpsManagement $management): RedirectResponse
     {
-        $vps = $management->create($request->user(), $request->safe()->only(['name', 'public_address', 'notes']));
+        $vps = $management->create($request->user(), $request->validated());
 
         return redirect()->route('vps.show', $vps)->with('status', 'VPS 已创建，可以在详情页添加节点。');
     }
@@ -51,7 +51,7 @@ class VpsController extends Controller
 
     public function update(SaveVpsRequest $request, Vps $vps, VpsManagement $management): RedirectResponse
     {
-        $inherited = $management->update($request->user(), $vps, $request->safe()->only(['name', 'public_address', 'notes']));
+        $inherited = $management->update($request->user(), $vps, $request->validated());
 
         return redirect()->route('vps.show', $vps)->with('status', $inherited > 0
             ? "VPS 已保存；公网地址变更影响 {$inherited} 个继承地址的节点，客户端需更新订阅。"

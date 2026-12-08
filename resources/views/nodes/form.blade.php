@@ -23,6 +23,9 @@
         <section class="panel form-panel">
             <h2>连接参数</h2>
             <p class="field-hint">所属 VPS：<strong>{{ $vps->name }}</strong> · {{ $vps->public_address }}@if (! $vps->is_active)（已停用）@endif。节点创建后不能更换 VPS 或协议。</p>
+            @if ($specs = $vps->networkSpecs())
+                <p class="field-hint">所属 VPS：{{ implode(' · ', $specs) }}</p>
+            @endif
             <form class="form-stack long-form" method="post" action="{{ $node->exists ? route('nodes.update', $node) : route('nodes.store', $vps) }}">
                 @csrf
                 @if ($node->exists) @method('put') @endif

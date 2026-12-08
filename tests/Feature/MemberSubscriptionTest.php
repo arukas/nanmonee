@@ -112,6 +112,18 @@ class MemberSubscriptionTest extends TestCase
         $this->assertSame([$first->id, $this->node->id], $page->viewData('nodes')->modelKeys());
     }
 
+    public function test_both_inherited_and_independent_addresses_show_the_current_host_specs(): void
+    {
+        $vps = $this->node->vps;
+        $this->node(['connect_address' => 'relay.example.com']);
+        $this->get('https://localhost/subscription')->assertOk()->assertDontSee('所属 VPS：');
+        $vps->update(['unicom_route' => '9929', 'ingress_mbps' => 1000, 'egress_mbps' => 1000]);
+        $page = $this->get('https://localhost/subscription')->assertOk()->assertDontSee('relay.example.com');
+        $this->assertSame(2, substr_count($page->getContent(), '所属 VPS：联通 9929 · 整机带宽 1 Gbps'));
+        $vps->update(['unicom_route' => '绕路', 'ingress_mbps' => null]);
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('联通 绕路 · 整机出站 1 Gbps')->assertDontSee('联通 9929');
+    }
+
     public function test_node_list_displays_local_protocol_logos(): void
     {
         foreach (NodeProtocol::cases() as $protocol) {

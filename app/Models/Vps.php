@@ -33,6 +33,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Carbon\CarbonImmutable|null $unlock_checked_at
  * @property \Carbon\CarbonImmutable|null $unlock_check_requested_at
  * @property bool $is_active
+ * @property string|null $telecom_route
+ * @property string|null $unicom_route
+ * @property string|null $mobile_route
+ * @property int|null $ingress_mbps
+ * @property int|null $egress_mbps
  * @property-read \App\Models\NodeRelease|null $nodeRelease
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Node> $nodes
  * @property-read int|null $nodes_count
@@ -42,8 +47,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps query()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereEgressMbps($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereIngressMbps($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereIsActive($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereMobileRoute($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereName($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNetworkMeasuredAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNetworkMeasurement($value)
@@ -52,6 +60,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNodeReleaseId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNotes($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps wherePublicAddress($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereTelecomRoute($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUnicomRoute($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUnlockCheckRequestedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUnlockCheckedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUnlockSnapshot($value)
@@ -68,17 +78,36 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUpgradeRequestedBy($value)
  * @mixin \Eloquent
  */
-#[Fillable(['name', 'public_address', 'notes'])]
+#[Fillable(['name', 'public_address', 'notes', 'telecom_route', 'unicom_route', 'mobile_route', 'ingress_mbps', 'egress_mbps'])]
 class Vps extends Model
 {
+    public const array CARRIERS = ['telecom_route' => '电信', 'unicom_route' => '联通', 'mobile_route' => '移动'];
+
+    private const array BACKBONES = [
+        'telecom_route' => ['163', 'CN2', 'CN2 GT', 'CN2 GIA'],
+        'unicom_route' => ['4837', '9929'],
+        'mobile_route' => ['CMI', 'CMIN2'],
+    ];
+
     protected $table = 'vps';
 
     protected $hidden = ['network_probe_token_hash', 'updater_token_hash'];
+
+    public static function routeOptions(string $carrier = ''): array
+    {
+        $others = self::BACKBONES;
+        $preferred = $others[$carrier] ?? [];
+        unset($others[$carrier]);
+
+        return ['直连', '绕路', ...$preferred, ...array_merge(...array_values($others))];
+    }
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'ingress_mbps' => 'integer',
+            'egress_mbps' => 'integer',
             'network_snapshot' => 'array',
             'network_measurement' => 'array',
             'network_measured_at' => 'immutable_datetime',
@@ -92,6 +121,31 @@ class Vps extends Model
             'updater_token_issued_at' => 'immutable_datetime',
             'updater_last_seen_at' => 'immutable_datetime',
         ];
+    }
+
+    /** Display only the configured, member-visible host specifications. */
+    public function networkSpecs(): array
+    {
+        $specs = [];
+        foreach (self::CARRIERS as $field => $carrier) {
+            if ($this->$field !== null) {
+                $specs[] = $carrier.' '.$this->$field;
+            }
+        }
+
+        $rate = static fn (int $mbps): string => $mbps % 1000 === 0 ? intdiv($mbps, 1000).' Gbps' : $mbps.' Mbps';
+        if ($this->ingress_mbps !== null && $this->ingress_mbps === $this->egress_mbps) {
+            $specs[] = '整机带宽 '.$rate($this->ingress_mbps);
+        } else {
+            if ($this->ingress_mbps !== null) {
+                $specs[] = '整机入站 '.$rate($this->ingress_mbps);
+            }
+            if ($this->egress_mbps !== null) {
+                $specs[] = '整机出站 '.$rate($this->egress_mbps);
+            }
+        }
+
+        return $specs;
     }
 
     public function nodes(): HasMany

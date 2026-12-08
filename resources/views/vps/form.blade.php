@@ -17,6 +17,24 @@
                 @if ($vps->exists) @method('put') @endif
                 <x-field name="name" label="VPS 名称" :value="$vps->name" maxlength="100" placeholder="例如：西雅图 01" hint="仅用于管理显示，不要求唯一。" required />
                 <x-field name="public_address" label="公网地址" :value="$vps->public_address" maxlength="253" placeholder="例如：node.example.com" hint="默认连接地址；域名或 IP，不含协议、端口、路径或尾随点。修改后继承该地址的节点订阅随之变化。" required />
+                <fieldset class="form-stack">
+                    <legend>大陆三网线路与整机标称带宽</legend>
+                    <p class="field-hint">所属节点共用这些参数。每家运营商选一条线路，默认去回程一致，留空可隐藏。</p>
+                    @foreach (\App\Models\Vps::CARRIERS as $field => $carrier)
+                        <div class="field">
+                            <label for="{{ $field }}">{{ $carrier }}线路</label>
+                            <select id="{{ $field }}" name="{{ $field }}" aria-invalid="{{ $errors->has($field) ? 'true' : 'false' }}">
+                                <option value="">未配置</option>
+                                @foreach (\App\Models\Vps::routeOptions($field) as $route)
+                                    <option value="{{ $route }}" @selected(old($field, $vps->$field) === $route)>{{ $route }}</option>
+                                @endforeach
+                            </select>
+                            @error($field)<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+                    @endforeach
+                    <x-field name="ingress_mbps" label="整机入站（Mbps）" :value="$vps->ingress_mbps" inputmode="numeric" pattern="[0-9]+" />
+                    <x-field name="egress_mbps" label="整机出站（Mbps）" :value="$vps->egress_mbps" inputmode="numeric" pattern="[0-9]+" />
+                </fieldset>
                 <div class="field">
                     <label for="notes">备注（可选）</label>
                     <textarea id="notes" name="notes" maxlength="1000" rows="3" aria-invalid="{{ $errors->has('notes') ? 'true' : 'false' }}" aria-describedby="notes-help">{{ old('notes', $vps->notes) }}</textarea>

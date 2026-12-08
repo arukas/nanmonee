@@ -7,6 +7,7 @@ use App\Models\TelegramBinding;
 use App\Models\TelegramChat;
 use App\Models\TelegramDelivery;
 use App\Models\TelegramSetting;
+use App\Services\NodeAccess;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -17,7 +18,7 @@ class TelegramDeliveryService
      * Create a one-off reply for an inbound update. The update ID makes the
      * record idempotent if Telegram retries the same webhook delivery.
      */
-    public function queueReply(int $updateId, int $chatId, string $text, ?array $replyMarkup = null, ?TelegramBinding $binding = null): ?TelegramDelivery
+    public function queueReply(int $updateId, int $chatId, string $text, ?array $replyMarkup = null, ?TelegramBinding $binding = null, ?int $subscriptionPage = null): ?TelegramDelivery
     {
         $settings = TelegramSetting::current();
         if (! $settings->bot_id || ! $settings->hasToken()) {
@@ -33,6 +34,7 @@ class TelegramDeliveryService
             'setting_version' => $settings->version,
             'text' => $text,
             'reply_markup' => $replyMarkup,
+            'subscription_page' => $subscriptionPage,
             'status' => TelegramDelivery::STATUS_PENDING,
         ]);
 
@@ -132,7 +134,8 @@ class TelegramDeliveryService
             return $this->retry($delivery, $throttleDelay);
         }
 
-        $result = (new TelegramApi($settings->token))->sendMessage($delivery->chat_id, $delivery->text, $delivery->reply_markup);
+        $text = $delivery->subscription_page === null ? $delivery->text : $this->subscriptionNodes($delivery);
+        $result = (new TelegramApi($settings->token))->sendMessage($delivery->chat_id, $text, $delivery->reply_markup);
 
         if ($result->ok) {
             $delivery->forceFill([
@@ -344,6 +347,36 @@ class TelegramDeliveryService
         }
 
         return true;
+    }
+
+    private function subscriptionNodes(TelegramDelivery $delivery): string
+    {
+        // Resolve entitlement at send time: retries may outlive a plan or a node assignment.
+        $member = TelegramBinding::query()->whereKey($delivery->binding_id)->where('chat_id', $delivery->chat_id)
+            ->first()?->user;
+        if (! $member?->credential) {
+            return '当前没有可用的订阅节点。';
+        }
+
+        $nodes = app(NodeAccess::class)->nodesQuery($member->credential)
+            ->simplePaginate(8, page: $delivery->subscription_page);
+        if ($nodes->isEmpty()) {
+            return $delivery->subscription_page === 1 ? '当前没有可用的订阅节点。' : '本页没有节点，发送 /subscription 返回第一页。';
+        }
+
+        $lines = ['我的订阅节点 · 第 '.$delivery->subscription_page.' 页'];
+        foreach ($nodes as $node) {
+            $lines[] = '';
+            $lines[] = $node->name.' · '.$node->protocol->label().' · '.$node->traffic_multiplier.' 倍';
+            if ($specs = $node->vps->networkSpecs()) {
+                $lines[] = '所属 VPS：'.implode(' · ', $specs);
+            }
+        }
+        if ($nodes->hasMorePages()) {
+            $lines[] = "\n下一页：/subscription ".($delivery->subscription_page + 1);
+        }
+
+        return implode("\n", $lines);
     }
 
     private function throttleDelay(TelegramDelivery $delivery): ?int

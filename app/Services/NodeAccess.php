@@ -23,12 +23,17 @@ class NodeAccess
 
     public function nodes(MemberCredential $credential): Collection
     {
+        return $this->nodesQuery($credential)->get();
+    }
+
+    public function nodesQuery(MemberCredential $credential): \Illuminate\Database\Eloquent\Builder
+    {
         return Node::query()->with('vps')->where('is_active', true)
             ->whereHas('vps', fn ($query) => $query->where('is_active', true))
             ->whereExists($this->memberships()
                 ->where('member_assignments.user_id', $credential->user_id)
                 ->whereColumn('access_group_node.node_id', 'nodes.id'))
-            ->orderBy('sort_order')->orderBy('id')->get();
+            ->orderBy('sort_order')->orderBy('id');
     }
 
     private function memberships(): Builder

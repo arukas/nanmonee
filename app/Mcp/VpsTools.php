@@ -38,7 +38,7 @@ class VpsTools
             ]),
             new AdminTool('vps_get', '查看 VPS、所属节点、系统、近期探测、网络和解锁详情。用 traffic_history_get 按所属节点 ID 查询流量。', $this->details(...), $id, targetArgument: 'vps_id', authorize: $view),
             new AdminTool('vps_create', '创建启用的 VPS。', $this->create(...), $this->fields(...), $manage),
-            new AdminTool('vps_update', '更新 VPS 名称、备注及公网地址，返回受影响的继承地址节点数。', $this->update(...), fn (JsonSchema $schema): array => [...$id($schema), ...$this->fields($schema)], $manage, 'vps_id', $update),
+            new AdminTool('vps_update', '更新 VPS 基本资料、三网线路和整机带宽，返回受影响的继承地址节点数。', $this->update(...), fn (JsonSchema $schema): array => [...$id($schema), ...$this->fields($schema)], $manage, 'vps_id', $update),
             new AdminTool('vps_status_set', '启用或停用 VPS。停用时同时停用所属节点，返回实际停用数。', $this->setActive(...), fn (JsonSchema $schema): array => [
                 ...$id($schema), 'is_active' => $schema->boolean()->required(),
             ], $manage, 'vps_id', $update),
@@ -55,6 +55,9 @@ class VpsTools
         return [
             'name' => $schema->string()->max(100)->required(),
             'public_address' => $schema->string()->max(253)->required(),
+            ...array_fill_keys(array_keys(Vps::CARRIERS), $schema->string()->enum([...Vps::routeOptions(), null])->nullable()),
+            'ingress_mbps' => $schema->integer()->min(1)->max(2147483647)->nullable(),
+            'egress_mbps' => $schema->integer()->min(1)->max(2147483647)->nullable(),
             'notes' => $schema->string()->max(1000)->nullable(),
         ];
     }
@@ -76,7 +79,7 @@ class VpsTools
         $details = $this->vps->details($vps);
 
         return [
-            ...$vps->only(['id', 'name', 'public_address', 'notes', 'is_active']),
+            ...$vps->only(['id', 'name', 'public_address', 'notes', 'is_active', ...array_keys(Vps::CARRIERS), 'ingress_mbps', 'egress_mbps']),
             'business_timezone' => $details['businessTimezone'],
             'active_nodes_count' => $details['activeNodesCount'],
             'inherited_nodes_count' => $details['inheritedCount'],

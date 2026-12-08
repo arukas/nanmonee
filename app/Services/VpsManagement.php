@@ -167,7 +167,7 @@ class VpsManagement
 
     private function snapshot(Vps $vps): array
     {
-        return $vps->only(['name', 'public_address', 'notes', 'is_active']);
+        return $vps->only(['name', 'public_address', 'notes', 'is_active', ...array_keys(Vps::CARRIERS), 'ingress_mbps', 'egress_mbps']);
     }
 
     private function recordOperation(User $actor, Vps $vps, string $action, ?array $before): void
