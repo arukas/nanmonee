@@ -46,6 +46,17 @@
                     <x-field name="connect_port" label="公网连接端口（可选）" :value="$node->connect_port" inputmode="numeric" maxlength="5" pattern="[0-9]+" hint="经 HAProxy 等转发时填写公网入口端口。留空时订阅使用节点监听端口。" />
                     <fieldset class="form-stack" data-node-protocol="hysteria2" @if ($selectedProtocol !== \App\Enums\NodeProtocol::Hysteria2->value) hidden disabled @endif>
                         <legend>Hysteria2 连接增强</legend>
+                        <div class="field">
+                            <label for="hysteria2_obfs_action">Salamander 混淆</label>
+                            <select id="hysteria2_obfs_action" name="hysteria2_obfs_action" aria-describedby="obfs-action-help" aria-invalid="{{ $errors->has('hysteria2_obfs_action') ? 'true' : 'false' }}">
+                                <option value="">保持当前设置（{{ $node->hysteria2ObfsType() === 'salamander' ? '已启用' : '已关闭' }}）</option>
+                                <option value="set" @selected(old('hysteria2_obfs_action') === 'set')>设置指定密码</option>
+                                <option value="rotate" @selected(old('hysteria2_obfs_action') === 'rotate')>生成新密码并启用</option>
+                                <option value="disable" @selected(old('hysteria2_obfs_action') === 'disable')>关闭混淆</option>
+                            </select>
+                            <p id="obfs-action-help" class="field-hint">{{ $errors->first('hysteria2_obfs_action') ?: '变更生效后，客户端需刷新订阅。' }}</p>
+                        </div>
+                        <x-field name="hysteria2_obfs_password" label="指定新密码" type="password" autocomplete="new-password" minlength="4" maxlength="256" hint="选择“设置指定密码”时填写，4–256 个字符。" />
                         <x-field name="hysteria2_ports" label="Hysteria2 端口跳跃范围（可选）" :value="$node->hysteria2_ports" maxlength="11" pattern="[0-9]+-[0-9]+" placeholder="50001-54999" hint="填写起始-结束端口；留空禁用端口跳跃。" details="订阅会携带该范围，Agent 仍监听单个 UDP 端口。VPS 必须把整个公网 UDP 范围转发到节点监听端口，否则跳跃到其他端口将无法连接。" />
                         <x-field name="hysteria2_up_mbps" label="Hysteria2 上行带宽（Mbps，可选）" :value="$node->hysteria2_up_mbps" inputmode="numeric" maxlength="6" pattern="[0-9]+" placeholder="例如：100" hint="1–100000 的整数；留空时订阅不指定上行带宽。" details="仅写入 Mihomo 与 sing-box 订阅，不改变节点端限速；上下行均留空时客户端保持默认 BBR。" />
                         <x-field name="hysteria2_down_mbps" label="Hysteria2 下行带宽（Mbps，可选）" :value="$node->hysteria2_down_mbps" inputmode="numeric" maxlength="6" pattern="[0-9]+" placeholder="例如：500" hint="1–100000 的整数；留空时订阅不指定下行带宽。" details="仅写入订阅（Mihomo、sing-box 与 Quantumult X 的 download-bandwidth），不改变节点端限速。" />

@@ -78,6 +78,21 @@ class Hysteria2NodeTest extends TestCase
         return [[null], ['relative/fullchain.pem'], ['/'], ["/etc/key\n.pem"], [['/etc/key.pem']]];
     }
 
+    public function test_salamander_edits_reject_invalid_secrets_and_never_flash_them(): void
+    {
+        $node = $this->createNode();
+        $url = route('nodes.update', $node);
+        foreach (['', 'abc', 'contains,comma', "break\nline", ' secret'] as $invalid) {
+            $this->put($url, [...$this->payload(), 'hysteria2_obfs_action' => 'set', 'hysteria2_obfs_password' => $invalid])
+                ->assertSessionHasErrors('hysteria2_obfs_password')->assertSessionMissing('_old_input.hysteria2_obfs_password');
+        }
+        $this->put($url, [...$this->payload(), 'hysteria2_obfs_action' => 'disable', 'hysteria2_obfs_password' => 'conflicting'])
+            ->assertSessionHasErrors('hysteria2_obfs_password');
+        $this->post(route('nodes.store', $node->vps), [...$this->payload(), 'protocol' => 'anytls', 'port' => 8443, 'hysteria2_obfs_action' => 'rotate'])
+            ->assertSessionHasErrors('hysteria2_obfs_action');
+        $this->assertNull($node->fresh()->hysteria2_obfs_password);
+    }
+
     public function test_an_admin_can_create_update_and_clear_a_port_hopping_range_with_audits(): void
     {
         $this->signIn(User::factory()->admin()->create());

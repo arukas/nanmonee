@@ -12,6 +12,8 @@ N2「VPS 网络体检」已正式发布，`VPS 1 实测页面`可查看，见 �
 
 2026-11-05 用户要求将 N1 全量复审的六项全部修复、发布、推送并合入线性的 master：六项全部修复并发布，217 个生产文件、线上同来源 132 请求、四节点常驻验收通过，master 快进合入且整条历史无 merge commit。见 [修复报告](reports/n1-full-review-fixes.md)与验收（本地记录）。
 
+Hysteria2 已支持从网页与管理员 MCP 设置、轮换或关闭 Salamander。[混淆管理](modules/hysteria2.md#管理-salamander)
+
 ## 已完成的基础
 
 | 项目 | 当前结果 |

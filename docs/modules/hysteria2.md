@@ -2,6 +2,12 @@
 
 > N10 当前行为：除原有节点文件路径外，也可选择面板上传、自签或 Cloudflare DNS-01 证书；自签和 DNS-01 支持自动续期，Agent 0.15.0 接收 PEM 并原子落盘。自签节点订阅使用跳过证书校验，公共 CA 证书仍正常验证。详见[证书管理](certificates.md)。下文保留 T29 的历史范围与验收记录。
 
+## 管理 Salamander
+
+在节点编辑页的「Hysteria2 连接增强」查看混淆状态，选择设置指定密码、生成新密码或关闭混淆。保存其他参数默认保留原密码。变更在 Agent 同步后生效，客户端需刷新订阅。
+
+管理员 MCP 的 `node_get` 为 Hysteria2 返回 `hysteria2_obfs_type`（`none` 或 `salamander`）。`node_create` 和 `node_update` 接受 `hysteria2_obfs_action`。传 `set` 时通过 HTTPS 同时提交 `hysteria2_obfs_password`，传 `rotate` 由面板生成随机密码，传 `disable` 关闭，省略操作保留当前设置。管理查询和操作记录只显示类型或动作。
+
 ## 保留迁移节点的连接参数
 
 迁移的 Hysteria2 节点可以保留原公网 UDP 端口范围和 Salamander 混淆密码。面板加密保存混淆密码，仅向该节点的 Agent 和有访问权的订阅下发。Agent 0.14.0 随配置请求声明 `X-Nanmonee-Hysteria2-Obfs: salamander`。开启混淆的节点对缺少该能力的 Agent 返回 409。既有纯 TLS 节点沿用原契约。

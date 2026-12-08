@@ -62,6 +62,49 @@ class AdminMcpNodeTest extends TestCase
             ->assertJsonPath('result.structuredContent.rows.0.id', $nodeId);
     }
 
+    public function test_salamander_management_preserves_secrets_and_replays_rotation_once(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$token] = $this->issueMcpToken($admin, [AdminMcpToken::MANAGE]);
+        $fields = [
+            'name' => 'Hy2', 'protocol' => 'hysteria2', 'port' => 2443, 'sort_order' => 0, 'server_name' => 'node.example.com',
+            'tls_certificate_path' => '/etc/test/fullchain.pem', 'tls_private_key_path' => '/etc/test/privkey.pem',
+        ];
+        $create = [...$fields, 'vps_id' => $this->makeVps()->id, 'hysteria2_obfs_action' => 'set',
+            'hysteria2_obfs_password' => 'fixture-obfs-secret', 'idempotency_key' => 'create-obfs'];
+        $this->mcpTool($token, 'node_create', $create)->assertJsonPath('result.isError', true);
+        $this->assertDatabaseCount('nodes', 0);
+        $create['idempotency_key'] = 'secure-create';
+        $this->mcpTool($token, 'node_create', $create, secure: true)->assertJsonPath('result.isError', false);
+        $node = Node::sole();
+        $this->assertSame('fixture-obfs-secret', $node->hysteria2_obfs_password);
+        $target = ['node_id' => $node->id];
+        $this->mcpTool($token, 'node_get', $target)->assertJsonPath('result.structuredContent.hysteria2_obfs_type', 'salamander')
+            ->assertDontSee('fixture-obfs-secret');
+        $raw = $node->getRawOriginal('hysteria2_obfs_password');
+        $this->assertNotSame('fixture-obfs-secret', $raw);
+        $this->signIn($admin)->get(route('nodes.edit', $node))->assertSee('保持当前设置（已启用）')->assertDontSee('fixture-obfs-secret');
+        $this->put(route('nodes.update', $node), [...$fields, 'hysteria2_obfs_action' => '', 'hysteria2_obfs_password' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame($raw, $node->fresh()->getRawOriginal('hysteria2_obfs_password'));
+
+        $rotate = [...$target, ...$fields, 'hysteria2_obfs_action' => 'rotate', 'idempotency_key' => 'rotate-obfs'];
+        $this->mcpTool($token, 'node_update', $rotate)->assertJsonPath('result.isError', false);
+        $new = $node->fresh()->hysteria2_obfs_password;
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $new);
+        $this->mcpTool($token, 'node_update', $rotate)->assertJsonPath('result.isError', false);
+        $this->assertSame($new, $node->fresh()->hysteria2_obfs_password);
+        $this->assertDatabaseHas('node_operations', ['node_id' => $node->id, 'action' => 'obfs_rotated']);
+        $this->put(route('nodes.update', $node), [...$fields, 'hysteria2_obfs_action' => 'disable'])->assertSessionHasNoErrors();
+        $this->assertNull($node->fresh()->hysteria2_obfs_password);
+        $this->mcpTool($token, 'node_get', $target)->assertJsonPath('result.structuredContent.hysteria2_obfs_type', 'none');
+        foreach (['node_operations', 'admin_mcp_calls'] as $table) {
+            $history = DB::table($table)->get()->toJson();
+            $this->assertStringNotContainsString('fixture-obfs-secret', $history);
+            $this->assertStringNotContainsString($new, $history);
+        }
+    }
+
     public static function protocols(): array
     {
         $tls = ['tls_certificate_path' => '/etc/test/fullchain.pem', 'tls_private_key_path' => '/etc/test/privkey.pem'];

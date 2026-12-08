@@ -81,6 +81,8 @@ class NodeTools
             'server_name' => $schema->string()->max(253)->description('SNI 域名。')->required(),
             'handshake_address' => $schema->string()->max(253)->description('VLESS Reality 必填，目标域名或 IPv4。'),
             'handshake_port' => $schema->integer()->min(1)->max(65535)->description('VLESS Reality 必填。'),
+            'hysteria2_obfs_action' => $schema->string()->enum(['set', 'rotate', 'disable'])->description('仅 Hysteria2。set 设置指定密码，rotate 自动生成新密码，disable 关闭。省略保留现状。'),
+            'hysteria2_obfs_password' => $schema->string()->min(4)->max(256)->description('仅 set 时必填，通过 HTTPS 提交。不能包含空白、控制字符、逗号、分号或井号。'),
             'hysteria2_ports' => $schema->string()->max(11)->nullable()->description('Hysteria2 端口跳跃范围，例如 50001-54999。'),
             'hysteria2_up_mbps' => $schema->integer()->min(1)->max(100000)->nullable(),
             'hysteria2_down_mbps' => $schema->integer()->min(1)->max(100000)->nullable(),
@@ -203,6 +205,7 @@ class NodeTools
                 'reality_public_key', 'hysteria2_ports', 'hysteria2_up_mbps', 'hysteria2_down_mbps', 'certificate_id',
                 'tls_certificate_path', 'tls_private_key_path', 'api_key_version', 'outbound_rules',
             ]),
+            ...($node->protocol === NodeProtocol::Hysteria2 ? ['hysteria2_obfs_type' => $node->hysteria2ObfsType()] : []),
             'warp_summary' => WarpConfig::summary($node->warp_config),
             'api_key_rotated_at' => $node->api_key_rotated_at?->toIso8601String(),
             ...$this->selections($node->accessGroups->modelKeys()),
@@ -228,7 +231,7 @@ class NodeTools
     private function saveFields(Request $request, array $models): array
     {
         $fields = FormRequestValidator::resolve(SaveNodeRequest::class, $request->all(), models: $models)->validated();
-        abort_if(filled($fields['warp_profile'] ?? null) && ! request()->isSecure(), 403);
+        abort_if(! request()->isSecure() && (filled($fields['warp_profile'] ?? null) || filled($fields['hysteria2_obfs_password'] ?? null)), 403);
 
         return $fields;
     }

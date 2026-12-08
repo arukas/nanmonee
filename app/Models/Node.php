@@ -91,7 +91,7 @@ use Illuminate\Support\Arr;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereWarpConfig($value)
  * @mixin \Eloquent
  */
-#[Fillable(['name', 'protocol', 'port', 'connect_address', 'connect_port', 'hysteria2_ports', 'hysteria2_up_mbps', 'hysteria2_down_mbps', 'server_name', 'handshake_address', 'handshake_port', 'certificate_id', 'tls_certificate_path', 'tls_private_key_path', 'traffic_multiplier', 'sort_order', 'is_active', 'outbound_rules', 'warp_config'])]
+#[Fillable(['name', 'protocol', 'port', 'connect_address', 'connect_port', 'hysteria2_ports', 'hysteria2_obfs_password', 'hysteria2_up_mbps', 'hysteria2_down_mbps', 'server_name', 'handshake_address', 'handshake_port', 'certificate_id', 'tls_certificate_path', 'tls_private_key_path', 'traffic_multiplier', 'sort_order', 'is_active', 'outbound_rules', 'warp_config'])]
 #[Hidden(['reality_private_key', 'reality_short_id', 'api_key', 'api_key_hash', 'hysteria2_obfs_password', 'warp_config'])]
 class Node extends Model
 {
@@ -137,6 +137,11 @@ class Node extends Model
         return $this->belongsToMany(AccessGroup::class);
     }
 
+    public function hysteria2ObfsType(): string
+    {
+        return $this->getRawOriginal('hysteria2_obfs_password') === null ? 'none' : 'salamander';
+    }
+
     /** @return array<string, mixed> */
     public function auditSnapshot(): array
     {
@@ -150,6 +155,7 @@ class Node extends Model
             'connect_port' => $fresh->connect_port,
             'warp_summary' => WarpConfig::summary($fresh->warp_config),
             'hysteria2_ports' => $fresh->hysteria2_ports,
+            ...($fresh->getRawOriginal('protocol') === NodeProtocol::Hysteria2->value ? ['hysteria2_obfs_type' => $fresh->hysteria2ObfsType()] : []),
             'hysteria2_up_mbps' => $fresh->hysteria2_up_mbps,
             'hysteria2_down_mbps' => $fresh->hysteria2_down_mbps,
         ];

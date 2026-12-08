@@ -114,7 +114,9 @@ class NodeManagement
                 if ($node->isDirty() || $ids !== $before['access_group_ids']) {
                     $node->save();
                     $node->accessGroups()->sync($ids);
-                    $this->recordOperation($actor, $node, 'updated', $before);
+                    $rotated = $node->wasChanged('hysteria2_obfs_password') && ($before['hysteria2_obfs_type'] ?? null) === 'salamander'
+                        && $node->hysteria2ObfsType() === 'salamander';
+                    $this->recordOperation($actor, $node, $rotated ? 'obfs_rotated' : 'updated', $before);
                 }
             }, 5);
         } catch (QueryException $exception) {
@@ -167,6 +169,13 @@ class NodeManagement
     private function nodeData(array $validated, ?Node $existingNode = null): array
     {
         $data = Arr::only($validated, ['name', 'protocol', 'port', 'connect_address', 'connect_port', 'hysteria2_ports', 'hysteria2_up_mbps', 'hysteria2_down_mbps', 'server_name', 'handshake_address', 'handshake_port', 'certificate_id', 'tls_certificate_path', 'tls_private_key_path', 'traffic_multiplier', 'sort_order']);
+        if ($action = $validated['hysteria2_obfs_action'] ?? null) {
+            $data['hysteria2_obfs_password'] = match ($action) {
+                'set' => $validated['hysteria2_obfs_password'],
+                'rotate' => bin2hex(random_bytes(32)),
+                'disable' => null,
+            };
+        }
         $data['port'] = (int) $data['port'];
         $data['sort_order'] = (int) $data['sort_order'];
         foreach (['hysteria2_up_mbps', 'hysteria2_down_mbps'] as $field) {

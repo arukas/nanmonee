@@ -58,6 +58,8 @@ class SaveNodeRequest extends FormRequest
                     }
                 },
             ],
+            'hysteria2_obfs_action' => ['bail', 'nullable', Rule::prohibitedIf(! $hysteria2), Rule::in(['set', 'rotate', 'disable'])],
+            'hysteria2_obfs_password' => ['bail', 'nullable', 'required_if:hysteria2_obfs_action,set', 'prohibited_unless:hysteria2_obfs_action,set', 'string', 'min:4', 'max:256', 'regex:/\A[^\p{C}\p{Z},;#]+\z/u'],
             'hysteria2_up_mbps' => ['bail', Rule::excludeIf(! $hysteria2), 'nullable', 'integer', 'between:1,100000'],
             'hysteria2_down_mbps' => ['bail', Rule::excludeIf(! $hysteria2), 'nullable', 'integer', 'between:1,100000'],
             'warp_profile' => ['sometimes', 'nullable', 'string', 'max:'.WarpConfig::MAX_PROFILE_LENGTH],
@@ -111,6 +113,9 @@ class SaveNodeRequest extends FormRequest
             'protocol.*' => '请选择 VLESS、Hysteria2、AnyTLS 或 TUIC；已有节点不能更换协议，请新建节点。',
             'port.*' => '节点端口须为 1–65535 的整数。',
             'connect_port.*' => '连接端口须为 1–65535 的整数。',
+            'hysteria2_obfs_password.required_if' => '设置 Salamander 时须填写新密码。',
+            'hysteria2_obfs_password.prohibited_unless' => '请先选择“设置指定密码”。',
+            'hysteria2_obfs_password.regex' => '密码不能包含空白、控制字符、逗号、分号或井号。',
             'hysteria2_ports.*' => 'Hysteria2 端口跳跃范围须为起始-结束端口，例如 50001-54999；两端须为 1–65535，且起始端口不得大于结束端口。',
             'hysteria2_up_mbps.*' => 'Hysteria2 上行带宽须为 1–100000 之间的整数（Mbps）；留空表示订阅不指定。',
             'hysteria2_down_mbps.*' => 'Hysteria2 下行带宽须为 1–100000 之间的整数（Mbps）；留空表示订阅不指定。',
