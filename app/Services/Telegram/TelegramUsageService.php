@@ -42,7 +42,7 @@ class TelegramUsageService
             '下次重置：'.$this->nextResetLabel($summary, $timezone),
             '余额统计时间：'.now($timezone)->format('Y-m-d H:i').'（'.$timezone.'）',
             '',
-            '仅统计面板已入账流量。查看详情：'.url('/usage'),
+            '仅统计面板已入账流量。查看详情：'.$this->usageUrl(),
         ];
 
         return implode("\n", $lines);
@@ -54,6 +54,7 @@ class TelegramUsageService
         $timezone = $summary['settings']->business_timezone;
         $today = CarbonImmutable::today($timezone);
         $usage = $this->dayUsage($member->id, $today);
+        $assignment = $summary['assignment'];
 
         return implode("\n", [
             'nanmonee 用量查询',
@@ -63,11 +64,13 @@ class TelegramUsageService
             '今日上传：'.$this->gib($usage['upload']).' GiB',
             '今日下载：'.$this->gib($usage['download']).' GiB',
             '',
+            '套餐：'.($assignment?->planName() ?? '未分配套餐'),
+            '有效期至：'.($assignment?->expires_at?->setTimezone($timezone)->format('Y-m-d H:i') ?? ($assignment ? '长期有效' : '—')),
             ...$this->periodLines($summary, $timezone),
             '权益状态：'.$summary['status'],
             '下次重置：'.$this->nextResetLabel($summary, $timezone),
             '',
-            '仅统计面板已入账流量。查看详情：'.url('/usage'),
+            '仅统计面板已入账流量。查看详情：'.$this->usageUrl(),
         ]);
     }
 
@@ -104,7 +107,30 @@ class TelegramUsageService
                 '当前剩余：'.$this->remainingLabel($remaining, $quota),
                 '下次重置：'.$this->nextResetLabel($summary, $timezone, 'Y-m-d H:i'),
                 '统计时间：'.now($timezone)->format('Y-m-d H:i').'（'.$timezone.'）',
-                '查看用量：'.url('/usage'),
+                '查看用量：'.$this->usageUrl(),
+            ]),
+        ];
+    }
+
+    /** @return array{key: string, text: string}|null */
+    public function expiryReminder(User $member): ?array
+    {
+        $assignment = $member->assignment;
+        $expires = $assignment?->expires_at;
+        $now = CarbonImmutable::now('UTC');
+        if ($expires === null || $assignment->revoked_at || $expires->lte($now) || $expires->gt($now->addDays(3))) {
+            return null;
+        }
+
+        $timezone = SiteResetSetting::findOrFail(1)->business_timezone;
+
+        return [
+            'key' => 'expiry:'.$assignment->id.':'.$expires->timestamp,
+            'text' => implode("\n", [
+                'nanmonee 套餐即将到期',
+                '到期时间：'.$expires->setTimezone($timezone)->format('Y-m-d H:i').'（'.$timezone.'）',
+                '如需延期，请联系管理员。',
+                '查看用量：'.$this->usageUrl(),
             ]),
         ];
     }
@@ -200,6 +226,11 @@ class TelegramUsageService
         }
 
         return $label;
+    }
+
+    private function usageUrl(): string
+    {
+        return rtrim((string) config('app.url'), '/').route('usage', absolute: false);
     }
 
     private function formatInteger(int $value): string

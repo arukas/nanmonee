@@ -190,9 +190,10 @@ class TelegramBindingService
                     'user_id' => $user->id,
                     'telegram_user_id' => $ticket->telegram_user_id,
                     'chat_id' => $ticket->chat_id,
-                    'daily_enabled' => true,
-                    'announcement_enabled' => true,
+                    'daily_enabled' => $existingForUser?->daily_enabled ?? true,
+                    'announcement_enabled' => $existingForUser?->announcement_enabled ?? true,
                     'quota_alerts_enabled' => $existingForUser?->quota_alerts_enabled ?? false,
+                    'expiry_reminders_enabled' => $existingForUser?->expiry_reminders_enabled ?? false,
                     'version' => $nextVersion,
                 ]);
 
@@ -231,63 +232,84 @@ class TelegramBindingService
     {
         DB::transaction(function () use ($binding): void {
             $current = TelegramBinding::query()->lockForUpdate()->find($binding->id);
-            if ($current === null || ! ($current->daily_enabled || $current->announcement_enabled || $current->quota_alerts_enabled)) {
+            if ($current === null) {
                 return;
             }
 
-            $current->forceFill([
-                'daily_enabled' => false,
-                'announcement_enabled' => false,
-                'quota_alerts_enabled' => false,
-                'version' => $current->version + 1,
-            ])->save();
+            $columns = array_column(TelegramBinding::NOTIFICATION_PREFERENCES, 'column');
+            $current->fill(array_fill_keys($columns, false));
+            if ($current->isDirty()) {
+                $current->version++;
+                $current->save();
+            }
 
             $this->cancelPending($current->id);
         }, 5);
     }
 
-    public function updatePreferences(User $user, bool $daily, bool $announcement, ?bool $quotaAlerts = null): ?TelegramBinding
-    {
-        return DB::transaction(function () use ($user, $daily, $announcement, $quotaAlerts): ?TelegramBinding {
+    public function updatePreferences(
+        User $user,
+        bool $daily,
+        bool $announcement,
+        ?bool $quotaAlerts = null,
+        ?bool $expiryReminders = null,
+    ): ?TelegramBinding {
+        return DB::transaction(function () use ($user, $daily, $announcement, $quotaAlerts, $expiryReminders): ?TelegramBinding {
             $binding = TelegramBinding::query()->where('user_id', $user->id)->lockForUpdate()->first();
-            if ($binding === null) {
-                return null;
-            }
 
-            $binding->fill([
-                'daily_enabled' => $daily,
-                'announcement_enabled' => $announcement,
-                'quota_alerts_enabled' => $quotaAlerts ?? $binding->quota_alerts_enabled,
-            ]);
-            if (! $binding->isDirty()) {
-                return $binding;
-            }
-
-            if ($binding->isDirty(['daily_enabled', 'announcement_enabled'])) {
-                $binding->version++;
-            }
-
-            $binding->save();
-
-            if ($binding->wasChanged('daily_enabled') && ! $daily) {
-                $this->cancelKind($binding->id, TelegramDelivery::KIND_DAILY);
-            }
-
-            if ($binding->wasChanged('announcement_enabled') && ! $announcement) {
-                $this->cancelKind($binding->id, TelegramDelivery::KIND_ANNOUNCEMENT);
-            }
-
-            if ($binding->wasChanged('quota_alerts_enabled') && ! $binding->quota_alerts_enabled) {
-                $this->cancelKind($binding->id, TelegramDelivery::KIND_QUOTA_ALERT);
-            }
-
-            return $binding;
+            return $binding ? $this->savePreferences($binding, [
+                TelegramDelivery::KIND_DAILY => $daily,
+                TelegramDelivery::KIND_ANNOUNCEMENT => $announcement,
+                TelegramDelivery::KIND_QUOTA_ALERT => $quotaAlerts,
+                TelegramDelivery::KIND_EXPIRY_REMINDER => $expiryReminders,
+            ]) : null;
         }, 5);
     }
 
-    public function bindingForChat(int $chatId): ?TelegramBinding
+    /** @param array<string, bool|null> $values */
+    private function savePreferences(TelegramBinding $binding, array $values): TelegramBinding
     {
-        return TelegramBinding::query()->where('chat_id', $chatId)->first();
+        foreach ($values as $kind => $enabled) {
+            if ($enabled !== null) {
+                $binding->setAttribute(TelegramBinding::NOTIFICATION_PREFERENCES[$kind]['column'], $enabled);
+            }
+        }
+        if (! $binding->isDirty()) {
+            return $binding;
+        }
+
+        if ($binding->isDirty(['daily_enabled', 'announcement_enabled'])) {
+            $binding->version++;
+        }
+        $binding->save();
+
+        foreach ($values as $kind => $enabled) {
+            if ($enabled === false && $binding->wasChanged(TelegramBinding::NOTIFICATION_PREFERENCES[$kind]['column'])) {
+                $this->cancelKind($binding->id, $kind);
+            }
+        }
+
+        return $binding;
+    }
+
+    public function setPreference(TelegramBinding $binding, string $kind, bool $enabled): ?TelegramBinding
+    {
+        if (! isset(TelegramBinding::NOTIFICATION_PREFERENCES[$kind])) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($binding, $kind, $enabled): ?TelegramBinding {
+            $current = TelegramBinding::query()->whereRelation('user', 'is_active', true)
+                ->lockForUpdate()->find($binding->id);
+
+            return $current ? $this->savePreferences($current, [$kind => $enabled]) : null;
+        }, 5);
+    }
+
+    public function bindingForChat(int $chatId, int $telegramUserId): ?TelegramBinding
+    {
+        return TelegramBinding::query()->with('user')
+            ->where('chat_id', $chatId)->where('telegram_user_id', $telegramUserId)->first();
     }
 
     public function bindingForUser(User $user): ?TelegramBinding

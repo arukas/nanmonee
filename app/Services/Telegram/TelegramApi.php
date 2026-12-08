@@ -49,13 +49,14 @@ class TelegramApi
      * Send a plain-text message. Link previews are always disabled and no
      * parse mode is requested, so Telegram never interprets member content.
      */
-    public function sendMessage(int|string $chatId, string $text): TelegramResult
+    public function sendMessage(int|string $chatId, string $text, ?array $replyMarkup = null): TelegramResult
     {
         return $this->call('sendMessage', [
             'chat_id' => $chatId,
             'text' => $text,
             'disable_web_page_preview' => true,
             'link_preview_options' => ['is_disabled' => true],
+            ...($replyMarkup === null ? [] : ['reply_markup' => $replyMarkup]),
         ]);
     }
 

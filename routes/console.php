@@ -6,6 +6,7 @@ use App\Console\Commands\RefreshVpsNetworks;
 use App\Console\Commands\RenewDueCertificates;
 use App\Console\Commands\ScanTelegramDeliveries;
 use App\Console\Commands\SendTelegramDailyReports;
+use App\Console\Commands\SendTelegramExpiryReminders;
 use App\Console\Commands\SendTelegramQuotaAlerts;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,5 +20,6 @@ Schedule::command(ResetDueUsage::class)->name('usage:reset-due')->hourly()->with
 Schedule::command(ScanTelegramDeliveries::class)->name('telegram:scan')->everyMinute()->withoutOverlapping(5);
 Schedule::command(SendTelegramDailyReports::class)->name('telegram:daily-report')->everyMinute()->withoutOverlapping(5);
 Schedule::command(SendTelegramQuotaAlerts::class)->name('telegram:quota-alerts')->everyMinute()->withoutOverlapping(5);
+Schedule::command(SendTelegramExpiryReminders::class)->name('telegram:expiry-reminders')->everyMinute()->withoutOverlapping(5);
 Schedule::command(RefreshVpsNetworks::class)->name('vps:refresh-network')->everySixHours()->withoutOverlapping(5);
 Schedule::command(RenewDueCertificates::class)->name('certificates:renew-due')->hourly()->withoutOverlapping(15);

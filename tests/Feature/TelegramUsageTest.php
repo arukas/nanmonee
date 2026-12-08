@@ -318,12 +318,13 @@ class TelegramUsageTest extends TestCase
 
     private function webhook(string $text, int $chatId): void
     {
+        $senderId = TelegramBinding::query()->where('chat_id', $chatId)->value('telegram_user_id') ?? 900001;
         $update = [
             'update_id' => 8001,
             'message' => [
                 'message_id' => 1,
                 'chat' => ['id' => $chatId, 'type' => 'private'],
-                'from' => ['id' => 900001, 'is_bot' => false, 'first_name' => 'Member'],
+                'from' => ['id' => $senderId, 'is_bot' => false, 'first_name' => 'Member'],
                 'date' => now()->timestamp,
                 'text' => $text,
             ],

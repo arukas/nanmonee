@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Telegram 通知')
-@section('description', '绑定本人 Telegram，接收流量预警、每日用量和站内公告。')
+@section('description', '绑定本人 Telegram，接收流量预警、套餐到期提醒、每日用量和站内公告。')
 
 @section('content')
     <div class="content-grid">
@@ -22,6 +22,7 @@
                         <div><dt>每日用量</dt><dd>{{ $binding->daily_enabled ? '已开启' : '已关闭' }}</dd></div>
                         <div><dt>站内公告</dt><dd>{{ $binding->announcement_enabled ? '已开启' : '已关闭' }}</dd></div>
                         <div><dt>流量预警</dt><dd>{{ $binding->quota_alerts_enabled ? '已开启' : '已关闭' }}</dd></div>
+                        <div><dt>套餐到期提醒</dt><dd>{{ $binding->expiry_reminders_enabled ? '已开启' : '已关闭' }}</dd></div>
                     </dl>
 
                     <form class="form-stack" method="post" action="{{ route('telegram.preferences') }}">
@@ -44,6 +45,11 @@
                                 <input id="quota-alerts" name="quota_alerts" type="checkbox" value="1" @checked($binding->quota_alerts_enabled)>
                                 <span>流量预警（剩余低于 10% 或用尽时提醒）</span>
                             </label>
+                            <input type="hidden" name="expiry_reminders" value="0">
+                            <label class="checkbox-label" for="expiry-reminders">
+                                <input id="expiry-reminders" name="expiry_reminders" type="checkbox" value="1" @checked($binding->expiry_reminders_enabled)>
+                                <span>套餐到期提醒（到期前 3 天提醒）</span>
+                            </label>
                             <p class="field-hint">关闭分类会立即取消该分类尚未发送的提醒；之后重新开启即可恢复。</p>
                         </fieldset>
                         <div class="form-actions">
@@ -52,12 +58,34 @@
                     </form>
 
                     <div class="form-actions">
+                        @if ($botReady)
+                            <form method="post" action="{{ route('telegram.test') }}">
+                                @csrf
+                                <button class="button button-secondary" type="submit">发送测试通知</button>
+                            </form>
+                        @endif
                         <form method="post" action="{{ route('telegram.unbind') }}">
                             @csrf
                             @method('delete')
                             <button class="button button-danger" type="submit">解绑并停止全部推送</button>
                         </form>
                     </div>
+                    @if ($testDelivery)
+                        @php
+                            $testStatus = match ($testDelivery->status) {
+                                'pending', 'sending' => '发送中',
+                                'sent' => '已发送',
+                                'failed' => $testDelivery->error_code === 'blocked' ? '发送失败，请确认 Bot 可以私聊你' : '发送失败，请稍后再试',
+                                'unknown' => '送达状态待确认，请查看 Bot 私聊',
+                                'cancelled' => '已取消',
+                            };
+                        @endphp
+                        <p class="field-hint" role="status">最近的测试通知 <strong>{{ $testStatus }}</strong>
+                            @if (in_array($testDelivery->status, ['pending', 'sending'], true))
+                                <a href="{{ route('telegram.show') }}">刷新结果</a>
+                            @endif
+                        </p>
+                    @endif
                     <p class="field-hint">解绑会删除绑定并取消所有待发提醒，之后可以重新绑定。</p>
                 </div>
             @else
@@ -84,7 +112,7 @@
                     @if ($ticket->isScanned())
                         <p>已收到 Telegram {{ $ticket->maskedTelegramId() }} 的授权。确认后，该 Telegram 将绑定到当前账号。</p>
                         @if ($binding)
-                            <p class="field-hint">确认会替换当前绑定的 Telegram，并取消旧绑定的待发提醒。</p>
+                            <p class="field-hint">确认后会沿用当前通知偏好，并取消旧绑定的待发提醒。</p>
                         @endif
                         <div class="form-actions">
                             <form method="post" action="{{ route('telegram.confirm', $ticket) }}">
@@ -122,7 +150,7 @@
                         <h2>{{ $binding ? '更换绑定的 Telegram' : '生成绑定票据' }}</h2>
                     </div>
                     @if ($binding)
-                        <p class="muted">更换后，旧 Telegram 不再接收提醒，旧绑定的待发任务会被取消。</p>
+                        <p class="muted">新绑定会沿用当前通知偏好，旧绑定的待发提醒会被取消。</p>
                     @endif
                     <div class="form-actions">
                         <form method="post" action="{{ route('telegram.ticket') }}">

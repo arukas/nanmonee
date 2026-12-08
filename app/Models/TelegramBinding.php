@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property bool $quota_alerts_enabled
+ * @property bool $expiry_reminders_enabled
  * @property-read \App\Models\User $user
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding newQuery()
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereChatId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereDailyEnabled($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereExpiryRemindersEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereQuotaAlertsEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereTelegramUserId($value)
@@ -33,9 +35,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereVersion($value)
  * @mixin \Eloquent
  */
-#[Fillable(['user_id', 'telegram_user_id', 'chat_id', 'daily_enabled', 'announcement_enabled', 'quota_alerts_enabled', 'version'])]
+#[Fillable(['user_id', 'telegram_user_id', 'chat_id', 'daily_enabled', 'announcement_enabled', 'quota_alerts_enabled', 'expiry_reminders_enabled', 'version'])]
 class TelegramBinding extends Model
 {
+    public const array NOTIFICATION_PREFERENCES = [
+        TelegramDelivery::KIND_DAILY => ['column' => 'daily_enabled', 'label' => '日报'],
+        TelegramDelivery::KIND_ANNOUNCEMENT => ['column' => 'announcement_enabled', 'label' => '公告'],
+        TelegramDelivery::KIND_QUOTA_ALERT => ['column' => 'quota_alerts_enabled', 'label' => '流量预警'],
+        TelegramDelivery::KIND_EXPIRY_REMINDER => ['column' => 'expiry_reminders_enabled', 'label' => '到期提醒'],
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -43,12 +52,9 @@ class TelegramBinding extends Model
 
     public function allows(string $kind): bool
     {
-        return match ($kind) {
-            TelegramDelivery::KIND_DAILY => $this->daily_enabled,
-            TelegramDelivery::KIND_ANNOUNCEMENT => $this->announcement_enabled,
-            TelegramDelivery::KIND_QUOTA_ALERT => $this->quota_alerts_enabled,
-            default => false,
-        };
+        $preference = self::NOTIFICATION_PREFERENCES[$kind] ?? null;
+
+        return $preference !== null && (bool) $this->getAttribute($preference['column']);
     }
 
     public function maskedTelegramId(): string
@@ -76,6 +82,7 @@ class TelegramBinding extends Model
             'daily_enabled' => 'boolean',
             'announcement_enabled' => 'boolean',
             'quota_alerts_enabled' => 'boolean',
+            'expiry_reminders_enabled' => 'boolean',
             'version' => 'integer',
         ];
     }

@@ -48,6 +48,7 @@ class OperationHistory
         'usage:reset-due' => '自动周期重置', 'horizon:snapshot' => 'Horizon 指标快照',
         'telegram:scan' => 'Telegram 发送补扫', 'telegram:daily-report' => 'Telegram 每日用量',
         'telegram:quota-alerts' => 'Telegram 流量预警',
+        'telegram:expiry-reminders' => 'Telegram 到期提醒',
         'vps:refresh-network' => 'VPS 公开网络查询',
         'certificates:renew-due' => '证书自动续期',
     ];

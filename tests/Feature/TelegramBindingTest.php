@@ -160,7 +160,7 @@ class TelegramBindingTest extends TestCase
         $this->assertDatabaseCount('telegram_bindings', 1);
     }
 
-    public function test_rebinding_replaces_the_old_chat_cancels_its_tasks_and_bumps_the_version(): void
+    public function test_rebinding_preserves_preferences_and_cancels_old_chat_deliveries(): void
     {
         $this->enableBot();
         $user = User::factory()->create();
@@ -169,8 +169,13 @@ class TelegramBindingTest extends TestCase
             'telegram_user_id' => 9001,
             'chat_id' => 9001,
             'version' => 1,
+            'daily_enabled' => false,
+            'announcement_enabled' => false,
+            'quota_alerts_enabled' => true,
+            'expiry_reminders_enabled' => true,
         ]);
-        $pending = $this->pendingDelivery($binding, TelegramDelivery::KIND_DAILY);
+        $pending = $this->pendingDelivery($binding, TelegramDelivery::KIND_EXPIRY_REMINDER);
+        $test = $this->pendingDelivery($binding, TelegramDelivery::KIND_TEST);
 
         $this->signIn($user);
         $token = $this->createTicketToken();
@@ -182,6 +187,11 @@ class TelegramBindingTest extends TestCase
         $this->assertSame(9002, $new->chat_id);
         $this->assertSame(2, $new->version);
         $this->assertNotSame($binding->id, $new->id);
+        $this->assertFalse($new->daily_enabled);
+        $this->assertFalse($new->announcement_enabled);
+        $this->assertTrue($new->quota_alerts_enabled);
+        $this->assertTrue($new->expiry_reminders_enabled);
+        $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $test->fresh()->status);
         $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $pending->fresh()->status);
         $this->assertSame('unbound', $pending->fresh()->error_code);
     }

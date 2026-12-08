@@ -99,6 +99,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/telegram/ticket', [TelegramBindingController::class, 'cancelTicket'])->name('telegram.ticket.cancel');
     Route::post('/telegram/ticket/{ticket}/confirm', [TelegramBindingController::class, 'confirm'])->name('telegram.confirm');
     Route::patch('/telegram/preferences', [TelegramBindingController::class, 'updatePreferences'])->name('telegram.preferences');
+    Route::post('/telegram/test', [TelegramBindingController::class, 'sendTest'])
+        ->middleware('throttle:6,1,telegram-test:')->name('telegram.test');
     Route::delete('/telegram', [TelegramBindingController::class, 'destroy'])->name('telegram.unbind');
 
     Route::prefix('announcements')->name('announcements.')->group(function () {

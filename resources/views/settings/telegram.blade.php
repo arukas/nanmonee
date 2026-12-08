@@ -8,7 +8,7 @@
             'pending' => '待发送', 'sending' => '发送中', 'sent' => '已发送',
             'failed' => '发送失败', 'unknown' => '结果未知', 'cancelled' => '已取消',
         ];
-        $kindLabels = ['reply' => '命令回复', 'daily' => '日报', 'announcement' => '公告推送', 'quota_alert' => '流量预警'];
+        $kindLabels = ['reply' => '命令回复', 'daily' => '日报', 'announcement' => '公告推送', 'quota_alert' => '流量预警', 'expiry_reminder' => '到期提醒', 'test' => '测试通知'];
     @endphp
 
     <div class="content-grid">

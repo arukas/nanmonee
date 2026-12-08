@@ -2,10 +2,19 @@
 
 namespace App\Services\Telegram;
 
+use App\Models\TelegramBinding;
 use App\Models\TelegramSetting;
+use App\Models\User;
 
 class TelegramWebhookHandler
 {
+    private const array MENU_BUTTONS = [
+        '查用量' => 'usage',
+        '管理订阅' => 'subscription',
+        '通知设置' => 'notifications',
+        '返回主菜单' => 'menu',
+    ];
+
     public function __construct(
         private readonly TelegramDeliveryService $deliveries,
         private readonly TelegramBindingService $bindings,
@@ -54,25 +63,47 @@ class TelegramWebhookHandler
             return;
         }
 
-        [$command, $argument] = $this->parseCommand(is_string($message['text'] ?? null) ? $message['text'] : null);
+        $input = is_string($message['text'] ?? null) ? trim($message['text']) : '';
+        [$command, $argument] = $this->parseCommand($input);
+        $preference = $command === null ? $this->preferenceButton($input) : null;
+        $command ??= $preference === null ? (self::MENU_BUTTONS[$input] ?? null) : 'notifications';
         if ($command === null) {
+            return;
+        }
+
+        $binding = $this->bindings->bindingForChat($chatId, $telegramUserId);
+        if (in_array($command, ['usage', 'subscription', 'notifications', 'menu'], true)) {
+            if ($preference !== null && $binding?->user?->is_active) {
+                [$kind, $enabled] = $preference;
+                $binding = $this->bindings->setPreference($binding, $kind, $enabled);
+            }
+
+            [$text, $markup] = $this->memberReply($command, $binding);
+            $this->deliveries->queueReply($updateId, $chatId, $text, $markup, $binding?->user?->is_active ? $binding : null);
+
             return;
         }
 
         $text = match ($command) {
             'help' => $this->helpText($settings),
-            'start' => $this->startText($argument, $telegramUserId, $chatId),
-            'stop' => $this->stopText($chatId),
-            'usage' => $this->usageText($chatId),
+            'start' => $this->startText($argument, $telegramUserId, $chatId, $binding),
+            'stop' => $this->stopText($binding),
             default => "未知命令。\n\n".$this->helpText($settings),
         };
 
-        $this->deliveries->queueReply($updateId, $chatId, $text);
+        $showMenu = $binding?->user?->is_active && ($command === 'help' || ($command === 'start' && $argument === ''));
+        $this->deliveries->queueReply(
+            $updateId,
+            $chatId,
+            $text,
+            $showMenu ? $this->mainKeyboard($binding->user) : null,
+            $showMenu ? $binding : null,
+        );
     }
 
-    private function startText(string $argument, int $telegramUserId, int $chatId): string
+    private function startText(string $argument, int $telegramUserId, int $chatId, ?TelegramBinding $binding): string
     {
-        $site = url('/telegram');
+        $site = $this->panelUrl('telegram.show');
 
         if ($argument !== '') {
             $result = $this->bindings->scan($argument, $telegramUserId, $chatId);
@@ -87,47 +118,117 @@ class TelegramWebhookHandler
             };
         }
 
-        $binding = $this->bindings->bindingForChat($chatId);
+        if ($binding?->user?->is_active) {
+            return '你的 Telegram 已绑定 nanmonee 账号（'.$binding->maskedTelegramId()."）。\n在下方菜单查看用量或设置通知。网页入口：".$site;
+        }
+
         if ($binding !== null) {
-            return '你的 Telegram 已绑定 nanmonee 账号（'.$binding->maskedTelegramId()."）。\n可在网站调整通知偏好：".$site;
+            return '账号已停用，请联系管理员。';
         }
 
         return "当前 Telegram 尚未绑定账号。\n请先登录网站生成绑定票据：".$site."\n然后私聊我发送 /start <票据>。";
     }
 
-    private function stopText(int $chatId): string
+    private function stopText(?TelegramBinding $binding): string
     {
-        $binding = $this->bindings->bindingForChat($chatId);
         if ($binding === null) {
             return '当前 Telegram 未绑定账号，无需停止推送。';
         }
 
         $this->bindings->unsubscribeAll($binding);
 
-        return '已停止全部私人推送。可在网站重新开启：'.url('/telegram');
+        return '已停止全部私人推送。发送 /notifications 可重新开启。';
     }
 
-    private function usageText(int $chatId): string
+    /** @return array{string, array|null} */
+    private function memberReply(string $command, ?TelegramBinding $binding): array
     {
-        $binding = $this->bindings->bindingForChat($chatId);
         if ($binding === null) {
-            return '当前 Telegram 尚未绑定账号，无法查询用量。请先登录网站绑定：'.url('/telegram');
+            return ['当前 Telegram 尚未绑定账号。请先登录网站绑定：'.$this->panelUrl('telegram.show'), null];
         }
 
-        if (! $binding->user->is_active) {
-            return '账号已停用，无法查询用量。请联系管理员。';
+        if (! $binding->user?->is_active) {
+            return ['账号已停用，无法操作。请联系管理员。', null];
         }
 
-        return $this->usage->usageText($binding->user);
+        return match ($command) {
+            'usage' => [$this->usage->usageText($binding->user), $this->mainKeyboard($binding->user)],
+            'subscription' => $this->subscriptionReply($binding->user),
+            'notifications' => $this->notificationReply($binding),
+            default => ['请选择下方功能。', $this->mainKeyboard($binding->user)],
+        };
     }
 
-    private function parseCommand(?string $text): array
+    /** @return array{string, array|null} */
+    private function subscriptionReply(User $user): array
     {
-        if ($text === null || ! str_starts_with(ltrim($text), '/')) {
+        if ($user->cannot('viewSubscription', User::class)) {
+            return ['当前账号没有个人订阅。', $this->mainKeyboard($user)];
+        }
+
+        return [
+            '登录面板后可复制订阅地址和查看客户端配置。',
+            ['inline_keyboard' => [[['text' => '打开订阅管理', 'url' => $this->panelUrl('subscription.show')]]]],
+        ];
+    }
+
+    /** @return array{string, array} */
+    private function notificationReply(TelegramBinding $binding): array
+    {
+        $lines = ['通知设置'];
+        $buttons = [];
+        foreach (TelegramBinding::NOTIFICATION_PREFERENCES as $kind => ['label' => $label]) {
+            $enabled = $binding->allows($kind);
+            $lines[] = $label.'：'.($enabled ? '已开启' : '已关闭');
+            $buttons[] = ($enabled ? '关闭' : '开启').$label;
+        }
+
+        return [implode("\n", $lines), $this->keyboard([...array_chunk($buttons, 2), ['返回主菜单']])];
+    }
+
+    /** @return array{string, bool}|null */
+    private function preferenceButton(string $text): ?array
+    {
+        foreach (TelegramBinding::NOTIFICATION_PREFERENCES as $kind => ['label' => $label]) {
+            if ($text === '开启'.$label) {
+                return [$kind, true];
+            }
+            if ($text === '关闭'.$label) {
+                return [$kind, false];
+            }
+        }
+
+        return null;
+    }
+
+    private function mainKeyboard(User $user): array
+    {
+        return $this->keyboard([
+            $user->can('viewSubscription', User::class) ? ['查用量', '管理订阅'] : ['查用量'],
+            ['通知设置'],
+        ]);
+    }
+
+    private function keyboard(array $rows): array
+    {
+        return [
+            'keyboard' => array_map(fn (array $row): array => array_map(fn (string $text): array => ['text' => $text], $row), $rows),
+            'resize_keyboard' => true,
+        ];
+    }
+
+    private function panelUrl(string $route): string
+    {
+        return rtrim((string) config('app.url'), '/').route($route, absolute: false);
+    }
+
+    private function parseCommand(string $text): array
+    {
+        if (! str_starts_with($text, '/')) {
             return [null, ''];
         }
 
-        $parts = preg_split('/\s+/', trim($text), 2) ?: [];
+        $parts = preg_split('/\s+/', $text, 2) ?: [];
         $raw = substr($parts[0], 1);
         $command = strtolower(explode('@', $raw, 2)[0]);
 
@@ -142,12 +243,15 @@ class TelegramWebhookHandler
             $name.' 使用说明',
             '',
             '/help 查看本说明',
-            '/start 绑定 Telegram 通知',
+            '/start 查看主菜单或绑定指引',
             '/start <票据> 完成网站生成的绑定票据',
             '/stop 停止全部私人推送',
             '/usage 查询今日与当前周期用量',
+            '/subscription 打开订阅管理',
+            '/notifications 调整或恢复通知',
+            '/menu 返回主菜单',
             '',
-            '绑定与推送偏好请登录网站后设置：'.url('/telegram'),
+            '网页登录和绑定入口：'.$this->panelUrl('telegram.show'),
         ]);
     }
 }

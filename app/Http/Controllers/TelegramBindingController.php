@@ -3,16 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\TelegramBindingTicket;
+use App\Models\TelegramDelivery;
 use App\Models\TelegramSetting;
 use App\Services\Telegram\TelegramBindingService;
+use App\Services\Telegram\TelegramDeliveryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TelegramBindingController extends Controller
 {
-    public function __construct(private readonly TelegramBindingService $bindings)
-    {
+    public function __construct(
+        private readonly TelegramBindingService $bindings,
+        private readonly TelegramDeliveryService $deliveries,
+    ) {
     }
 
     public function show(Request $request): View
@@ -42,6 +46,8 @@ class TelegramBindingController extends Controller
         return view('telegram.show', [
             'settings' => $settings,
             'binding' => $binding,
+            'testDelivery' => $binding ? TelegramDelivery::query()
+                ->where('kind', TelegramDelivery::KIND_TEST)->where('binding_id', $binding->id)->latest('id')->first() : null,
             'ticket' => $ticket,
             'token' => $token,
             'botReady' => $this->bindings->isReady($settings),
@@ -75,7 +81,7 @@ class TelegramBindingController extends Controller
         if ($result['code'] === TelegramBindingService::CONFIRM_BOUND) {
             $request->session()->forget('telegram_ticket');
 
-            return redirect()->route('telegram.show')->with('status', 'Telegram 已绑定，默认接收日报与公告私聊。');
+            return redirect()->route('telegram.show')->with('status', 'Telegram 已绑定。你可以发送测试通知确认收件。');
         }
 
         $message = match ($result['code']) {
@@ -102,6 +108,7 @@ class TelegramBindingController extends Controller
         $request->validate([
             ...TelegramBindingService::PREFERENCE_RULES,
             'quota_alerts' => ['sometimes', 'boolean'],
+            'expiry_reminders' => ['sometimes', 'boolean'],
         ]);
 
         $binding = $this->bindings->updatePreferences(
@@ -109,6 +116,7 @@ class TelegramBindingController extends Controller
             $request->boolean('daily'),
             $request->boolean('announcement'),
             $request->has('quota_alerts') ? $request->boolean('quota_alerts') : null,
+            $request->has('expiry_reminders') ? $request->boolean('expiry_reminders') : null,
         );
 
         if ($binding === null) {
@@ -116,6 +124,31 @@ class TelegramBindingController extends Controller
         }
 
         return back()->with('status', '提醒偏好已保存。');
+    }
+
+    public function sendTest(Request $request): RedirectResponse
+    {
+        $binding = $this->bindings->bindingForUser($request->user());
+        if ($binding === null) {
+            return redirect()->route('telegram.show')->withErrors(['telegram' => '请先绑定 Telegram。']);
+        }
+
+        $settings = TelegramSetting::current();
+        if (! $this->bindings->isReady($settings) || ! $settings->bot_id) {
+            return redirect()->route('telegram.show')->withErrors(['telegram' => 'Telegram Bot 暂时不可用，请稍后再试。']);
+        }
+
+        $delivery = $this->deliveries->queuePrivatePush(
+            $settings,
+            $binding,
+            TelegramDelivery::KIND_TEST,
+            'test:'.$binding->id.':'.intdiv(now()->timestamp, 60),
+            "nanmonee 测试通知\n此消息用于确认你的 Telegram 私聊通知可以送达。",
+        );
+
+        return redirect()->route('telegram.show')->with('status', $delivery->wasRecentlyCreated
+            ? '已提交测试通知。'
+            : '本分钟已有测试通知，可查看最近的发送状态。');
     }
 
     public function destroy(Request $request): RedirectResponse

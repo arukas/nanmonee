@@ -17,7 +17,7 @@ class TelegramDeliveryService
      * Create a one-off reply for an inbound update. The update ID makes the
      * record idempotent if Telegram retries the same webhook delivery.
      */
-    public function queueReply(int $updateId, int $chatId, string $text): ?TelegramDelivery
+    public function queueReply(int $updateId, int $chatId, string $text, ?array $replyMarkup = null, ?TelegramBinding $binding = null): ?TelegramDelivery
     {
         $settings = TelegramSetting::current();
         if (! $settings->bot_id || ! $settings->hasToken()) {
@@ -29,12 +29,37 @@ class TelegramDeliveryService
             'kind' => TelegramDelivery::KIND_REPLY,
             'dedupe_key' => 'reply:'.$settings->bot_id.':'.$updateId,
             'chat_id' => $chatId,
+            'binding_id' => $binding?->id,
             'setting_version' => $settings->version,
             'text' => $text,
+            'reply_markup' => $replyMarkup,
             'status' => TelegramDelivery::STATUS_PENDING,
         ]);
 
         $this->enqueue($delivery);
+
+        return $delivery;
+    }
+
+    public function queuePrivatePush(
+        TelegramSetting $settings,
+        TelegramBinding $binding,
+        string $kind,
+        string $key,
+        string $text,
+    ): TelegramDelivery {
+        $delivery = TelegramDelivery::query()->firstOrCreate(['dedupe_key' => $key], [
+            'bot_id' => $settings->bot_id,
+            'kind' => $kind,
+            'chat_id' => $binding->chat_id,
+            'binding_id' => $binding->id,
+            'setting_version' => $settings->version,
+            'text' => $text,
+            'status' => TelegramDelivery::STATUS_PENDING,
+        ]);
+        if ($delivery->wasRecentlyCreated) {
+            $this->enqueue($delivery);
+        }
 
         return $delivery;
     }
@@ -107,7 +132,7 @@ class TelegramDeliveryService
             return $this->retry($delivery, $throttleDelay);
         }
 
-        $result = (new TelegramApi($settings->token))->sendMessage($delivery->chat_id, $delivery->text);
+        $result = (new TelegramApi($settings->token))->sendMessage($delivery->chat_id, $delivery->text, $delivery->reply_markup);
 
         if ($result->ok) {
             $delivery->forceFill([
@@ -199,8 +224,10 @@ class TelegramDeliveryService
     protected function audienceCancellation(TelegramDelivery $delivery): ?string
     {
         return match ($delivery->kind) {
-            TelegramDelivery::KIND_REPLY => null,
-            TelegramDelivery::KIND_DAILY, TelegramDelivery::KIND_QUOTA_ALERT => $this->bindingCancellation($delivery, $delivery->kind),
+            TelegramDelivery::KIND_REPLY => $delivery->binding_id === null
+                ? null
+                : $this->bindingCancellation($delivery, $delivery->kind),
+            TelegramDelivery::KIND_DAILY, TelegramDelivery::KIND_QUOTA_ALERT, TelegramDelivery::KIND_EXPIRY_REMINDER, TelegramDelivery::KIND_TEST => $this->bindingCancellation($delivery, $delivery->kind),
             TelegramDelivery::KIND_ANNOUNCEMENT => $delivery->binding_id === null
                 ? $this->announcementCancellation($delivery)
                 : $this->bindingCancellation($delivery, TelegramDelivery::KIND_ANNOUNCEMENT),
@@ -235,6 +262,10 @@ class TelegramDeliveryService
             return 'member_inactive';
         }
 
+        if (in_array($kind, [TelegramDelivery::KIND_REPLY, TelegramDelivery::KIND_TEST], true)) {
+            return null;
+        }
+
         if (! $binding->allows($kind)) {
             return 'unsubscribed';
         }
@@ -242,6 +273,11 @@ class TelegramDeliveryService
         if ($kind === TelegramDelivery::KIND_QUOTA_ALERT
             && (app(TelegramUsageService::class)->quotaAlert($binding->user)['key'] ?? null) !== $delivery->dedupe_key) {
             return 'quota_changed';
+        }
+
+        if ($kind === TelegramDelivery::KIND_EXPIRY_REMINDER
+            && (app(TelegramUsageService::class)->expiryReminder($binding->user)['key'] ?? null) !== $delivery->dedupe_key) {
+            return 'expiry_changed';
         }
 
         return null;

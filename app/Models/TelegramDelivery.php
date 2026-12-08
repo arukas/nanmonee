@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $queued_at
+ * @property array<array-key, mixed>|null $reply_markup
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery query()
@@ -44,6 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereKind($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereLastAttemptAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereQueuedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereReplyMarkup($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereReportDate($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereSentAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramDelivery whereSettingVersion($value)
@@ -55,7 +57,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Fillable([
     'bot_id', 'kind', 'dedupe_key', 'chat_id', 'binding_id', 'binding_version', 'setting_version',
-    'report_date', 'announcement_id', 'announcement_operation_id', 'text', 'status', 'attempts',
+    'report_date', 'announcement_id', 'announcement_operation_id', 'text', 'reply_markup', 'status', 'attempts',
     'last_attempt_at', 'sent_at', 'telegram_message_id', 'error_code',
 ])]
 class TelegramDelivery extends Model
@@ -80,6 +82,10 @@ class TelegramDelivery extends Model
 
     public const string KIND_QUOTA_ALERT = 'quota_alert';
 
+    public const string KIND_EXPIRY_REMINDER = 'expiry_reminder';
+
+    public const string KIND_TEST = 'test';
+
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
@@ -100,6 +106,7 @@ class TelegramDelivery extends Model
             'setting_version' => 'integer',
             'announcement_id' => 'integer',
             'announcement_operation_id' => 'integer',
+            'reply_markup' => 'array',
             'attempts' => 'integer',
             'telegram_message_id' => 'integer',
             'queued_at' => 'datetime',
