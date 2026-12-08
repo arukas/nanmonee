@@ -64,17 +64,43 @@ class AdminMcpTokenController extends Controller
         ])->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
     }
 
-    public function destroy(Request $request, string $token): RedirectResponse
+    public function renew(Request $request, string $token): RedirectResponse
     {
         abort_unless(config('admin-mcp.enabled') === true, 404);
+        $data = $request->validate([
+            'renew_days' => ['required', 'integer', Rule::in(AdminMcpToken::LIFETIMES)],
+            'expected_expiry' => ['required', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($request, $token, $data): void {
+            $owner = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($owner->is_active && $owner->is_admin && $owner->auth_version === $request->user()->auth_version, 403);
+            $current = $this->ownedTokenForUpdate($owner, $token);
+            if (! $current->canRenew($owner) || $current->expires_at->timestamp !== (int) $data['expected_expiry']) {
+                throw ValidationException::withMessages(['renew_days' => 'Token 状态或到期时间已变化，请刷新后查看可续期的 Token。']);
+            }
+
+            $base = $current->expires_at->max(now());
+            $current->forceFill(['expires_at' => $base->addDays((int) $data['renew_days'])])->save();
+            AdminMcpCall::record($current, 'token_renew', 'ok', (string) $current->id);
+        }, 5);
+
+        return redirect()->route('settings.mcp.index')->with('status', 'MCP Token 已续期。');
+    }
+
+    private function ownedTokenForUpdate(User $owner, string $token): AdminMcpToken
+    {
         $id = filter_var($token, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         abort_if($id === false, 404);
 
-        DB::transaction(function () use ($request, $id): void {
-            $token = AdminMcpToken::query()
-                ->where('user_id', $request->user()->id)
-                ->lockForUpdate()
-                ->findOrFail($id);
+        return AdminMcpToken::query()->where('user_id', $owner->id)->lockForUpdate()->findOrFail($id);
+    }
+
+    public function destroy(Request $request, string $token): RedirectResponse
+    {
+        abort_unless(config('admin-mcp.enabled') === true, 404);
+        DB::transaction(function () use ($request, $token): void {
+            $token = $this->ownedTokenForUpdate($request->user(), $token);
             if ($token->revoked_at === null) {
                 $token->forceFill(['revoked_at' => now()])->save();
                 AdminMcpCall::record($token, 'token_revoke', 'ok', (string) $token->id);

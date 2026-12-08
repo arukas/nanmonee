@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('settings/mcp')->name('settings.mcp.')->can('viewAny', User::class)->group(function () {
         Route::get('/', [AdminMcpTokenController::class, 'index'])->name('index');
         Route::post('/', [AdminMcpTokenController::class, 'store'])->middleware('throttle:10,1,admin-mcp-issue:')->name('store');
+        Route::patch('/{token}/renew', [AdminMcpTokenController::class, 'renew'])->whereNumber('token')->name('renew');
         Route::delete('/{token}', [AdminMcpTokenController::class, 'destroy'])->whereNumber('token')->name('destroy');
     });
 

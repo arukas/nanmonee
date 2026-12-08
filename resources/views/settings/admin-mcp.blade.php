@@ -43,6 +43,9 @@
 
     <section class="panel">
         <div class="section-heading"><h2>我的 Token</h2></div>
+        <p class="field-hint">剩余不足 3 天可续期。有效 Token 从原到期时间顺延，已过期的从续期时起算。</p>
+        @error('renew_days') <p class="field-error" role="alert">{{ $message }}</p> @enderror
+        @error('expected_expiry') <p class="field-error" role="alert">请刷新后重试。</p> @enderror
         <div class="table-scroll">
             <table class="table-cards">
                 <thead>
@@ -60,6 +63,19 @@
                             <td data-label="最近使用（UTC）"><span class="table-cell-value">{{ $token->last_used_at?->utc()->format('Y-m-d H:i') ?? '未使用' }}</span></td>
                             <td data-label="撤销（UTC）"><span class="table-cell-value">{{ $token->revoked_at?->utc()->format('Y-m-d H:i') ?? '—' }}</span></td>
                             <td data-label="操作">
+                                @if ($token->canRenew(auth()->user()))
+                                    <form method="post" class="form-actions" action="{{ route('settings.mcp.renew', $token->id) }}">
+                                        @csrf
+                                        @method('patch')
+                                        <input type="hidden" name="expected_expiry" value="{{ $token->expires_at->timestamp }}">
+                                        <select name="renew_days" aria-label="{{ $token->name }} 续期天数">
+                                            @foreach (\App\Models\AdminMcpToken::LIFETIMES as $days)
+                                                <option value="{{ $days }}" @selected($days === 30)>{{ $days }} 天</option>
+                                            @endforeach
+                                        </select>
+                                        <button class="button button-secondary" type="submit" aria-label="续期 {{ $token->name }}">续期</button>
+                                    </form>
+                                @endif
                                 @if ($token->revoked_at === null)
                                     <form method="post" action="{{ route('settings.mcp.destroy', $token->id) }}">
                                         @csrf

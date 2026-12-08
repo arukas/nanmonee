@@ -123,6 +123,7 @@
 | `GET, HEAD /s/{token}` | `subscriptions.legacy.path` | 成员订阅交付 | 订阅 Token | 原订阅测试 |
 | `GET, HEAD /settings/mcp` | `settings.mcp.index` | 网页 Token 列表 | 启用管理员 / 本人 | AdminMcpTest · 列表与归属 |
 | `POST /settings/mcp` | `settings.mcp.store` | 网页 Token 签发 | 启用管理员 / 会话与 CSRF | AdminMcpTest · 签发与权限 |
+| `PATCH /settings/mcp/{token}/renew` | `settings.mcp.renew` | 网页 Token 续期，按 1、7、30、90 或 365 天顺延；过期从当前时刻起算 | 启用管理员 / 会话与 CSRF / 本人 / 剩余不足 3 天或已过期 | AdminMcpTest · 续期窗口、归属、撤销与重复提交 |
 | `DELETE /settings/mcp/{token}` | `settings.mcp.destroy` | 网页 Token 撤销 | 启用管理员 / 会话与 CSRF / 本人 | AdminMcpTest · 即时撤销 |
 | `GET, HEAD /settings/reset` | `settings.reset.edit` | site_reset_get | 查询 / SiteResetSettingPolicy::update | AdminMcpSiteTest |
 | `PUT /settings/reset` | `settings.reset.update` | site_reset_update | 管理 / SiteResetSettingPolicy::update | AdminMcpSiteTest |

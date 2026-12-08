@@ -291,7 +291,7 @@ class SiteTools
             'source' => ['sometimes', Rule::in(['web', 'mcp'])],
             'tool' => ['sometimes', 'string', 'max:64'],
         ]);
-        $webTools = ['token_issue', 'token_revoke'];
+        $webTools = ['token_issue', 'token_renew', 'token_revoke'];
         $page = AdminMcpCall::query()->where('actor_id', $request->user()->id)
             ->when($data['token_id'] ?? null, fn ($query, $id) => $query->where('admin_mcp_token_id', $id))
             ->when(($data['source'] ?? null) === 'web', fn ($query) => $query->whereIn('tool', $webTools))

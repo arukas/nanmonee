@@ -39,6 +39,61 @@ class AdminMcpTest extends TestCase
         $this->assertDatabaseCount('admin_mcp_tokens', 0);
     }
 
+    public function test_admin_can_issue_a_token_for_365_days(): void
+    {
+        $this->freezeSecond();
+        $this->signIn(User::factory()->admin()->create())
+            ->get(route('settings.mcp.index'))->assertOk()->assertSee('365 天');
+        $this->post(route('settings.mcp.store'), ['name' => '年度客户端', 'days' => '365'])->assertOk();
+
+        $this->assertTrue(AdminMcpToken::sole()->expires_at->equalTo(now()->addDays(365)));
+    }
+
+    public function test_renewal_window_preserves_remaining_time_and_repeated_submissions_do_not_extend_twice(): void
+    {
+        $this->freezeSecond();
+        $owner = User::factory()->admin()->create();
+        [$plain, $token] = $this->issueMcpToken($owner);
+        $token->forceFill(['expires_at' => now()->addDays(3)])->save();
+        $url = route('settings.mcp.renew', $token->id);
+        $data = ['renew_days' => '1', 'expected_expiry' => $token->expires_at->timestamp];
+        $this->get(route('settings.mcp.index'))->assertDontSee($url);
+        $this->patch($url, $data)->assertSessionHasErrors('renew_days');
+        $this->travel(1)->seconds();
+        $this->get(route('settings.mcp.index'))->assertSee($url);
+        $this->signIn(User::factory()->admin()->create())->patch($url, $data)->assertNotFound();
+        $this->signIn($owner)->patch($url, $data)->assertRedirect(route('settings.mcp.index'));
+        $this->assertTrue($token->fresh()->expires_at->equalTo($token->expires_at->addDay()));
+        $this->mcp('tools/list', $plain)->assertOk();
+
+        $this->travel(2)->days();
+        $this->patch($url, $data)->assertSessionHasErrors('renew_days');
+        $this->assertSame(1, DB::table('admin_mcp_calls')->where('tool', 'token_renew')->count());
+    }
+
+    public function test_expired_token_renews_from_now_but_revoked_and_invalidated_tokens_cannot_renew(): void
+    {
+        $this->freezeSecond();
+        $owner = User::factory()->admin()->create();
+        [$plain, $token] = $this->issueMcpToken($owner);
+        $token->forceFill(['expires_at' => now()->subMonth()])->save();
+        $url = route('settings.mcp.renew', $token->id);
+        $data = ['renew_days' => 365, 'expected_expiry' => $token->expires_at->timestamp];
+        $this->mcp('tools/list', $plain)->assertUnauthorized();
+        $this->patch($url, [...$data, 'renew_days' => 366])->assertSessionHasErrors('renew_days');
+        $this->patch($url, $data)->assertRedirect(route('settings.mcp.index'));
+        $this->assertTrue($token->fresh()->expires_at->equalTo(now()->addDays(365)));
+        $this->mcp('tools/list', $plain)->assertOk();
+
+        $token->forceFill(['expires_at' => now(), 'revoked_at' => now()])->save();
+        $data['expected_expiry'] = $token->expires_at->timestamp;
+        $this->patch($url, $data)->assertSessionHasErrors('renew_days');
+        $this->get(route('settings.mcp.index'))->assertDontSee($url);
+        $token->forceFill(['revoked_at' => null, 'auth_version' => $owner->auth_version - 1])->save();
+        $this->patch($url, $data)->assertSessionHasErrors('renew_days');
+        $this->assertSame(1, DB::table('admin_mcp_calls')->where('tool', 'token_renew')->count());
+    }
+
     public function test_issuance_reveals_token_once_and_ownership_controls_listing_and_revocation(): void
     {
         $owner = User::factory()->admin()->create();

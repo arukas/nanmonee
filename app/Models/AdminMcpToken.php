@@ -52,9 +52,15 @@ class AdminMcpToken extends Model
         self::OPERATIONS => '基础设施运维',
     ];
 
-    public const LIFETIMES = [1, 7, 30, 90];
+    public const LIFETIMES = [1, 7, 30, 90, 365];
     public const PREFIX = 'nm_mcp_';
     public const PATTERN = '/\Anm_mcp_[0-9a-f]{64}\z/D';
+
+    public function canRenew(User $owner): bool
+    {
+        return $this->user_id === $owner->id && $this->auth_version === $owner->auth_version
+            && $this->revoked_at === null && $this->expires_at->lt(now()->addDays(3));
+    }
 
     public function user(): BelongsTo
     {
