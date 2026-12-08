@@ -1,7 +1,7 @@
 # Telegram Bot
 
-> 状态：T45—T50 已完成并部署到 panel-host 正式面板；T51 审计修复已完成并提交推送，但未发布生产。
-> 范围：本文描述站点 Bot 接入、Webhook、投递基础、成员绑定、通知偏好、公告目标发现、每日用量、公告推送与最终发布边界。
+> T45—T50 已完成并发布。T52 流量预警已验收，见[开发交接](../agent-handoff.md)。
+> 范围：本文描述站点 Bot 接入、Webhook、投递基础、成员绑定、通知偏好、公告目标发现、每日用量、流量预警、公告推送与最终发布边界。
 
 ## 入口与权限
 
@@ -31,7 +31,7 @@
 | `telegram_setting_operations` | 管理员导入、换 Token、启停、Webhook 注册/删除的审计；不保存 Token 或密钥 |
 | `telegram_updates` | 按 `bot_id + update_id` 唯一去重；只存 kind 和时间，不存原始 Update 或聊天内容 |
 | `telegram_deliveries` | 去重键、类型、状态、chat ID、绑定/配置/日报/公告关联、文本快照、尝试次数、`queued_at` 入队租约、`telegram_message_id`、安全错误码 |
-| `telegram_bindings` | 成员与私聊的一对一绑定：`user_id`、`telegram_user_id`、`chat_id` 三者各自唯一；`daily_enabled`、`announcement_enabled`、`version`、时间戳 |
+| `telegram_bindings` | 成员与私聊的一对一绑定：`user_id`、`telegram_user_id`、`chat_id` 三者各自唯一；`daily_enabled`、`announcement_enabled`、`quota_alerts_enabled`、`version`、时间戳 |
 | `telegram_binding_tickets` | 10 分钟一次性票据：只存 `token_hash`，记录发起成员、`expires_at`、`scanned_at`、`used_at` 与私聊授权时写入的 Telegram ID / chat ID |
 | `telegram_chats` | 已发现的群组/频道候选：数字 `chat_id` 唯一、类型、标题/用户名、Bot 状态、`can_post_messages`、升级目标、来源、最近事件/核验时间与安全错误码；是否启用由 `telegram_settings.announcement_chat_id` 单独决定 |
 
@@ -52,7 +52,7 @@
 - `POST /api/telegram/webhook`，使用 `api` 中间件，另加 `telegram-webhook` 限流（每 IP 每分钟 240 次）。
 - 校验顺序：来源密钥（`hash_equals`）→ Bot 身份存在 → 请求体不超过 `max_webhook_bytes`（默认 64 KiB）→ `update_id` 必须是整数。失败分别返回 403 / 403 / 413 / 400。
 - 有效请求在事务内 `insertOrIgnore` 收据；只有首次插入且环境与面板都开启时才处理。有效请求始终返回 `200 {"ok":true}`，让 Telegram 不重试；处理异常由应用日志与后续任务兜底。
-- `message` 只接受私聊、非 Bot、以 `/` 开头的文本。`/help` 返回说明；`/start` 无参数时说明绑定入口或回报已绑定；`/start <票据>` 只记录授权并提示回网站确认；`/stop` 关闭日报与公告两类私人推送并取消待发；未知命令追加提示。群/频道消息目前只记收据，不回复（T47 再扩展）。
+- `message` 只接受私聊、非 Bot、以 `/` 开头的文本。`/help` 返回说明；`/start` 无参数时说明绑定入口或回报已绑定；`/start <票据>` 只记录授权并提示回网站确认；`/stop` 关闭全部私人推送并取消待发；未知命令追加提示。群/频道消息目前只记收据，不回复（T47 再扩展）。
 - 绑定票据只保存 SHA-256 哈希；原始票据只出现在生成后的网页和 Telegram `?start=` 深链中，不写日志、不写收据。
 - `my_chat_member` 交给公告目标服务记录 Bot 加入、提升、降权、移除，不回复消息；`message.migrate_to_chat_id` 记录普通群升级目标，不自动切换。
 - 不保存原始 Update、聊天正文、Bot Token 或 Telegram 错误描述。
@@ -64,9 +64,9 @@
 2. **私聊授权**：成员用本人 Telegram 私聊 Bot 发送 `/start <token>`。服务端按哈希查票据，校验未使用、未过期，且该 `chat_id`/`telegram_user_id` 未被其他成员占用；只记录 `scanned_at`、Telegram ID 与 chat ID，不直接建立绑定。
 3. **网页确认**：成员回到 `/telegram` 刷新，页面显示脱敏的 Telegram ID（末四位）；点击确认后，服务端在事务内复核票据、chat 占用与成员状态，建立或替换绑定，标记票据已用，并清理该成员其他未使用票据。
 4. **一对一**：`user_id`、`chat_id`、`telegram_user_id` 都有唯一约束。换绑会删除旧绑定、取消旧绑定的待发记录，新绑定 `version` 从旧值加一；旧待发不会转给新 chat。
-5. **分类偏好**：日报和公告各自开关；关闭某一类会取消该类尚未发送的记录并递增 `version`。关闭全部等同于不再接收私人推送，但保留绑定。
-6. **解绑 / 停止**：网页解绑删除绑定并取消待发；私聊 `/stop` 把两类偏好置为关闭、递增版本并取消待发，绑定保留，可回网页重新开启。
-7. **旧任务隔离**：私聊类投递在发送前校验绑定仍存在、`binding_version` 一致、chat 一致、成员有效且该分类仍开启；任一不满足即取消，不发起 HTTP。
+5. 日报、公告和流量预警各有独立开关。关闭一类会取消该类待发记录。流量预警默认关闭，换绑时沿用该开关。
+6. 网页解绑会删除绑定并取消待发。私聊 `/stop` 关闭全部私人推送并保留绑定，成员可以回网页重新开启。
+7. 私聊投递在发送前核对原绑定、chat、成员状态和分类开关。日报和公告还会核对绑定版本，流量预警会核对当前流量周期和预警档位。
 
 
 ## 公告目标发现与配置
@@ -90,6 +90,13 @@
 6. **发送边界**：停用成员、关闭日报的绑定、以及报告日结束后才创建的绑定都不生成；`telegram:daily-report` 每分钟运行，`withoutOverlapping` 防止重叠。
 7. **`/usage`**：仅私聊、仅按发送者自己的 chat 绑定查询，忽略任何参数；返回今日已入账、当前周期已用/剩余、状态和下次重置。未绑定给绑定指引，停用账号只返回拒绝信息，不泄露额度。
 
+
+## 流量预警
+
+- 成员在「Telegram 通知」打开流量预警后，系统按分钟检查本人已入账的有限额度。剩余低于 10% 和用尽是两个档位，每档每周期最多生成一条私聊提醒。
+- 周期沿用流量入账采用的清零操作编号，覆盖手动重置、自动重置和换套餐时清零。待重置期间暂停检查。停用成员、未分配套餐、不限额度、撤销及到期的分配跳过。
+- `telegram:quota-alerts` 使用原有投递队列。发送前复核当前档位。直接用尽时只送用尽提醒，已失效的待发提醒取消。同一档已取消的提醒在本周期保留去重记录。
+- 消息显示当前剩余额度、站点时区的下次重置时间及个人用量页入口。
 
 ## 公告推送
 

@@ -192,6 +192,7 @@ class TelegramBindingService
                     'chat_id' => $ticket->chat_id,
                     'daily_enabled' => true,
                     'announcement_enabled' => true,
+                    'quota_alerts_enabled' => $existingForUser?->quota_alerts_enabled ?? false,
                     'version' => $nextVersion,
                 ]);
 
@@ -228,48 +229,60 @@ class TelegramBindingService
 
     public function unsubscribeAll(TelegramBinding $binding): void
     {
-        if (! $binding->daily_enabled && ! $binding->announcement_enabled) {
-            return;
-        }
+        DB::transaction(function () use ($binding): void {
+            $current = TelegramBinding::query()->lockForUpdate()->find($binding->id);
+            if ($current === null || ! ($current->daily_enabled || $current->announcement_enabled || $current->quota_alerts_enabled)) {
+                return;
+            }
 
-        $binding->forceFill([
-            'daily_enabled' => false,
-            'announcement_enabled' => false,
-            'version' => $binding->version + 1,
-        ])->save();
+            $current->forceFill([
+                'daily_enabled' => false,
+                'announcement_enabled' => false,
+                'quota_alerts_enabled' => false,
+                'version' => $current->version + 1,
+            ])->save();
 
-        $this->cancelPending($binding->id);
+            $this->cancelPending($current->id);
+        }, 5);
     }
 
-    /**
-     * @return TelegramBinding|null
-     */
-    public function updatePreferences(User $user, bool $daily, bool $announcement): ?TelegramBinding
+    public function updatePreferences(User $user, bool $daily, bool $announcement, ?bool $quotaAlerts = null): ?TelegramBinding
     {
-        $binding = TelegramBinding::query()->where('user_id', $user->id)->first();
-        if ($binding === null) {
-            return null;
-        }
+        return DB::transaction(function () use ($user, $daily, $announcement, $quotaAlerts): ?TelegramBinding {
+            $binding = TelegramBinding::query()->where('user_id', $user->id)->lockForUpdate()->first();
+            if ($binding === null) {
+                return null;
+            }
 
-        if ($binding->daily_enabled === $daily && $binding->announcement_enabled === $announcement) {
+            $binding->fill([
+                'daily_enabled' => $daily,
+                'announcement_enabled' => $announcement,
+                'quota_alerts_enabled' => $quotaAlerts ?? $binding->quota_alerts_enabled,
+            ]);
+            if (! $binding->isDirty()) {
+                return $binding;
+            }
+
+            if ($binding->isDirty(['daily_enabled', 'announcement_enabled'])) {
+                $binding->version++;
+            }
+
+            $binding->save();
+
+            if ($binding->wasChanged('daily_enabled') && ! $daily) {
+                $this->cancelKind($binding->id, TelegramDelivery::KIND_DAILY);
+            }
+
+            if ($binding->wasChanged('announcement_enabled') && ! $announcement) {
+                $this->cancelKind($binding->id, TelegramDelivery::KIND_ANNOUNCEMENT);
+            }
+
+            if ($binding->wasChanged('quota_alerts_enabled') && ! $binding->quota_alerts_enabled) {
+                $this->cancelKind($binding->id, TelegramDelivery::KIND_QUOTA_ALERT);
+            }
+
             return $binding;
-        }
-
-        $binding->forceFill([
-            'daily_enabled' => $daily,
-            'announcement_enabled' => $announcement,
-            'version' => $binding->version + 1,
-        ])->save();
-
-        if (! $daily) {
-            $this->cancelKind($binding->id, TelegramDelivery::KIND_DAILY);
-        }
-
-        if (! $announcement) {
-            $this->cancelKind($binding->id, TelegramDelivery::KIND_ANNOUNCEMENT);
-        }
-
-        return $binding;
+        }, 5);
     }
 
     public function bindingForChat(int $chatId): ?TelegramBinding

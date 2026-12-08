@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MemberAssignment;
+use App\Models\MemberAssignmentOperation;
 use App\Models\Node;
 use App\Models\NodeTrafficBatch;
 use App\Models\SiteResetSetting;
@@ -36,7 +37,7 @@ class TrafficAccounting
             $assignments = MemberAssignment::whereIn('user_id', $ids)->orderBy('user_id')->lockForUpdate()->get()->keyBy('user_id');
             abort_unless($assignments->count() === count($ids), 422);
             $resets = DB::table('member_assignment_operations')->selectRaw('assignment_id, MAX(id) as id')
-                ->whereIn('assignment_id', $assignments->pluck('id'))->whereIn('action', ['usage_reset', 'auto_reset', 'plan_switched_reset'])
+                ->whereIn('assignment_id', $assignments->pluck('id'))->whereIn('action', MemberAssignmentOperation::RESET_ACTIONS)
                 ->groupBy('assignment_id')->pluck('id', 'assignment_id');
             $setting = SiteResetSetting::findOrFail(1);
             $received = CarbonImmutable::now();

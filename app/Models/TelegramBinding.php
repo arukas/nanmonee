@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $version
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $quota_alerts_enabled
  * @property-read \App\Models\User $user
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding newQuery()
@@ -25,13 +26,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereDailyEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereQuotaAlertsEnabled($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereTelegramUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TelegramBinding whereVersion($value)
  * @mixin \Eloquent
  */
-#[Fillable(['user_id', 'telegram_user_id', 'chat_id', 'daily_enabled', 'announcement_enabled', 'version'])]
+#[Fillable(['user_id', 'telegram_user_id', 'chat_id', 'daily_enabled', 'announcement_enabled', 'quota_alerts_enabled', 'version'])]
 class TelegramBinding extends Model
 {
     public function user(): BelongsTo
@@ -44,6 +46,7 @@ class TelegramBinding extends Model
         return match ($kind) {
             TelegramDelivery::KIND_DAILY => $this->daily_enabled,
             TelegramDelivery::KIND_ANNOUNCEMENT => $this->announcement_enabled,
+            TelegramDelivery::KIND_QUOTA_ALERT => $this->quota_alerts_enabled,
             default => false,
         };
     }
@@ -72,6 +75,7 @@ class TelegramBinding extends Model
             'chat_id' => 'integer',
             'daily_enabled' => 'boolean',
             'announcement_enabled' => 'boolean',
+            'quota_alerts_enabled' => 'boolean',
             'version' => 'integer',
         ];
     }

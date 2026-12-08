@@ -3,6 +3,7 @@
 namespace App\Services\Telegram;
 
 use App\Models\MemberAssignment;
+use App\Models\MemberAssignmentOperation;
 use App\Models\SiteResetSetting;
 use App\Models\TelegramBinding;
 use App\Models\User;
@@ -70,6 +71,44 @@ class TelegramUsageService
         ]);
     }
 
+    /** @return array{key: string, text: string}|null */
+    public function quotaAlert(User $member): ?array
+    {
+        // Read the counters and their reset operation in one database snapshot.
+        $assignment = $member->assignment()->addSelect([
+            'quota_reset_id' => MemberAssignmentOperation::query()->select('id')
+                ->whereColumn('assignment_id', 'member_assignments.id')
+                ->whereIn('action', MemberAssignmentOperation::RESET_ACTIONS)
+                ->latest('id')->limit(1),
+        ])->first();
+        if (! $assignment || $assignment->revoked_at || $assignment->expires_at?->lte(now())) {
+            return null;
+        }
+
+        $summary = $this->summaries->summary($member->setRelation('assignment', $assignment));
+        $quota = $assignment->quotaBytes();
+        $remaining = $summary['remaining_bytes'];
+        if ($quota === null || $summary['reset_due'] || $remaining > intdiv($quota - 1, 10)) {
+            return null;
+        }
+
+        $exhausted = $remaining === 0;
+        $level = $exhausted ? 'exhausted' : 'low';
+        $cycle = $assignment->getAttribute('quota_reset_id') ?? 0;
+        $timezone = $summary['settings']->business_timezone;
+
+        return [
+            'key' => "quota:{$assignment->id}:{$cycle}:{$level}",
+            'text' => implode("\n", [
+                $exhausted ? 'nanmonee 流量额度已用尽' : 'nanmonee 流量预警（剩余低于 10%）',
+                '当前剩余：'.$this->remainingLabel($remaining, $quota),
+                '下次重置：'.$this->nextResetLabel($summary, $timezone, 'Y-m-d H:i'),
+                '统计时间：'.now($timezone)->format('Y-m-d H:i').'（'.$timezone.'）',
+                '查看用量：'.url('/usage'),
+            ]),
+        ];
+    }
+
     /**
      * @return array{upload: BigInteger, download: BigInteger, total: BigInteger}
      */
@@ -126,29 +165,34 @@ class TelegramUsageService
             return ['当前周期已用：'.$used, '当前剩余：不限流量'];
         }
 
-        $remaining = $summary['remaining_bytes'];
-        $remainingText = $this->gib($remaining).' GiB';
-        if ($remaining > 0 && $this->gib($remaining) === '0.00') {
-            $remainingText .= '（'.$this->formatInteger($remaining).' 字节）';
-        }
-
         return [
             '当前周期已用：'.$used,
-            '当前剩余：'.$remainingText.' / '.$this->gib($quotaBytes).' GiB',
+            '当前剩余：'.$this->remainingLabel($summary['remaining_bytes'], $quotaBytes),
         ];
+    }
+
+    private function remainingLabel(int $remaining, int $quota): string
+    {
+        $gib = $this->gib($remaining);
+        $label = $gib.' GiB';
+        if ($remaining > 0 && $gib === '0.00') {
+            $label .= '（'.$this->formatInteger($remaining).' 字节）';
+        }
+
+        return $label.' / '.$this->gib($quota).' GiB';
     }
 
     /**
      * @param  array<string, mixed>  $summary
      */
-    private function nextResetLabel(array $summary, string $timezone): string
+    private function nextResetLabel(array $summary, string $timezone, string $format = 'Y-m-d'): string
     {
         $assignment = $summary['assignment'];
         if (! $assignment instanceof MemberAssignment) {
             return '—';
         }
 
-        $label = $assignment->next_reset_at?->setTimezone($timezone)->format('Y-m-d')
+        $label = $assignment->next_reset_at?->setTimezone($timezone)->format($format)
             ?? ($assignment->revoked_at ? '已撤销' : ($summary['effective_reset_mode'] === \App\Enums\ResetMode::Never ? '不自动重置' : '待首次检查'));
 
         if ($summary['reset_due'] && ! $assignment->revoked_at) {

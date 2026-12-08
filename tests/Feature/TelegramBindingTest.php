@@ -202,22 +202,31 @@ class TelegramBindingTest extends TestCase
         $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $announcement->fresh()->status);
     }
 
-    public function test_stop_disables_both_categories_and_cancels_queued_pushes(): void
+    public function test_stop_disables_all_categories_and_cancels_queued_pushes(): void
     {
         $this->enableBot();
         $user = User::factory()->create();
         $binding = $this->bindingFor($user);
-        $pending = $this->pendingDelivery($binding, TelegramDelivery::KIND_DAILY);
+        $binding->forceFill(['quota_alerts_enabled' => true])->save();
+        $daily = $this->pendingDelivery($binding, TelegramDelivery::KIND_DAILY);
+        $quota = $this->pendingDelivery($binding, TelegramDelivery::KIND_QUOTA_ALERT, 'quota:stop');
 
         $this->postUpdate('/stop', 9001)->assertOk();
 
         $binding->refresh();
         $this->assertFalse($binding->daily_enabled);
         $this->assertFalse($binding->announcement_enabled);
+        $this->assertFalse($binding->quota_alerts_enabled);
         $this->assertSame(2, $binding->version);
-        $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $pending->fresh()->status);
+        $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $daily->fresh()->status);
+        $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $quota->fresh()->status);
+
         $reply = TelegramDelivery::query()->where('kind', TelegramDelivery::KIND_REPLY)->sole();
         $this->assertStringContainsString('已停止全部私人推送', $reply->text);
+
+        $binding->forceFill(['quota_alerts_enabled' => true])->save();
+        $this->postUpdate('/stop', 9001)->assertOk();
+        $this->assertFalse($binding->fresh()->quota_alerts_enabled);
     }
 
     public function test_preferences_only_cancel_the_disabled_category_and_do_not_bump_the_version_twice(): void
@@ -243,6 +252,34 @@ class TelegramBindingTest extends TestCase
         $this->patch(route('telegram.preferences'), ['daily' => '0', 'announcement' => '1'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2, $binding->fresh()->version);
+    }
+
+    public function test_quota_alert_preference_is_opt_in_and_does_not_cancel_other_categories(): void
+    {
+        $this->enableBot();
+        $user = User::factory()->create();
+        $binding = $this->bindingFor($user);
+        $daily = $this->pendingDelivery($binding, TelegramDelivery::KIND_DAILY);
+        $this->assertFalse($binding->fresh()->quota_alerts_enabled);
+
+        $this->signIn($user)->get(route('telegram.show'))->assertOk()->assertSee('流量预警');
+        $this->patch(route('telegram.preferences'), ['daily' => '1', 'announcement' => '1', 'quota_alerts' => 'bad'])
+            ->assertSessionHasErrors('quota_alerts');
+        $this->patch(route('telegram.preferences'), ['daily' => '1', 'announcement' => '1', 'quota_alerts' => '1'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $binding->refresh();
+        $this->assertTrue($binding->quota_alerts_enabled);
+        $quota = $this->pendingDelivery($binding, TelegramDelivery::KIND_QUOTA_ALERT, 'quota:preferences');
+        $this->patch(route('telegram.preferences'), ['daily' => '1', 'announcement' => '1', 'quota_alerts' => '0'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $binding->refresh();
+        $this->assertFalse($binding->quota_alerts_enabled);
+        $this->assertSame(1, $binding->version);
+        $this->assertSame(TelegramDelivery::STATUS_CANCELLED, $quota->fresh()->status);
+        $this->assertSame('unsubscribed', $quota->fresh()->error_code);
+        $this->assertSame(TelegramDelivery::STATUS_PENDING, $daily->fresh()->status);
     }
 
     public function test_deliveries_are_cancelled_before_sending_when_the_binding_version_changed(): void

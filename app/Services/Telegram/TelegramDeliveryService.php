@@ -200,7 +200,7 @@ class TelegramDeliveryService
     {
         return match ($delivery->kind) {
             TelegramDelivery::KIND_REPLY => null,
-            TelegramDelivery::KIND_DAILY => $this->bindingCancellation($delivery, TelegramDelivery::KIND_DAILY),
+            TelegramDelivery::KIND_DAILY, TelegramDelivery::KIND_QUOTA_ALERT => $this->bindingCancellation($delivery, $delivery->kind),
             TelegramDelivery::KIND_ANNOUNCEMENT => $delivery->binding_id === null
                 ? $this->announcementCancellation($delivery)
                 : $this->bindingCancellation($delivery, TelegramDelivery::KIND_ANNOUNCEMENT),
@@ -209,8 +209,8 @@ class TelegramDeliveryService
     }
 
     /**
-     * A private push is only valid for the same binding version, chat and
-     * enabled preference; anything else cancels it before the HTTP request.
+     * A private push must match the original binding and chat, plus the
+     * version when supplied. Quota alerts also need a current quota event.
      */
     private function bindingCancellation(TelegramDelivery $delivery, string $kind): ?string
     {
@@ -235,7 +235,16 @@ class TelegramDeliveryService
             return 'member_inactive';
         }
 
-        return $binding->allows($kind) ? null : 'unsubscribed';
+        if (! $binding->allows($kind)) {
+            return 'unsubscribed';
+        }
+
+        if ($kind === TelegramDelivery::KIND_QUOTA_ALERT
+            && (app(TelegramUsageService::class)->quotaAlert($binding->user)['key'] ?? null) !== $delivery->dedupe_key) {
+            return 'quota_changed';
+        }
+
+        return null;
     }
 
     /**

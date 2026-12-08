@@ -33,6 +33,8 @@ class MemberAssignmentOperation extends Model
 {
     public const ?string UPDATED_AT = null;
 
+    public const array RESET_ACTIONS = ['usage_reset', 'auto_reset', 'plan_switched_reset'];
+
     protected function casts(): array
     {
         return ['values_before' => 'array', 'values_after' => 'array'];

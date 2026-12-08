@@ -89,7 +89,7 @@ class TelegramWebhookHandler
 
         $binding = $this->bindings->bindingForChat($chatId);
         if ($binding !== null) {
-            return '你的 Telegram 已绑定 nanmonee 账号（'.$binding->maskedTelegramId()."）。\n可在网站调整日报/公告偏好：".$site;
+            return '你的 Telegram 已绑定 nanmonee 账号（'.$binding->maskedTelegramId()."）。\n可在网站调整通知偏好：".$site;
         }
 
         return "当前 Telegram 尚未绑定账号。\n请先登录网站生成绑定票据：".$site."\n然后私聊我发送 /start <票据>。";
@@ -104,7 +104,7 @@ class TelegramWebhookHandler
 
         $this->bindings->unsubscribeAll($binding);
 
-        return '已停止全部私人推送（日报与公告）。可在网站重新开启：'.url('/telegram');
+        return '已停止全部私人推送。可在网站重新开启：'.url('/telegram');
     }
 
     private function usageText(int $chatId): string

@@ -78,6 +78,8 @@ class TelegramDelivery extends Model
 
     public const string KIND_ANNOUNCEMENT = 'announcement';
 
+    public const string KIND_QUOTA_ALERT = 'quota_alert';
+
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;

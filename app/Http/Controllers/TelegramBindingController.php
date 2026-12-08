@@ -99,12 +99,16 @@ class TelegramBindingController extends Controller
 
     public function updatePreferences(Request $request): RedirectResponse
     {
-        $request->validate(TelegramBindingService::PREFERENCE_RULES);
+        $request->validate([
+            ...TelegramBindingService::PREFERENCE_RULES,
+            'quota_alerts' => ['sometimes', 'boolean'],
+        ]);
 
         $binding = $this->bindings->updatePreferences(
             $request->user(),
             $request->boolean('daily'),
             $request->boolean('announcement'),
+            $request->has('quota_alerts') ? $request->boolean('quota_alerts') : null,
         );
 
         if ($binding === null) {

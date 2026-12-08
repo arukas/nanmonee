@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Telegram 通知')
-@section('description', '绑定本人 Telegram，接收每日用量与站内公告的私聊提醒。')
+@section('description', '绑定本人 Telegram，接收流量预警、每日用量和站内公告。')
 
 @section('content')
     <div class="content-grid">
@@ -21,6 +21,7 @@
                         <div><dt>绑定时间</dt><dd>{{ $binding->created_at?->toDateTimeString() }}</dd></div>
                         <div><dt>每日用量</dt><dd>{{ $binding->daily_enabled ? '已开启' : '已关闭' }}</dd></div>
                         <div><dt>站内公告</dt><dd>{{ $binding->announcement_enabled ? '已开启' : '已关闭' }}</dd></div>
+                        <div><dt>流量预警</dt><dd>{{ $binding->quota_alerts_enabled ? '已开启' : '已关闭' }}</dd></div>
                     </dl>
 
                     <form class="form-stack" method="post" action="{{ route('telegram.preferences') }}">
@@ -31,12 +32,17 @@
                             <input type="hidden" name="daily" value="0">
                             <label class="checkbox-label" for="daily">
                                 <input id="daily" name="daily" type="checkbox" value="1" @checked($binding->daily_enabled)>
-                                <span>每日用量与剩余额度（内容随后续日报任务上线）</span>
+                                <span>每日用量与剩余额度</span>
                             </label>
                             <input type="hidden" name="announcement" value="0">
                             <label class="checkbox-label" for="announcement">
                                 <input id="announcement" name="announcement" type="checkbox" value="1" @checked($binding->announcement_enabled)>
                                 <span>站内公告发布时私聊提醒</span>
+                            </label>
+                            <input type="hidden" name="quota_alerts" value="0">
+                            <label class="checkbox-label" for="quota-alerts">
+                                <input id="quota-alerts" name="quota_alerts" type="checkbox" value="1" @checked($binding->quota_alerts_enabled)>
+                                <span>流量预警（剩余低于 10% 或用尽时提醒）</span>
                             </label>
                             <p class="field-hint">关闭分类会立即取消该分类尚未发送的提醒；之后重新开启即可恢复。</p>
                         </fieldset>
