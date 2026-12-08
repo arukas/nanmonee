@@ -76,12 +76,12 @@ class VpsManagementTest extends TestCase
     public function test_admin_can_configure_clear_and_audit_each_carrier_and_port_speed(): void
     {
         $this->signIn(User::factory()->admin()->create());
-        $this->get(route('vps.create'))->assertOk()->assertSee('移动线路')->assertSee('CN2 GIA');
+        $this->get(route('vps.create'))->assertOk()->assertSee('移动线路')->assertSee('CN2 GIA')->assertDontSee('CN2 GT');
         $specs = ['telecom_route' => 'CN2 GIA', 'unicom_route' => '直连', 'mobile_route' => 'CN2 GIA', 'ingress_mbps' => '1000', 'egress_mbps' => '300'];
         $this->post(route('vps.store'), $this->payload($specs))->assertSessionHasNoErrors();
         $vps = Vps::sole();
         $this->get(route('vps.show', $vps))->assertOk()->assertSee('电信 CN2 GIA · 联通 直连 · 移动 CN2 GIA · 整机入站 1 Gbps · 整机出站 300 Mbps');
-        $this->put(route('vps.update', $vps), $this->payload(['telecom_route' => 'wrong', 'ingress_mbps' => 0, 'egress_mbps' => '1.5']))
+        $this->put(route('vps.update', $vps), $this->payload(['telecom_route' => 'CN2 GT', 'ingress_mbps' => 0, 'egress_mbps' => '1.5']))
             ->assertSessionHasErrors(['telecom_route', 'ingress_mbps', 'egress_mbps']);
         $this->put(route('vps.update', $vps), $this->payload(['telecom_route' => '', 'egress_mbps' => null]))->assertSessionHasNoErrors();
         $op = VpsOperation::latest('id')->first();

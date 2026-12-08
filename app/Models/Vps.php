@@ -84,7 +84,7 @@ class Vps extends Model
     public const array CARRIERS = ['telecom_route' => '电信', 'unicom_route' => '联通', 'mobile_route' => '移动'];
 
     private const array BACKBONES = [
-        'telecom_route' => ['163', 'CN2', 'CN2 GT', 'CN2 GIA'],
+        'telecom_route' => ['163', 'CN2', 'CN2 GIA'],
         'unicom_route' => ['4837', '9929'],
         'mobile_route' => ['CMI', 'CMIN2'],
     ];
