@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['hysteria2_obfs_password', 'reality_private_key', 'reality_short_id', 'connection_uuid', 'subscription_token', 'subscription_token_hash', 'api_key', 'api_key_hash', 'token', 'certificate_pem', 'private_key_pem', 'cloudflare_token', 'acme_account_key']);
+        $exceptions->dontFlash(['age_public_key', 'hysteria2_obfs_password', 'reality_private_key', 'reality_short_id', 'connection_uuid', 'subscription_token', 'subscription_token_hash', 'api_key', 'api_key_hash', 'token', 'certificate_pem', 'private_key_pem', 'cloudflare_token', 'acme_account_key']);
         $exceptions->report(function (Throwable $exception) {
             if (! app()->bound('request')) {
                 return;

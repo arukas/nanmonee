@@ -14,6 +14,8 @@ N2「VPS 网络体检」已正式发布，`VPS 1 实测页面`可查看，见 �
 
 Hysteria2 已支持从网页与管理员 MCP 设置、轮换或关闭 Salamander。[混淆管理](modules/hysteria2.md#管理-salamander)
 
+成员订阅已支持五种独立开关、单一 age X25519 公钥及本机生成，Clash 与 Sub-Store 加密订阅已通过客户端导入。[订阅设置](modules/member-subscriptions.md#格式开关与-age-公钥)
+
 ## 已完成的基础
 
 | 项目 | 当前结果 |

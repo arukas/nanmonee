@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Enums\NodeProtocol;
 use App\Http\Requests\RotateMemberCredentialRequest;
+use App\Models\MemberCredential;
 use App\Models\SiteResetSetting;
 use App\Services\MemberCredentialService;
 use App\Services\NodeAccess;
+use App\Subscriptions\AgeEncryption;
 use App\Subscriptions\SubscriptionFormat;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MemberSubscriptionController extends Controller
 {
@@ -38,6 +42,7 @@ class MemberSubscriptionController extends Controller
                 ! $credential => ['访问凭证尚未准备', '请联系管理员生成访问凭证；刷新页面不会自动生成。'],
                 $nodes->isEmpty() => ['暂无可用节点', '当前没有共同启用访问组内的启用节点，请联系管理员。'],
                 ! $supported => ['节点版本暂不支持', '当前授权节点的版本不受支持，请联系管理员检查；暂不提供订阅下载。'],
+                $credential->subscription_formats === [] => ['订阅下载已关闭', '在下方订阅开关中选择需要开放的格式。'],
                 default => ['订阅可用', '选择与你的客户端相符的格式，复制订阅链接或下载完整配置。'],
             };
             $formats = SubscriptionFormat::cases();
@@ -46,8 +51,13 @@ class MemberSubscriptionController extends Controller
             if ($available) {
                 $token = $credential->subscription_token;
                 foreach ($formats as $format) {
-                    if (array_any($protocols, $format->supports(...))) {
+                    if ($credential->allowsFormat($format->value) && array_any($protocols, $format->supports(...))) {
                         $links[$format->value] = route('subscriptions.export', ['format' => $format->value, 'token' => $token]);
+                    }
+                }
+                foreach (['mihomo-age', 'sub-store'] as $channel) {
+                    if ($credential->allowsFormat($channel)) {
+                        $links[$channel] = route('subscriptions.scoped', ['channel' => $channel, 'credentialId' => $credential->id, 'token' => $credential->channelToken($channel)]);
                     }
                 }
                 if (isset($links[SubscriptionFormat::QuantumultX->value])) {
@@ -61,6 +71,41 @@ class MemberSubscriptionController extends Controller
                 ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer')
                 ->header('X-Content-Type-Options', 'nosniff');
         });
+    }
+
+    public function settings(Request $request): RedirectResponse
+    {
+        abort_unless($request->isSecure(), 400);
+        $credential = $request->user()->credential()->firstOrFail();
+        $data = $request->validate([
+            'formats' => ['sometimes', 'array', 'list', 'max:5'],
+            'formats.*' => ['required', 'string', 'distinct', Rule::in(array_keys(MemberCredential::FORMAT_LABELS))],
+            'age_public_key' => ['bail', 'nullable', 'string', 'size:62', 'regex:/\Aage1[023456789acdefghjklmnpqrstuvwxyz]{58}\z/'],
+            'substore_mode' => ['required', Rule::in(['plain', 'age'])],
+            'settings_version' => ['required', 'integer', 'between:0,2147483646'],
+        ], ['age_public_key.regex' => '请输入 age1 开头的 X25519 公钥。私钥只填在客户端。']);
+        $formats = $data['formats'] ?? [];
+        $key = $data['age_public_key'] ?? null;
+        $substoreEncrypted = $data['substore_mode'] === 'age';
+        if ($key === null && (in_array('mihomo-age', $formats, true) || ($substoreEncrypted && in_array('sub-store', $formats, true)))) {
+            throw ValidationException::withMessages(['age_public_key' => '启用加密订阅前，请导入或生成一把公钥。']);
+        }
+        if ($key !== null && $key !== $credential->age_public_key) {
+            AgeEncryption::validateRecipient($key);
+        }
+
+        $version = (int) $data['settings_version'];
+        $saved = $request->user()->credential()->whereKey($credential->id)->where('settings_version', $version)->update([
+            'subscription_formats' => json_encode($formats, JSON_THROW_ON_ERROR),
+            'age_public_key' => $key,
+            'substore_encrypted' => $substoreEncrypted,
+            'settings_version' => $version + 1,
+        ]);
+        if (! $saved) {
+            throw ValidationException::withMessages(['settings_version' => '订阅设置已变更，请刷新页面后重新操作。']);
+        }
+
+        return redirect()->route('subscription.show')->with('status', '订阅设置已保存。');
     }
 
     public function rotate(RotateMemberCredentialRequest $request, MemberCredentialService $credentials): RedirectResponse

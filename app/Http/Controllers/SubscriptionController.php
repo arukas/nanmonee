@@ -6,6 +6,7 @@ use App\Enums\CertificateSource;
 use App\Enums\NodeProtocol;
 use App\Models\MemberCredential;
 use App\Services\NodeAccess;
+use App\Subscriptions\AgeEncryption;
 use App\Subscriptions\QuantumultX;
 use App\Subscriptions\SubscriptionFormat;
 use App\Subscriptions\SubscriptionTemplates;
@@ -25,6 +26,11 @@ class SubscriptionController extends Controller
     public function __invoke(Request $request, SubscriptionFormat $format): Response
     {
         return $this->export($request, $format);
+    }
+
+    public function scoped(Request $request, string $channel, int $credentialId): Response
+    {
+        return $this->export($request, SubscriptionFormat::Mihomo, channel: $channel, credentialId: $credentialId);
     }
 
     public function quantumultNodes(Request $request): Response
@@ -66,18 +72,24 @@ class SubscriptionController extends Controller
         });
     }
 
-    private function export(Request $request, SubscriptionFormat $format, bool $nodeList = false): Response
+    private function export(Request $request, SubscriptionFormat $format, bool $nodeList = false, ?string $channel = null, ?int $credentialId = null): Response
     {
         abort_unless($request->isSecure(), 400);
         abort_unless($request->getContent() === ''
             && preg_match('/\Atoken=('.self::TOKEN_PATTERN.')\z/', $request->server('QUERY_STRING', ''), $matches), 401);
 
         // Read the token, UUID and authorization from one snapshot during concurrent rotations.
-        return DB::transaction(function () use ($request, $format, $matches, $nodeList): Response {
-            $credential = $this->credential($request, $matches[1]);
+        return DB::transaction(function () use ($request, $format, $matches, $nodeList, $channel, $credentialId): Response {
+            if ($channel === null) {
+                $credential = $this->credential($request, $matches[1]);
+            } else {
+                $credential = MemberCredential::find($credentialId);
+                abort_unless($credential && hash_equals($credential->channelToken($channel), $matches[1]), 401);
+                $request->attributes->set('subscription_user_id', $credential->user_id);
+            }
             $nodes = $this->access->nodes($credential);
 
-            return $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList);
+            return $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList, $channel);
         });
     }
 
@@ -148,16 +160,27 @@ class SubscriptionController extends Controller
         return $publicNodes;
     }
 
-    private function configResponse(MemberCredential $credential, SubscriptionFormat $format, array $publicNodes, bool $nodeList): Response
+    private function configResponse(MemberCredential $credential, SubscriptionFormat $format, array $publicNodes, bool $nodeList, ?string $channel = null): Response
     {
+        abort_unless($credential->allowsFormat($channel ?? $format->value), 403);
         $uuid = $credential->connection_uuid;
-        $body = $nodeList
-            ? (new QuantumultX())->nodeList($publicNodes, $uuid)
-            : $format->render($publicNodes, $uuid, $this->templates->effective($format, $credential->user_id));
-        $filename = $nodeList ? 'qx-nodes.txt' : $format->value.'.'.$format->extension();
+        if ($nodeList) {
+            $body = (new QuantumultX())->nodeList($publicNodes, $uuid);
+        } else {
+            $template = $channel === 'sub-store' ? "proxies: {{nodes}}\n" : $this->templates->effective($format, $credential->user_id);
+            $body = $format->render($publicNodes, $uuid, $template);
+        }
+        $filename = $nodeList ? 'qx-nodes.txt' : ($channel ?? $format->value).'.'.$format->extension();
+        $type = $format->contentType();
+        if ($channel === 'mihomo-age' || ($channel === 'sub-store' && $credential->substore_encrypted)) {
+            abort_unless($credential->age_public_key, 409);
+            $body = AgeEncryption::encrypt($credential->age_public_key, $body);
+            $filename .= '.age';
+            $type = 'text/plain';
+        }
 
         return response($body, 200, [
-            'Content-Type' => $format->contentType().'; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="nanmonee-'.$filename.'"',
+            'Content-Type' => $type.'; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="nanmonee-'.$filename.'"',
             'Cache-Control' => 'no-store, private', 'Referrer-Policy' => 'no-referrer', 'X-Content-Type-Options' => 'nosniff',
             'X-Subscription-Version' => $format->value.'/'.$format->minimumVersion(),
         ]);

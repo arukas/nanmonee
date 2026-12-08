@@ -50,6 +50,10 @@ class LogSubscriptionRequest
             return 'qx-nodes';
         }
 
+        if ($request->routeIs('subscriptions.scoped')) {
+            return $request->route('channel');
+        }
+
         return $request->segment(4) === null ? SubscriptionFormat::tryFrom($request->segment(3) ?? '')?->value : null;
     }
 }

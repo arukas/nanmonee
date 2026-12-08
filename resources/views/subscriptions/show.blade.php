@@ -14,7 +14,7 @@
     <section class="panel" aria-label="订阅状态">
         <div class="section-heading">
             <h2>订阅状态</h2>
-            <span @class(['badge', 'badge-active' => $available, 'badge-inactive' => ! $available])>{{ $status }}</span>
+            <span @class(['badge', 'badge-active' => $links !== [], 'badge-inactive' => $links === []])>{{ $status }}</span>
         </div>
         <p class="usage-description muted">{{ $description }}</p>
         <details class="inline-details">
@@ -23,9 +23,14 @@
         </details>
     </section>
 
+    @if ($credential)
+        @include('subscriptions.settings')
+    @endif
+
     @if ($available)
         <div class="content-grid content-grid-equal subscription-section subscription-formats">
             @foreach ($formats as $format)
+                @continue(! $credential->allowsFormat($format->value))
                 @php($key = $format->value)
                 @php($label = $format->label())
                 <section id="{{ $key }}" @class(['panel', 'subscription-format', 'subscription-quantumult' => $key === 'qx']) aria-label="{{ $label }} 订阅">
@@ -45,6 +50,20 @@
                         <a class="table-action" href="{{ route('subscription.templates.edit', $key) }}">编辑模板</a>
                     </div>
                 </section>
+            @endforeach
+            @foreach (['mihomo-age', 'sub-store'] as $key)
+                @if (isset($links[$key]))
+                    @php($label = $credential::FORMAT_LABELS[$key])
+                    <section id="{{ $key }}" class="panel subscription-format" aria-label="{{ $label }} 订阅">
+                        <div class="section-heading"><h2>{{ $label }}</h2></div>
+                        @include('subscriptions.link', ['url' => $links[$key], 'caption' => $label.' 订阅链接', 'downloadConfig' => true])
+                        @if ($key === 'mihomo-age')
+                            <p class="field-hint">将私钥填入客户端此订阅的「Age 私钥」。</p>
+                        @elseif ($credential->substore_encrypted)
+                            <p class="field-hint">在自己的 Sub-Store 中新建远程订阅，将 <code>#age-secret-key=你的私钥</code> 追加到来源链接末尾。该实例会读取私钥。</p>
+                        @endif
+                    </section>
+                @endif
             @endforeach
         </div>
         <noscript><p class="page-note">可直接下载配置；启用 JavaScript 后可显示并复制订阅链接。</p></noscript>

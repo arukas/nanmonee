@@ -1,3 +1,8 @@
+const ageSettings = document.querySelector('[data-age-settings]');
+if (ageSettings) {
+    import('./subscription-age.js').then(({ setupAgeKeys }) => setupAgeKeys(ageSettings));
+}
+
 const sidebar = document.querySelector('[data-sidebar]');
 const navigationToggle = sidebar?.querySelector('[data-navigation-toggle]');
 if (sidebar && navigationToggle) {

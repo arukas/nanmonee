@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Tests\Support\DatabaseSnapshot;
 use Tests\TestCase;
 
@@ -82,6 +83,77 @@ class MemberSubscriptionTest extends TestCase
         }
         $this->assertSame($before, $this->snapshot());
         $this->get('https://localhost/usage')->assertOk()->assertSee('https://localhost/subscription', false);
+    }
+
+    public function test_enabled_channels_control_native_and_legacy_downloads_and_scoped_tokens(): void
+    {
+        $credential = $this->member->credential;
+        $token = $credential->subscription_token;
+        $settings = 'https://localhost/subscription/settings';
+        $options = ['formats' => ['mihomo-age', 'sub-store'], 'substore_mode' => 'age', 'settings_version' => 0];
+        $this->put($settings, $options)->assertSessionHasErrors('age_public_key');
+        $this->put($settings, [...$options, 'age_public_key' => 'age1'.str_repeat('q', 58)])->assertSessionHasErrors('age_public_key');
+
+        $pair = (new Process(['/usr/bin/age-keygen']))->mustRun()->getOutput();
+        preg_match('/^# public key: (age1\w+)$/m', $pair, $public);
+        $options['age_public_key'] = $public[1];
+        $plain = $this->get('https://localhost/api/subscriptions/mihomo?token='.$token)->assertOk()->getContent();
+        $this->put($settings, $options)->assertSessionHasNoErrors();
+        $this->put($settings, [...$options, 'formats' => ['mihomo']])->assertSessionHasErrors('settings_version');
+        $page = $this->get('https://localhost/subscription')->assertOk();
+        $links = $page->viewData('links');
+        $this->assertSame(['mihomo-age', 'sub-store'], array_keys($links));
+        $page->assertDontSee(trim(last(explode("\n", trim($pair)))), false);
+        foreach (['mihomo', 'sing-box', 'qx', 'qx/nodes'] as $path) {
+            $this->get('https://localhost/api/subscriptions/'.$path.'?token='.$token)->assertForbidden();
+        }
+        foreach (['clash', 'sing-box', 'qx'] as $flag) {
+            $this->get('https://localhost/s/'.$token.'?flag='.$flag)->assertForbidden();
+        }
+        $identity = tempnam(sys_get_temp_dir(), 'age-test-');
+        try {
+            file_put_contents($identity, $pair);
+            foreach ($links as $channel => $url) {
+                $body = $this->get($url)->assertOk()->assertSee('-----BEGIN AGE ENCRYPTED FILE-----', false)
+                    ->assertDontSee($credential->connection_uuid, false)->getContent();
+                $decrypted = (new Process(['/usr/bin/age', '-d', '-i', $identity], input: $body))->mustRun()->getOutput();
+                if ($channel === 'mihomo-age') {
+                    $this->assertSame($plain, $decrypted);
+                } else {
+                    $this->assertStringStartsWith('proxies: [', $decrypted);
+                    $this->assertStringContainsString($credential->connection_uuid, $decrypted);
+                    $this->assertStringNotContainsString('proxy-groups:', $decrypted);
+                }
+                $this->get(str_replace($channel.'/'.$credential->id, 'mihomo', $url))->assertUnauthorized();
+            }
+        } finally {
+            unlink($identity);
+        }
+        $this->put($settings, [...$options, 'formats' => ['sub-store', 'qx'], 'settings_version' => 1, 'substore_mode' => 'plain'])
+            ->assertSessionHasNoErrors();
+        $this->get($links['sub-store'])->assertUnauthorized();
+        $this->get($links['mihomo-age'])->assertForbidden();
+        $plainLink = $this->get('https://localhost/subscription')->viewData('links')['sub-store'];
+        $this->get($plainLink)->assertOk()->assertSee($credential->connection_uuid, false);
+        $this->get('https://localhost/api/subscriptions/qx/nodes?token='.$token)->assertOk();
+        $this->rotate()->assertSessionHasNoErrors();
+        $this->get($plainLink)->assertUnauthorized();
+        $this->assertSame($public[1], $credential->fresh()->age_public_key);
+    }
+
+    public function test_disabling_every_format_and_private_key_validation_are_member_scoped(): void
+    {
+        $credential = $this->member->credential;
+        $other = User::factory()->create();
+        app(MemberCredentialService::class)->create($this->admin, $other);
+        $settings = ['substore_mode' => 'plain', 'settings_version' => 0, 'user_id' => $other->id];
+        $this->put('https://localhost/subscription/settings', [...$settings, 'age_public_key' => 'AGE-SECRET-KEY-1SECRET'])
+            ->assertSessionHasErrors('age_public_key')->assertSessionMissing('_old_input.age_public_key');
+        $this->put('http://localhost/subscription/settings', $settings)->assertBadRequest();
+        $this->put('https://localhost/subscription/settings', $settings)->assertSessionHasNoErrors();
+        $this->assertSame([], $credential->fresh()->subscription_formats);
+        $this->assertNull($other->credential->subscription_formats);
+        $this->get('https://localhost/subscription')->assertViewHas('links', []);
     }
 
     public function test_qx_card_explains_when_only_tuic_is_authorized(): void

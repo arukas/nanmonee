@@ -20,6 +20,16 @@ GET 在同一数据库快照读取凭证版本、当前权益、节点和订阅�
 
 链接与配置只交给对应客户端，请勿分享个人链接或包含它的截图。格式、令牌鉴权和 QX 版本要求见[订阅导出](subscriptions.md)，固定版本 CLI 导入说明见 [T21](client-guide.md)。
 
+## 格式开关与 age 公钥
+
+成员在「我的订阅 → 订阅开关与 age 公钥」独立管理 Clash 明文、Clash age 加密、sing-box、Quantumult X、Sub-Store。已有成员和新成员均默认开启原有三种明文格式，另两项默认关闭。开关同时约束下载接口、旧通用链接的客户端识别和 QX 节点资源。关闭下载后，已导入的节点仍可使用已有连接凭证。
+
+每名成员可导入一把 age X25519 公钥，或在浏览器生成密钥对。生成时复制私钥到客户端，关闭弹窗即清空，再保存公钥。遗失私钥时可生成新密钥对并换绑，客户端须同步更新。面板只保存公钥，加密下载使用 Debian 软件包 `age` 提供的 `/usr/bin/age`，应用和双库测试环境都需要安装。加密失败时返回错误。
+
+Clash age 输出与该成员 Mihomo 模板相同的完整配置，采用 ASCII armor。Clash Meta for Android v2.11.30 起可在订阅配置填入 Age 私钥。Mihomo v1.19.32 可通过 `CLASH_AGE_SECRET_KEY` 加载加密配置。[Android 发布说明](https://github.com/MetaCubeX/ClashMetaForAndroid/releases/tag/v2.11.30) · [内核说明](https://wiki.metacubex.one/en/config/proxy-providers/#age-secret-key)
+
+Sub-Store 输出只含 `proxies` 的节点列表，可选择明文或 age。切换模式后重新复制链接。在自己的 Sub-Store 远程订阅来源地址末尾追加 `#age-secret-key=自己的私钥`，由该实例解密。面板为不同用途和输出模式签发独立令牌。已用 Sub-Store 2.44.43 原版后端实际导入四种协议，含 Hy2 端口范围和 Salamander 参数。sing-box 和 Quantumult X 继续提供各自的原生明文格式。[Sub-Store](https://github.com/sub-store-org/Sub-Store)
+
 ## N6 编辑订阅模板
 
 成员在「我的订阅 → 订阅模板」按客户端保存个人模板，或恢复该客户端的全站默认模板。管理员从「站点管理 → 订阅模板」编辑各客户端全站默认配置。编辑器内显示生效模板与占位符说明，重新获取原链接的完整配置即可应用修改。成员可在订阅暂停期间编辑模板。

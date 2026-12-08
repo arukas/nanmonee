@@ -19,6 +19,10 @@ Route::get('subscriptions/{format}', SubscriptionController::class)
     ->whereIn('format', array_column(SubscriptionFormat::cases(), 'value'))
     ->middleware('throttle:subscriptions')->name('subscriptions.export');
 
+Route::get('subscriptions/{channel}/{credentialId}', [SubscriptionController::class, 'scoped'])
+    ->whereIn('channel', ['mihomo-age', 'sub-store'])->where('credentialId', '[1-9][0-9]{0,17}')
+    ->middleware('throttle:subscriptions')->name('subscriptions.scoped');
+
 Route::get('subscriptions/qx/nodes', [SubscriptionController::class, 'quantumultNodes'])
     ->middleware('throttle:subscriptions')->name('subscriptions.qx.nodes');
 
