@@ -126,6 +126,19 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     button.addEventListener('click', () => setVisible(input.type === 'password'));
 });
 
+const setCopyButtonState = (button, state) => {
+    const labels = { pending: '复制中…', success: '已复制', error: '请手动复制' };
+    const context = button.dataset.copyAriaLabel ?? button.getAttribute('aria-label') ?? '';
+    const label = labels[state];
+
+    button.dataset.copyAriaLabel = context;
+    button.dataset.copyState = state;
+    button.textContent = label;
+    button.disabled = state === 'pending';
+    button.setAttribute('aria-busy', String(state === 'pending'));
+    button.setAttribute('aria-label', context ? `${label}（${context}）` : label);
+};
+
 document.querySelectorAll('[data-subscription-link]').forEach((section) => {
     const input = section.querySelector('input');
     const reveal = section.querySelector('[data-reveal-link]');
@@ -140,13 +153,17 @@ document.querySelectorAll('[data-subscription-link]').forEach((section) => {
     reveal.disabled = copy.disabled = false;
     reveal.addEventListener('click', () => showLink(input.type === 'password'));
     copy.addEventListener('click', async () => {
+        setCopyButtonState(copy, 'pending');
+        status.textContent = '正在请求复制…';
         try {
             await navigator.clipboard.writeText(input.value);
+            setCopyButtonState(copy, 'success');
             status.textContent = '订阅链接已复制，请粘贴到对应客户端。';
         } catch {
             showLink(true);
             input.focus();
             input.select();
+            setCopyButtonState(copy, 'error');
             status.textContent = '自动复制未成功，链接已选中，请手动复制。';
         }
     });
@@ -157,12 +174,16 @@ document.querySelectorAll('[data-copy-value]').forEach((button) => {
     const status = document.querySelector('[data-copy-status]');
 
     button.addEventListener('click', async () => {
+        setCopyButtonState(button, 'pending');
+        status.textContent = '正在请求复制…';
         try {
             await navigator.clipboard.writeText(value.value);
+            setCopyButtonState(button, 'success');
             status.textContent = '已复制。';
         } catch {
             value.focus();
             value.select();
+            setCopyButtonState(button, 'error');
             status.textContent = '内容已选中，请手动复制。';
         }
     });
