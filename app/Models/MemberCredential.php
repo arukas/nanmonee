@@ -46,11 +46,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['connection_uuid', 'subscription_token', 'subscription_token_hash'])]
 class MemberCredential extends Model
 {
-    public const array FORMAT_LABELS = ['mihomo' => 'Clash 明文', 'mihomo-age' => 'Clash age 加密', 'sing-box' => 'sing-box', 'qx' => 'Quantumult X', 'sub-store' => 'Sub-Store'];
+    public const array FORMAT_LABELS = ['mihomo' => 'Clash 明文', 'mihomo-age' => 'Clash age 加密', 'sing-box' => 'sing-box', 'qx' => 'Quantumult X', 'v2rayn' => 'v2rayN', 'sub-store' => 'Sub-Store'];
 
     public function allowsFormat(string $format): bool
     {
-        return in_array($format, $this->subscription_formats ?? ['mihomo', 'sing-box', 'qx'], true);
+        return in_array($format, $this->subscription_formats ?? ['mihomo', 'sing-box', 'qx', 'v2rayn'], true);
     }
 
     public function channelToken(string $format): string

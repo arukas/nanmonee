@@ -47,7 +47,9 @@
                     @endif
                     <div class="form-actions usage-description subscription-card-links">
                         <a class="table-action" href="{{ route('help') }}#{{ $key }}">{{ $label }} 导入步骤</a>
-                        <a class="table-action" href="{{ route('subscription.templates.edit', $key) }}">编辑模板</a>
+                        @if ($format->supportsTemplate())
+                            <a class="table-action" href="{{ route('subscription.templates.edit', $key) }}">编辑模板</a>
+                        @endif
                     </div>
                 </section>
             @endforeach

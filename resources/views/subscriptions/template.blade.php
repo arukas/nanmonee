@@ -12,7 +12,7 @@
     @php($routes = $global ? 'settings.subscription-templates' : 'subscription.templates')
     <section class="panel" aria-labelledby="template-title">
         <nav class="form-actions" aria-label="选择客户端">
-            @foreach (\App\Subscriptions\SubscriptionFormat::cases() as $client)
+            @foreach (\App\Subscriptions\SubscriptionFormat::templateCases() as $client)
                 <a @class(['button', 'button-primary' => $client === $format, 'button-secondary' => $client !== $format]) href="{{ route($routes.'.edit', $client->value) }}" @if ($client === $format) aria-current="page" @endif>{{ $client->label() }}</a>
             @endforeach
         </nav>

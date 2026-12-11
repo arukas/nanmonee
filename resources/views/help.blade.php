@@ -28,6 +28,7 @@
                 <a class="button button-secondary" href="#mihomo">Mihomo 导入</a>
                 <a class="button button-secondary" href="#sing-box">sing-box 导入</a>
                 <a class="button button-secondary" href="#qx">Quantumult X 导入</a>
+                <a class="button button-secondary" href="#v2rayn">v2rayN 导入</a>
                 <a class="button button-secondary" href="#quota">额度与重置</a>
                 <a class="button button-secondary" href="#faq">常见问题</a>
             </nav>
@@ -104,6 +105,18 @@
             </ol>
             @unless (auth()->user()->is_admin)
                 <a class="button button-primary" href="{{ route('subscription.show') }}#qx">获取 Quantumult X 订阅</a>
+            @endunless
+        </section>
+
+        <section id="v2rayn" class="panel" aria-labelledby="v2rayn-title">
+            <h2 id="v2rayn-title">v2rayN · {{ \App\Subscriptions\SubscriptionFormat::V2rayN->versionLabel() }} · TXT</h2>
+            <p class="usage-description muted">标准 Base64 节点订阅，仅包含授权节点（VLESS Reality/Vision、Hysteria2、AnyTLS 与 TUIC v5），不含分流规则。使用 Hysteria2、AnyTLS 或 TUIC 节点时请在 v2rayN 中配合 sing-box 内核。</p>
+            <ol class="guide-steps">
+                <li><strong>添加订阅链接</strong><p class="muted">在「我的订阅」复制 v2rayN 订阅链接，打开 v2rayN 的「订阅分组 → 订阅分组设置 → 添加」，填入备注与订阅地址并保存，然后执行「更新当前订阅」。也可直接下载 nanmonee-v2rayn.txt 离线导入。</p></li>
+                <li><strong>配置本地分流规则</strong><p class="muted">v2rayN 订阅仅下发节点；分流规则请在客户端的「设置 → 路由设置」中选择内置规则集（如绕过大陆）或自行维护。</p></li>
+            </ol>
+            @unless (auth()->user()->is_admin)
+                <a class="button button-primary" href="{{ route('subscription.show') }}#v2rayn">获取 v2rayN 订阅</a>
             @endunless
         </section>
 

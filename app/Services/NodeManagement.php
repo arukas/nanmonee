@@ -43,7 +43,7 @@ class NodeManagement
     {
         return Certificate::query()->where('status', 'active')->where('expires_at', '>', now())
             ->whereNotNull('certificate_pem')->whereNotNull('private_key_pem')
-            ->orderBy('name')->orderBy('id')->get(['id', 'name', 'domains', 'expires_at']);
+            ->orderBy('name')->orderBy('id')->get(['id', 'name', 'source', 'domains', 'expires_at']);
     }
 
     public function create(User $actor, Vps $vps, array $fields): Node

@@ -24,7 +24,8 @@
                     @if ($certificate->exists)<input type="hidden" name="source" value="{{ $certificate->source->value }}">@endif
                     <select id="source" name="source" required aria-invalid="{{ $errors->has('source') ? 'true' : 'false' }}" aria-describedby="source-help" @if ($certificate->exists) disabled @endif>
                         @foreach (\App\Enums\CertificateSource::cases() as $source)
-                            <option value="{{ $source->value }}" @selected($selectedSource === $source->value)>{{ $source->label() }}</option>
+                            @php($isSelfSigned = $source === \App\Enums\CertificateSource::SelfSigned)
+                            <option value="{{ $source->value }}" @if ($isSelfSigned) data-self-signed="1" @endif @selected($selectedSource === $source->value)>@if ($isSelfSigned)⚠ @endif{{ $source->label() }}</option>
                         @endforeach
                     </select>
                     <p id="source-help" @class(['field-hint', 'field-error' => $errors->has('source')])>{{ $errors->first('source') ?: '来源创建后不可更换；上传证书只替换材料，不自动续期。' }}</p>
@@ -66,8 +67,14 @@
                 </fieldset>
 
                 <fieldset class="form-stack" data-certificate-source="self_signed" @if ($selectedSource !== 'self_signed') hidden disabled @endif>
-                    <legend>自签安全说明</legend>
-                    <p class="field-hint">按所选加密格式生成自签私钥（默认 ECDSA P-384），有效期 365 天，到期前自动轮换。自签证书不受公共客户端信任，订阅会对引用节点启用跳过证书校验，不能防止主动中间人攻击。</p>
+                    <legend>自签安全告警</legend>
+                    <div class="feedback feedback-warning self-signed-alert" role="alert">
+                        <x-icon name="warning" class="self-signed-alert-icon" />
+                        <div>
+                            <strong>安全告警：自签证书存在被中间人攻击（MITM）的危险</strong>
+                            <p>按所选加密格式生成自签私钥（默认 ECDSA P-384），有效期 365 天，到期前自动轮换。自签证书不受公共客户端信任，订阅（Mihomo、sing-box、Quantumult X、v2rayN）会对引用节点启用跳过证书校验，不能防止主动中间人攻击。</p>
+                        </div>
+                    </div>
                 </fieldset>
 
                 <fieldset class="form-stack" data-certificate-source="dns_01" @if ($selectedSource !== 'dns_01') hidden disabled @endif>
@@ -129,8 +136,7 @@
                             <span @class([
                                 'badge',
                                 'badge-active' => $inspection['chain_status'] === 'complete',
-                                'badge-neutral' => $inspection['chain_status'] === 'self_signed',
-                                'badge-warning' => in_array($inspection['chain_status'], ['incomplete', 'mismatch'], true),
+                                'badge-warning' => in_array($inspection['chain_status'], ['self_signed', 'incomplete', 'mismatch'], true),
                                 'badge-inactive' => $inspection['chain_status'] === 'expired',
                             ])>共 {{ $inspection['chain_count'] }} 级 · {{ $inspection['chain_status_label'] }}</span>
                         @endif

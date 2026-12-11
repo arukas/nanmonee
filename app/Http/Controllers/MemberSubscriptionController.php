@@ -78,7 +78,7 @@ class MemberSubscriptionController extends Controller
         abort_unless($request->isSecure(), 400);
         $credential = $request->user()->credential()->firstOrFail();
         $data = $request->validate([
-            'formats' => ['sometimes', 'array', 'list', 'max:5'],
+            'formats' => ['sometimes', 'array', 'list', 'max:'.count(MemberCredential::FORMAT_LABELS)],
             'formats.*' => ['required', 'string', 'distinct', Rule::in(array_keys(MemberCredential::FORMAT_LABELS))],
             'age_public_key' => ['bail', 'nullable', 'string', 'size:62', 'regex:/\Aage1[023456789acdefghjklmnpqrstuvwxyz]{58}\z/'],
             'substore_mode' => ['required', Rule::in(['plain', 'age'])],

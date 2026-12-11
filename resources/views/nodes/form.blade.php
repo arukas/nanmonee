@@ -72,15 +72,24 @@
                     </fieldset>
                     <fieldset class="form-stack" data-node-protocol="hysteria2 anytls tuic" @if (! $certificateTls) hidden disabled @endif>
                         <legend>TLS 证书</legend>
+                        @php($selectedCertIsSelfSigned = $certificates->contains(fn ($cert) => (string) $cert->id === (string) $selectedCertificateId && $cert->source === \App\Enums\CertificateSource::SelfSigned))
                         <div class="field">
                             <label for="certificate_id">面板证书（推荐）</label>
                             <select id="certificate_id" name="certificate_id" aria-invalid="{{ $errors->has('certificate_id') ? 'true' : 'false' }}" aria-describedby="certificate-id-help">
                                 <option value="">节点文件路径（兼容模式）</option>
                                 @foreach ($certificates as $certificate)
-                                    <option value="{{ $certificate->id }}" @selected((string) $selectedCertificateId === (string) $certificate->id)>{{ $certificate->name }} · {{ implode(', ', $certificate->domains) }} · {{ $certificate->expires_at->toDateString() }} 到期</option>
+                                    @php($isSelfSigned = $certificate->source === \App\Enums\CertificateSource::SelfSigned)
+                                    <option value="{{ $certificate->id }}" @if ($isSelfSigned) data-self-signed="1" @endif @selected((string) $selectedCertificateId === (string) $certificate->id)>@if ($isSelfSigned)⚠ [自签] @endif{{ $certificate->name }} · {{ implode(', ', $certificate->domains) }} · {{ $certificate->expires_at->toDateString() }} 到期</option>
                                 @endforeach
                             </select>
                             <p id="certificate-id-help" @class(['field-hint', 'field-error' => $errors->has('certificate_id')])>{{ $errors->first('certificate_id') ?: '选择后由面板下发 PEM 并自动续期；留空则使用节点机上的绝对路径。' }} <a class="table-action" href="{{ route('certificates.create') }}">新建证书</a></p>
+                            <div id="certificate-self-signed-warning" class="feedback feedback-warning self-signed-alert" role="alert" data-self-signed-warning @if (! $selectedCertIsSelfSigned) hidden @endif>
+                                <x-icon name="warning" class="self-signed-alert-icon" />
+                                <div>
+                                    <strong>安全告警：已选择自签证书</strong>
+                                    <p>自签证书不受公共信任，客户端订阅（Mihomo、sing-box、Quantumult X、v2rayN）将自动跳过 TLS 证书校验，存在被中间人攻击（MITM）的危险。仅建议用于内部测试，公网生产节点请改用受信任的上传证书或 Cloudflare DNS-01 证书。</p>
+                                </div>
+                            </div>
                         </div>
                         <fieldset class="form-stack" data-legacy-tls-files @if ($selectedCertificateId) hidden disabled @endif>
                             <legend>节点文件路径</legend>

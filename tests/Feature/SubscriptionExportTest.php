@@ -66,14 +66,18 @@ class SubscriptionExportTest extends TestCase
     {
         $other = $this->member();
         foreach (self::formats() as [$format]) {
-            $response = $this->export($format)->assertOk()->assertSee($this->member->credential->connection_uuid, false)
-                ->assertSee($this->node->reality_public_key, false)->assertSee($this->node->reality_short_id, false);
+            $response = $this->export($format)->assertOk();
+            $body = $this->decodedContent($format, $response->getContent());
+            $this->assertStringContainsString($this->member->credential->connection_uuid, $body);
+            $this->assertStringContainsString($this->node->reality_public_key, $body);
+            $this->assertStringContainsString($this->node->reality_short_id, $body);
             foreach ([$this->node->reality_private_key, $this->node->api_key, $this->node->api_key_hash,
                 $this->node->getRawOriginal('reality_short_id'), $other->credential->connection_uuid,
                 $other->credential->subscription_token, $this->member->credential->subscription_token,
                 $this->member->credential->subscription_token_hash, $this->member->credential->getRawOriginal('connection_uuid'),
                 $this->member->username, $this->member->password] as $secret) {
                 $response->assertDontSee($secret, false);
+                $this->assertStringNotContainsString($secret, $body);
             }
         }
     }
@@ -84,6 +88,9 @@ class SubscriptionExportTest extends TestCase
         $this->export('mihomo')->assertOk()->assertSee('"port":443', false)->assertDontSee('31443', false);
         $this->export('sing-box')->assertOk()->assertJsonPath('outbounds.1.server_port', 443);
         $this->export('qx')->assertOk()->assertSee('vless=node.example.com:443,', false);
+        $v2rayn = $this->decodedContent('v2rayn', $this->export('v2rayn')->assertOk()->getContent());
+        $this->assertStringContainsString('@node.example.com:443?', $v2rayn);
+        $this->assertStringNotContainsString('31443', $v2rayn);
         $this->assertSame(31443, $this->node->fresh()->port);
     }
 
@@ -184,16 +191,22 @@ class SubscriptionExportTest extends TestCase
         $first->accessGroups()->attach($inactiveGroup);
 
         foreach (self::formats() as [$format]) {
-            $body = $this->export($format)->getContent();
+            $raw = $this->export($format)->getContent();
+            $body = $this->decodedContent($format, $raw);
             $names = match ($format) {
                 'mihomo' => array_column($this->config($format)['proxies'], 'name'),
                 'sing-box' => array_column(array_slice($this->config($format)['outbounds'], 1), 'tag'),
                 'qx' => preg_match_all('/, tag=([^\n]+)/u', $body, $matches) ? $matches[1] : [],
+                'v2rayn' => array_map(
+                    static fn (string $line) => rawurldecode((string) parse_url($line, PHP_URL_FRAGMENT)),
+                    explode("\n", $body)
+                ),
             };
             $hostileName = $format === 'qx' ? '重复名: "x" proxies: DIRECT 测试' : $second->name;
             $this->assertSame([$hostileName, $this->node->name, $hostileName], $names);
             foreach ([$denied, $disabled, $inactive] as $node) {
                 $this->assertStringNotContainsString($node->name, $body);
+                $this->assertStringNotContainsString(rawurlencode($node->name), $body);
             }
         }
         $this->assertCount(3, app(NodeAccess::class)->nodes($this->member->credential));
@@ -225,7 +238,9 @@ class SubscriptionExportTest extends TestCase
         $newUuid = $this->member->fresh()->credential->connection_uuid;
         foreach ([...self::formats(), ['qx/nodes']] as [$format]) {
             $this->export($format, $token, ['If-None-Match' => '*'])->assertUnauthorized();
-            $this->export($format)->assertOk()->assertSee($newUuid, false)->assertDontSee($uuid, false);
+            $body = $this->decodedContent($format, $this->export($format)->assertOk()->getContent());
+            $this->assertStringContainsString($newUuid, $body);
+            $this->assertStringNotContainsString($uuid, $body);
         }
         $this->assertSame($otherBefore, $other->fresh()->credential->getRawOriginal());
     }
@@ -245,6 +260,9 @@ class SubscriptionExportTest extends TestCase
             ->assertOk()->assertContent($this->export('sing-box')->getContent());
 
         $this->legacy($token, ['User-Agent' => 'Quantumult%20X/1.9'])->assertOk()->assertContent($this->export('qx/nodes')->getContent());
+        $this->legacy($token, ['User-Agent' => 'v2rayN/7.14.0'])->assertOk()
+            ->assertHeader('Subscription-Userinfo', 'upload=200; download=300; total='.MemberAssignment::BYTES_PER_GIB.'; expire=0')
+            ->assertContent($this->export('v2rayn')->getContent());
         $this->legacy($token, ['User-Agent' => 'Loon/3.2'])->assertStatus(406);
         $this->legacy($token, ['User-Agent' => 'Shadowrocket/2'])->assertStatus(406);
         $this->legacy($token)->assertOk()->assertSee($this->member->credential->connection_uuid, false)
@@ -252,6 +270,9 @@ class SubscriptionExportTest extends TestCase
 
         $this->get('https://localhost/s/'.$token.'?flag=qx&types=hysteria&filter='.rawurlencode('西雅图'))
             ->assertOk()->assertSee('hysteria2=[2001:db8::1]:'.$hy2->port, false)->assertDontSee('vless=', false);
+        $v2raynFiltered = $this->decodedContent('v2rayn', $this->get('https://localhost/s/'.$token.'?flag=v2rayn&types=hysteria&filter='.rawurlencode('西雅图'))->assertOk()->getContent());
+        $this->assertStringContainsString('hysteria2://'.$this->member->credential->connection_uuid.'@[2001:db8::1]:'.$hy2->port.'?', $v2raynFiltered);
+        $this->assertStringNotContainsString('vless://', $v2raynFiltered);
         $this->assertSame($before, $this->snapshot());
     }
 
@@ -313,8 +334,9 @@ class SubscriptionExportTest extends TestCase
         $this->member->forceFill(['must_change_password' => true, 'auth_version' => 99])->save();
         $this->plan->update(['is_active' => false]);
         foreach (self::formats() as [$format]) {
-            $this->export($format)->assertOk()->assertSee($this->member->credential->connection_uuid, false)
-                ->assertDontSee($other->credential->connection_uuid, false);
+            $body = $this->decodedContent($format, $this->export($format)->assertOk()->getContent());
+            $this->assertStringContainsString($this->member->credential->connection_uuid, $body);
+            $this->assertStringNotContainsString($other->credential->connection_uuid, $body);
             $this->get('https://localhost/api/subscriptions/'.$format)->assertUnauthorized();
         }
     }
@@ -338,14 +360,63 @@ class SubscriptionExportTest extends TestCase
 
     public function test_requests_are_rate_limited_by_ip_across_formats_without_using_the_secret_as_a_cache_key(): void
     {
-        $formats = ['mihomo', 'sing-box', 'qx', 'qx/nodes'];
+        $formats = ['mihomo', 'sing-box', 'qx', 'qx/nodes', 'v2rayn'];
         for ($i = 0; $i < 60; $i++) {
             $this->export($formats[$i % count($formats)], str_repeat('0', 64))->assertUnauthorized();
         }
         $this->export('mihomo')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('qx/nodes')->assertStatus(429)->assertHeader('Retry-After');
+        $this->export('v2rayn')->assertStatus(429)->assertHeader('Retry-After');
         $this->assertDatabaseHas('subscription_request_logs', ['format' => 'qx-nodes', 'status' => 429]);
+        $this->assertDatabaseHas('subscription_request_logs', ['format' => 'v2rayn', 'status' => 429]);
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2'])->export('sing-box')->assertOk();
+    }
+
+    public function test_v2rayn_exports_all_four_protocols_as_strict_base64_uris_and_logs_format(): void
+    {
+        $token = str_repeat('d', 32);
+        $this->setSubscriptionToken($token);
+        $hy2 = $this->node([
+            'protocol' => NodeProtocol::Hysteria2, 'connect_address' => '2001:db8::1', 'sort_order' => 1,
+            'name' => "HY2 #1\nline2",
+            'hysteria2_ports' => '50001-54999',
+            'hysteria2_obfs_password' => 'salamander-secret',
+            'hysteria2_up_mbps' => 100,
+            'hysteria2_down_mbps' => 500,
+        ]);
+        $anytls = $this->node(['protocol' => NodeProtocol::AnyTls, 'name' => 'AnyTLS 节点', 'sort_order' => 2]);
+        $tuic = $this->node(['protocol' => NodeProtocol::Tuic, 'name' => 'TUIC 节点', 'sort_order' => 3]);
+        $uuid = $this->member->credential->connection_uuid;
+
+        $raw = $this->export('v2rayn')->assertOk()
+            ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertHeader('Content-Disposition', 'attachment; filename="nanmonee-v2rayn.txt"')
+            ->assertHeader('X-Subscription-Version', 'v2rayn/7.14.0')
+            ->getContent();
+        $this->assertMatchesRegularExpression('/\A[A-Za-z0-9+\/]+=*\z/', $raw);
+        $lines = explode("\n", $this->decodedContent('v2rayn', $raw));
+        $this->assertCount(4, $lines);
+
+        $this->assertSame(
+            'vless://'.$uuid.'@node.example.com:31443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&type=tcp#'.rawurlencode('验收节点'),
+            $lines[0]
+        );
+        $this->assertSame(
+            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?sni=www.apple.com&insecure=0&mport=50001-54999&obfs=salamander&obfs-password=salamander-secret#'.rawurlencode("HY2 #1\nline2"),
+            $lines[1]
+        );
+        $this->assertSame(
+            'anytls://'.$uuid.'@node.example.com:'.$anytls->port.'?sni=www.apple.com&insecure=0#'.rawurlencode('AnyTLS 节点'),
+            $lines[2]
+        );
+        $this->assertSame(
+            'tuic://'.$uuid.':'.$uuid.'@node.example.com:'.$tuic->port.'?sni=www.apple.com&alpn=h3&congestion_control=cubic&udp_relay_mode=native&allow_insecure=0#'.rawurlencode('TUIC 节点'),
+            $lines[3]
+        );
+
+        $this->legacy($token, ['User-Agent' => 'v2rayN/7.14.0'])->assertOk()->assertContent($raw);
+        $this->assertDatabaseHas('subscription_request_logs', ['user_id' => $this->member->id, 'is_legacy' => false, 'format' => 'v2rayn', 'status' => 200]);
+        $this->assertDatabaseHas('subscription_request_logs', ['user_id' => $this->member->id, 'is_legacy' => true, 'format' => 'v2rayn', 'status' => 200]);
     }
 
     public function test_qx_node_resource_matches_the_full_profile_and_contains_only_compatible_nodes(): void
@@ -424,7 +495,7 @@ class SubscriptionExportTest extends TestCase
 
     public static function templateFormats(): array
     {
-        return array_map(fn (SubscriptionFormat $format) => [$format], SubscriptionFormat::cases());
+        return array_map(fn (SubscriptionFormat $format) => [$format], SubscriptionFormat::templateCases());
     }
 
     public function test_sing_box_template_preserves_static_group_members_and_filters_authorized_nodes(): void
@@ -511,6 +582,9 @@ class SubscriptionExportTest extends TestCase
         $this->assertDatabaseEmpty('subscription_templates');
         $this->signIn($this->member)->get('http://localhost/subscription/templates/mihomo')->assertBadRequest();
         $this->get('https://localhost/subscription/templates/unknown')->assertNotFound();
+        $this->get('https://localhost/subscription/templates/v2rayn')->assertNotFound();
+        $this->signIn($this->admin)->get('https://localhost/settings/subscription-templates/v2rayn')->assertNotFound();
+        $this->signIn($this->member);
         $literal = '</textarea><script>alert(1)</script> {{ config("app.key") }}';
         $this->put($memberEditor, ['body' => "proxies: {{nodes}}\n# ".$literal])->assertRedirect($memberEditor);
         $this->get($memberEditor)->assertOk()->assertSee($literal)->assertDontSee($literal, false);
@@ -546,16 +620,41 @@ class SubscriptionExportTest extends TestCase
         }
         $qx = $this->export('qx')->assertOk()->getContent();
         $this->assertSame(2, substr_count($qx, 'tls-verification=false'));
+        $v2raynRaw = $this->export('v2rayn')->assertOk()->getContent();
+        $v2rayn = $this->decodedContent('v2rayn', $v2raynRaw);
+        $this->assertCount(3, explode("\n", $v2rayn));
+        $this->assertSame(2, substr_count($v2rayn, '&insecure=1'));
+        $this->assertSame(1, substr_count($v2rayn, '&allow_insecure=1'));
+        $this->assertStringNotContainsString('&insecure=0', $v2rayn);
+        $this->assertStringNotContainsString('&allow_insecure=0', $v2rayn);
         foreach ([$certificate->certificate_pem, $certificate->private_key_pem] as $secret) {
             $this->export('mihomo')->assertDontSee($secret, false);
             $this->export('sing-box')->assertDontSee($secret, false);
             $this->export('qx')->assertDontSee($secret, false);
+            $this->assertStringNotContainsString($secret, $v2raynRaw);
+            $this->assertStringNotContainsString($secret, $v2rayn);
         }
     }
 
     public static function formats(): array
     {
-        return [['mihomo', 'yaml', 'application/yaml', '1.19.32'], ['sing-box', 'json', 'application/json', '1.14.3'], ['qx', 'conf', 'text/plain', '1.9.0']];
+        return [
+            ['mihomo', 'yaml', 'application/yaml', '1.19.32'],
+            ['sing-box', 'json', 'application/json', '1.14.3'],
+            ['qx', 'conf', 'text/plain', '1.9.0'],
+            ['v2rayn', 'txt', 'text/plain', '7.14.0'],
+        ];
+    }
+
+    private function decodedContent(string $format, string $body): string
+    {
+        if ($format !== 'v2rayn') {
+            return $body;
+        }
+        $decoded = base64_decode($body, true);
+        $this->assertIsString($decoded);
+
+        return $decoded;
     }
 
     private function config(string $format): array

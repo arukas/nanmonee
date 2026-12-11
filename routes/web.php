@@ -34,6 +34,7 @@ use App\Models\SiteResetSetting;
 use App\Models\TelegramSetting;
 use App\Models\User;
 use App\Models\Vps;
+use App\Subscriptions\SubscriptionFormat;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -55,9 +56,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/subscription/reset', [MemberSubscriptionController::class, 'rotate'])
         ->can('viewSubscription', User::class)->middleware('throttle:10,1')->name('subscription.reset');
     Route::prefix('subscription/templates')->name('subscription.templates.')->can('viewSubscription', User::class)->group(function () {
-        Route::get('/{format}', [SubscriptionTemplateController::class, 'edit'])->name('edit');
-        Route::put('/{format}', [SubscriptionTemplateController::class, 'save'])->name('save');
-        Route::delete('/{format}', [SubscriptionTemplateController::class, 'reset'])->name('reset');
+        $templateFormats = array_column(SubscriptionFormat::templateCases(), 'value');
+        Route::get('/{format}', [SubscriptionTemplateController::class, 'edit'])->whereIn('format', $templateFormats)->name('edit');
+        Route::put('/{format}', [SubscriptionTemplateController::class, 'save'])->whereIn('format', $templateFormats)->name('save');
+        Route::delete('/{format}', [SubscriptionTemplateController::class, 'reset'])->whereIn('format', $templateFormats)->name('reset');
     });
     Route::get('/traffic', [TrafficHistoryController::class, 'index'])->name('traffic.history');
     Route::view('/help', 'help')->name('help');
@@ -77,9 +79,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/reset', [SiteResetSettingController::class, 'edit'])->can('update', SiteResetSetting::class)->name('settings.reset.edit');
     Route::put('/settings/reset', [SiteResetSettingController::class, 'update'])->can('update', SiteResetSetting::class)->name('settings.reset.update');
     Route::prefix('settings/subscription-templates')->name('settings.subscription-templates.')->can('viewAny', User::class)->group(function () {
-        Route::get('/{format}', [SubscriptionTemplateController::class, 'edit'])->name('edit');
-        Route::put('/{format}', [SubscriptionTemplateController::class, 'save'])->name('save');
-        Route::delete('/{format}', [SubscriptionTemplateController::class, 'reset'])->name('reset');
+        $templateFormats = array_column(SubscriptionFormat::templateCases(), 'value');
+        Route::get('/{format}', [SubscriptionTemplateController::class, 'edit'])->whereIn('format', $templateFormats)->name('edit');
+        Route::put('/{format}', [SubscriptionTemplateController::class, 'save'])->whereIn('format', $templateFormats)->name('save');
+        Route::delete('/{format}', [SubscriptionTemplateController::class, 'reset'])->whereIn('format', $templateFormats)->name('reset');
     });
 
     Route::prefix('settings/telegram')->name('settings.telegram.')->group(function () {

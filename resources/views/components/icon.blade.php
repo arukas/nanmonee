@@ -22,6 +22,7 @@
         'password' => '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
         'chevron' => '<path d="m8 10 4 4 4-4"/>',
         'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        'warning' => '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/>',
         'default' => '<circle cx="12" cy="12" r="9"/>',
     ];
 @endphp

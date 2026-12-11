@@ -54,6 +54,12 @@ class CertificateManagementTest extends TestCase
     {
         $this->signIn(User::factory()->admin()->create());
 
+        $this->get(route('certificates.create'))->assertOk()
+            ->assertSee('data-self-signed="1"', false)
+            ->assertSee('⚠ 自签证书')
+            ->assertSee('role="alert"', false)
+            ->assertSee('自签证书存在被中间人攻击（MITM）的危险');
+
         $this->post(route('certificates.store'), [
             'name' => '内部自签',
             'source' => 'self_signed',
@@ -61,6 +67,9 @@ class CertificateManagementTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $certificate = Certificate::sole();
+        $this->get(route('certificates.index'))->assertOk()
+            ->assertSee('badge-warning', false)
+            ->assertSee('⚠ 自签证书');
         $this->assertSame(CertificateSource::SelfSigned, $certificate->source);
         $this->assertSame(CertificateKeyAlgorithm::EcdsaP384, $certificate->key_algorithm);
         $this->assertSame(['node.example.com', '*.example.net'], $certificate->domains);

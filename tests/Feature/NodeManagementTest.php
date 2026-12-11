@@ -253,6 +253,41 @@ class NodeManagementTest extends TestCase
         $this->assertSame($certificate->id, NodeOperation::sole()->values_after['certificate_id']);
     }
 
+    public function test_self_signed_certificate_dropdown_and_alert_warn_without_blocking_submit(): void
+    {
+        $selfSigned = $this->managedCertificate(['name' => '测试自签', 'source' => 'self_signed']);
+        $trusted = $this->managedCertificate(['name' => '公网证书', 'source' => 'upload']);
+        $vps = $this->makeVps();
+        $this->signIn(User::factory()->admin()->create());
+
+        $create = $this->get(route('vps.nodes.create', $vps))->assertOk()
+            ->assertSee('data-self-signed="1"', false)
+            ->assertSee('⚠ [自签] 测试自签')
+            ->assertDontSee('⚠ [自签] 公网证书')
+            ->assertSee('id="certificate-self-signed-warning"', false)
+            ->assertSee('role="alert"', false)
+            ->assertSee('存在被中间人攻击（MITM）的危险');
+        $document = new \DOMDocument();
+        $document->loadHTML('<?xml encoding="utf-8" ?>'.$create->getContent(), LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//option[@value="'.$selfSigned->id.'" and @data-self-signed="1"]')->length);
+        $this->assertSame(1, $xpath->query('//option[@value="'.$trusted->id.'" and not(@data-self-signed)]')->length);
+        $this->assertSame(1, $xpath->query('//div[@id="certificate-self-signed-warning" and @role="alert" and @data-self-signed-warning and @hidden]')->length);
+
+        $this->post(route('nodes.store', $vps), [
+            'name' => '自签节点', 'protocol' => NodeProtocol::AnyTls->value, 'port' => 10443,
+            'server_name' => 'node.example.com', 'certificate_id' => (string) $selfSigned->id,
+            'sort_order' => 0,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $node = Node::sole();
+        $edit = $this->get(route('nodes.edit', $node))->assertOk();
+        $editDocument = new \DOMDocument();
+        $editDocument->loadHTML('<?xml encoding="utf-8" ?>'.$edit->getContent(), LIBXML_NOERROR);
+        $editXpath = new \DOMXPath($editDocument);
+        $this->assertSame(1, $editXpath->query('//div[@id="certificate-self-signed-warning" and @role="alert" and @data-self-signed-warning and not(@hidden)]')->length);
+    }
+
     public static function managedCertificateProtocols(): array
     {
         return [[NodeProtocol::Hysteria2], [NodeProtocol::AnyTls], [NodeProtocol::Tuic]];

@@ -19,12 +19,12 @@ class ClientGuideTest extends TestCase
         $before = $this->snapshot();
         $page = $this->signIn($user)->get('https://localhost/help?member_id=999&token=untrusted-input')->assertOk()
             ->assertSee('aria-current="page"', false)->assertSee('Mihomo · v1.19.32 · YAML')->assertSee('sing-box · v1.14.3 · JSON')
-            ->assertSee('Quantumult X · v1.9.0 build 965+')
+            ->assertSee('Quantumult X · v1.9.0 build 965+')->assertSee('v2rayN · v7.14.0 · TXT')
             ->assertDontSee('untrusted-input')->assertDontSee('/api/subscriptions/', false);
         if ($admin) {
             $page->assertSee('https://localhost/members', false)->assertDontSee('https://localhost/subscription', false);
         } else {
-            foreach (['mihomo', 'sing-box', 'qx'] as $format) {
+            foreach (['mihomo', 'sing-box', 'qx', 'v2rayn'] as $format) {
                 $page->assertSee('href="https://localhost/subscription#'.$format.'"', false);
             }
             $this->get('https://localhost/subscription')->assertOk()->assertSee('未分配套餐')

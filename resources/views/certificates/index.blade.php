@@ -18,7 +18,11 @@
                         <tr>
                             <th scope="row"><strong class="table-name">{{ $certificate->name }}</strong><span class="muted table-secondary">{{ implode(', ', $certificate->domains) }}</span></th>
                             <td data-label="来源">
-                                {{ $certificate->source->label() }}
+                                @if ($certificate->source === \App\Enums\CertificateSource::SelfSigned)
+                                    <span class="badge badge-warning" title="自签证书存在被中间人攻击的危险">⚠ {{ $certificate->source->label() }}</span>
+                                @else
+                                    {{ $certificate->source->label() }}
+                                @endif
                                 @if ($inspection)
                                     <span class="muted table-secondary">{{ $inspection['key_algorithm'] }} · {{ $inspection['issuer_short'] }} · {{ $inspection['chain_count'] }} 级链</span>
                                 @elseif ($certificate->source->autoRenews())

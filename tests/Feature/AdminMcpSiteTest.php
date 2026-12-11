@@ -45,7 +45,7 @@ class AdminMcpSiteTest extends TestCase
         [$token] = $this->issueMcpToken(User::factory()->admin()->create(), [AdminMcpToken::MANAGE]);
         $this->mcpTool($token, 'subscription_templates_list')->assertOk()->assertJsonCount(3, 'result.structuredContent.formats');
 
-        foreach (SubscriptionFormat::cases() as $format) {
+        foreach (SubscriptionFormat::templateCases() as $format) {
             $formatInput = ['format' => $format->value];
             $this->mcpTool($token, 'subscription_template_save', [
                 ...$formatInput, 'body' => '{{nodes}}', 'idempotency_key' => 'invalid-'.$format->value,
@@ -60,6 +60,8 @@ class AdminMcpSiteTest extends TestCase
                 ...$formatInput, 'idempotency_key' => 'reset-'.$format->value,
             ], secure: true)->assertOk()->assertJsonPath('result.structuredContent.overridden', false);
         }
+        $this->mcpTool($token, 'subscription_template_get', ['format' => 'v2rayn'], secure: true)->assertOk()
+            ->assertJsonPath('result.structuredContent.fields', ['format']);
 
         $this->assertDatabaseCount('subscription_templates', 0);
     }

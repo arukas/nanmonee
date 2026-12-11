@@ -50,6 +50,6 @@ Agent 在 ETag/pendingConfig 前移前完成：
 
 ## 客户端与验收边界
 
-订阅只增加 `tls_insecure` 布尔值，不包含证书路径、PEM、私钥、Cloudflare Token 或 ACME 密钥。上传及 DNS-01 证书继续正常验证。自签证书因不受公共信任，Mihomo 使用 `skip-cert-verify: true`，sing-box 使用 `tls.insecure: true`，Quantumult X 使用 `tls-verification=false`；页面明确提示这会失去主动中间人防护。
+订阅只增加 `tls_insecure` 布尔值，不包含证书路径、PEM、私钥、Cloudflare Token 或 ACME 密钥。上传及 DNS-01 证书继续正常验证。自签证书因不受公共信任，Mihomo 使用 `skip-cert-verify: true`，sing-box 使用 `tls.insecure: true`，Quantumult X 使用 `tls-verification=false`，v2rayN 使用 `insecure=1` / `allow_insecure=1`；证书来源下拉与节点证书下拉均标记告警图标并在选中后展示中间人攻击风险告警提示（提交时不拦截）。
 
 本地验证使用真实 OpenSSL 材料、Laravel HTTP/双数据库、Cloudflare Http fake、可替换 ACME 客户端，以及 Go race 下三协议真实 runtime 的落盘、成员热更新、续期重建和故障保留。**没有把模拟 Cloudflare/ACME 交互宣称为真实 DNS 或公网 CA 签发；真实签发需要管理员提供目标 Zone 的 Token 后另行验收。** 自签节点只验证配置和 TLS 加载，未把它描述成公共信任连接。

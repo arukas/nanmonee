@@ -32,7 +32,7 @@ class SiteTools
     {
         $write = [AdminMcpToken::MANAGE];
         $format = fn (JsonSchema $schema): array => [
-            'format' => $schema->string()->enum(array_column(SubscriptionFormat::cases(), 'value'))->required(),
+            'format' => $schema->string()->enum(array_column(SubscriptionFormat::templateCases(), 'value'))->required(),
         ];
         $id = fn (JsonSchema $schema): array => ['announcement_id' => $schema->integer()->min(1)->required()];
         $announcement = AdminTool::model(Announcement::class, 'announcement_id', 'update');
@@ -51,7 +51,7 @@ class SiteTools
                 $write
             ),
             new AdminTool('subscription_templates_list', '列出支持的全局订阅模板格式。', fn (): array => [
-                'formats' => array_map(fn (SubscriptionFormat $format): array => ['format' => $format->value, 'label' => $format->label()], SubscriptionFormat::cases()),
+                'formats' => array_map(fn (SubscriptionFormat $format): array => ['format' => $format->value, 'label' => $format->label()], SubscriptionFormat::templateCases()),
             ]),
             new AdminTool('subscription_template_get', '读取指定格式的全局订阅模板及覆盖状态。', $this->template(...), $format),
             new AdminTool(
@@ -156,7 +156,7 @@ class SiteTools
     {
         Gate::authorize('viewAny', User::class);
         abort_unless(request()->isSecure(), 403);
-        $data = $request->validate(['format' => ['required', Rule::enum(SubscriptionFormat::class)]]);
+        $data = $request->validate(['format' => ['required', Rule::in(array_column(SubscriptionFormat::templateCases(), 'value'))]]);
 
         return SubscriptionFormat::from($data['format']);
     }

@@ -71,12 +71,21 @@ if (certificateSource) {
 
 const certificateSelector = document.querySelector('#certificate_id');
 const legacyTlsFiles = document.querySelector('[data-legacy-tls-files]');
-if (certificateSelector && legacyTlsFiles) {
-    const syncLegacyTlsFiles = () => {
-        legacyTlsFiles.hidden = legacyTlsFiles.disabled = certificateSelector.value !== '';
+const selfSignedWarning = document.querySelector('[data-self-signed-warning]');
+if (certificateSelector) {
+    const syncCertificateSelection = () => {
+        if (legacyTlsFiles) {
+            legacyTlsFiles.hidden = legacyTlsFiles.disabled = certificateSelector.value !== '';
+        }
+        if (selfSignedWarning) {
+            const selectedOption = certificateSelector.options?.[certificateSelector.selectedIndex]
+                ?? certificateSelector.selectedOptions?.[0]
+                ?? null;
+            selfSignedWarning.hidden = selectedOption?.dataset?.selfSigned !== '1';
+        }
     };
-    certificateSelector.addEventListener('change', syncLegacyTlsFiles);
-    syncLegacyTlsFiles();
+    certificateSelector.addEventListener('change', syncCertificateSelection);
+    syncCertificateSelection();
 }
 
 const nodeProtocol = document.querySelector('#protocol');
