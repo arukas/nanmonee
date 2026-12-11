@@ -130,13 +130,25 @@ const setCopyButtonState = (button, state) => {
     const labels = { pending: '复制中…', success: '已复制', error: '请手动复制' };
     const context = button.dataset.copyAriaLabel ?? button.getAttribute('aria-label') ?? '';
     const label = labels[state];
+    const restoreFocus = state === 'pending'
+        ? document.activeElement === button
+        : button.dataset.copyRestoreFocus === 'true';
 
     button.dataset.copyAriaLabel = context;
     button.dataset.copyState = state;
+    if (state === 'pending') {
+        button.dataset.copyRestoreFocus = String(restoreFocus);
+    }
     button.textContent = label;
     button.disabled = state === 'pending';
     button.setAttribute('aria-busy', String(state === 'pending'));
     button.setAttribute('aria-label', context ? `${label}（${context}）` : label);
+    if (state !== 'pending') {
+        if (restoreFocus && document.activeElement === document.body) {
+            button.focus({ preventScroll: true });
+        }
+        delete button.dataset.copyRestoreFocus;
+    }
 };
 
 document.querySelectorAll('[data-subscription-link]').forEach((section) => {

@@ -17,17 +17,20 @@ function setup(clipboard) {
         getAttribute(name) { return this.attributes[name] ?? null; },
         setAttribute(name, value) { this.attributes[name] = value; },
         addEventListener(event, handler) { handlers.copy = handler; },
+        focus(options) { this.focusOptions = options; document.activeElement = this; },
     };
     const status = { textContent: '' };
     const section = { querySelector(selector) { return { input, '[data-reveal-link]': reveal, '[data-copy-link]': copy, '[role="status"]': status }[selector]; } };
     const document = {
+        body: {},
+        activeElement: copy,
         querySelector() { return null; },
         querySelectorAll(selector) {
             return selector === '[data-subscription-link]' ? [section] : [];
         },
     };
     vm.runInNewContext(source, { document, navigator: { clipboard } });
-    return { handlers, input, reveal, copy, status };
+    return { handlers, input, reveal, copy, status, document };
 }
 
 function passwordSetup() {
@@ -80,6 +83,7 @@ test('clipboard permission waits expose an immediate busy state before success',
     assert.equal(ui.copy.getAttribute('aria-busy'), 'true');
     assert.match(ui.status.textContent, /正在请求复制/);
 
+    ui.document.activeElement = ui.document.body;
     resolveCopy();
     await pending;
     assert.equal(ui.copy.textContent, '已复制');
@@ -87,6 +91,8 @@ test('clipboard permission waits expose an immediate busy state before success',
     assert.equal(ui.copy.dataset.copyState, 'success');
     assert.equal(ui.copy.getAttribute('aria-busy'), 'false');
     assert.match(ui.copy.getAttribute('aria-label'), /复制链接：Mihomo/);
+    assert.equal(ui.document.activeElement, ui.copy);
+    assert.equal(ui.copy.focusOptions.preventScroll, true);
 });
 
 test('links stay concealed during a successful explicit copy and reveal toggles accessibly', async () => {
