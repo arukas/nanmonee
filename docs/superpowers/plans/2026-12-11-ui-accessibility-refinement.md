@@ -1,6 +1,6 @@
 # UI Accessibility Refinement Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 修正全站关键颜色对比度，改善复制反馈、触屏目标与文字阅读体验，同时保留所有现有业务流程。
 
@@ -36,11 +36,11 @@
 **Interfaces:**
 - Produces: 主色 `--purple: #6f50df`、`--purple-hover: #7656df`；悬停端点 `#704fd9`、`#795bdc`；输入边界 `#626b81`、悬停边界 `#81899c`。
 
-- [ ] **Step 1: Write failing contrast tests.** 从 CSS 读取上述令牌和渐变端点，用 WCAG 相对亮度公式断言白字均至少 4.5:1；断言输入边框对 `#11141b` 至少 3:1，并检查 CodeMirror 使用同一边界色。
-- [ ] **Step 2: Run `rtk node --test tests/js/color-contrast.test.mjs`; expect failure on the old light purple endpoints and old `#454c5e` border.**
-- [ ] **Step 3: Implement the tokens and states.** 更新主按钮默认/悬停渐变、输入及编辑器边框；表头和徽标为 12px、导航组标签为 11px；标题使用 `text-wrap: balance`，段落和列表使用 `text-wrap: pretty`；在 `pointer: coarse` 下把导航组和内联折叠入口提高到至少 44px。
-- [ ] **Step 4: Run `rtk node --test tests/js/color-contrast.test.mjs && rtk npm run build`; expect both to pass.**
-- [ ] **Step 5: Commit the tested CSS and regression test as the color refinement task.**
+- [x] **Step 1: Write failing contrast tests.** 从 CSS 读取上述令牌和渐变端点，用 WCAG 相对亮度公式断言白字均至少 4.5:1；断言输入边框对 `#11141b` 至少 3:1，并检查 CodeMirror 使用同一边界色。
+- [x] **Step 2: Run `rtk node --test tests/js/color-contrast.test.mjs`; expect failure on the old light purple endpoints and old `#454c5e` border.**
+- [x] **Step 3: Implement the tokens and states.** 更新主按钮默认/悬停渐变、输入及编辑器边框；表头和徽标为 12px、导航组标签为 11px；标题使用 `text-wrap: balance`，段落和列表使用 `text-wrap: pretty`；在 `pointer: coarse` 下把导航组和内联折叠入口提高到至少 44px。
+- [x] **Step 4: Run `rtk node --test tests/js/color-contrast.test.mjs && rtk npm run build`; expect both to pass.**
+- [x] **Step 5: Commit the tested CSS and regression test as the color refinement task.**
 
 ### Task 2: Observable Copy Feedback
 
@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: `setCopyButtonState(button, 'pending'|'success'|'error')`，同步更新文字、`disabled`、`aria-busy` 与 `data-copy-state`；订阅及通用复制按钮共用该函数。
 
-- [ ] **Step 1: Write failing asynchronous tests.** 用延迟 Promise 断言点击后立即出现「复制中…」、按钮禁用且 `aria-busy=true`；成功后出现「已复制」并恢复；未定义/拒绝后出现「请手动复制」、文本选中且 `aria-pressed` 保持正确。为 `data-copy-value` 添加同一状态回归。
-- [ ] **Step 2: Run `rtk node --test tests/js/subscription-links.test.mjs`; expect failure because the current buttons remain unchanged while clipboard access is pending.**
-- [ ] **Step 3: Implement one shared state helper.** `pending` 设置「复制中…」、禁用和忙碌状态，`success` 设置「已复制」，`error` 设置「请手动复制」；保留原 aria-label 上下文、各调用方现有状态区域文案和手动复制回退，不增加定时器。
-- [ ] **Step 4: Run `rtk npm test && rtk npm run build`; expect all tests and the production build to pass.**
-- [ ] **Step 5: Commit the tested copy interaction task.**
+- [x] **Step 1: Write failing asynchronous tests.** 用延迟 Promise 断言点击后立即出现「复制中…」、按钮禁用且 `aria-busy=true`；成功后出现「已复制」并恢复；未定义/拒绝后出现「请手动复制」、文本选中且 `aria-pressed` 保持正确。为 `data-copy-value` 添加同一状态回归。
+- [x] **Step 2: Run `rtk node --test tests/js/subscription-links.test.mjs`; expect failure because the current buttons remain unchanged while clipboard access is pending.**
+- [x] **Step 3: Implement one shared state helper.** `pending` 设置「复制中…」、禁用和忙碌状态，`success` 设置「已复制」，`error` 设置「请手动复制」；保留原 aria-label 上下文、各调用方现有状态区域文案和手动复制回退，不增加定时器。
+- [x] **Step 4: Run `rtk npm test && rtk npm run build`; expect all tests and the production build to pass.**
+- [x] **Step 5: Commit the tested copy interaction task.**
 
 ### Task 3: Full Verification and Cleanup
 
@@ -65,6 +65,6 @@
 **Interfaces:**
 - Consumes: Tasks 1–2 的 CSS 与复制交互。
 
-- [ ] **Step 1: Run Pint fix/check, SQLite and PostgreSQL suites, Node tests and Vite build; all must pass.**
-- [ ] **Step 2: Rebuild the isolated HTTPS review assets and exercise login, members, nodes, traffic filters, usage and subscription reveal/copy states at desktop and 390px.** Check visible focus, 44px touch targets, no page-level horizontal overflow and unchanged sensitive-link concealment. Do not bypass the browser clipboard permission prompt.
-- [ ] **Step 3: Inspect `git diff` and `git status`, remove only this run's temporary database/router/container, revert the temporary Caddy handle and reload, then record any unverified permission limitation in the final handoff.**
+- [x] **Step 1: Run Pint fix/check, SQLite and PostgreSQL suites, Node tests and Vite build; all must pass.**
+- [x] **Step 2: Rebuild the isolated HTTPS review assets and exercise login, members, nodes, traffic filters, usage and subscription reveal/copy states at desktop and 390px.** Check visible focus, 44px touch targets, no page-level horizontal overflow and unchanged sensitive-link concealment. Do not bypass the browser clipboard permission prompt.
+- [x] **Step 3: Inspect `git diff` and `git status`, remove only this run's temporary database/router/container, revert the temporary Caddy handle and reload, then record any unverified permission limitation in the final handoff.**
