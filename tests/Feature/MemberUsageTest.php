@@ -228,6 +228,52 @@ class MemberUsageTest extends TestCase
         $this->assertSame(0, $xpath->query('//section[@aria-label="下载" and contains(@class, "usage-metric-total")]')->length);
     }
 
+    public function test_weekly_limits_use_the_later_recovery_and_roll_over_independently_without_writes(): void
+    {
+        $member = User::factory()->create();
+        $gib = MemberAssignment::BYTES_PER_GIB;
+        $assignment = $this->assignment($member, [
+            'reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 8,
+            'next_reset_at' => '2026-10-18 16:00:00',
+            'five_hour_started_at' => '2026-10-16 11:00:00', 'five_hour_used_bytes' => 2 * $gib,
+        ]);
+        $assignment->plan->forceFill(['five_hour_quota_gib' => 2])->save();
+        $this->signIn($member)->get(route('usage'))->assertOk()
+            ->assertSee('本周和 5 小时额度均已用尽')->assertSee('预计恢复：2026-10-19 00:00:00')
+            ->assertSee('本周额度使用比例')->assertSee('5 小时额度使用比例');
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-18T15:00:00Z'));
+        $assignment->forceFill(['five_hour_started_at' => now()])->save();
+        $before = $assignment->fresh()->getAttributes();
+        $telegram = app(\App\Services\Telegram\TelegramUsageService::class);
+        $this->assertStringContainsString('预计恢复：2026-10-19 04:00:00', $telegram->usageText($member->fresh()));
+        $this->signIn(User::factory()->admin()->create())->get(route('members.assignment.edit', $member))
+            ->assertOk()->assertSee('预计恢复：2026-10-19 04:00:00')->assertSee('5 小时额度使用比例');
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-18T16:00:00Z'));
+        $this->get(route('members.usage', $member))->assertOk()->assertViewHas('usedBytes', 0)
+            ->assertViewHas('remainingBytes', 8 * $gib)->assertViewHas('status', '5 小时额度已用尽')
+            ->assertSee('2026-10-26 00:00:00')->assertDontSee('3221225472 字节')->assertDontSee('5368709120 字节');
+        $text = $telegram->usageText($member->fresh());
+        $this->assertStringContainsString('本周已用：0.00 GiB', $text);
+        $this->assertStringContainsString('5 小时已用：2.00 GiB', $text);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-18T20:00:00Z'));
+        $this->get(route('members.usage', $member))->assertOk()->assertViewHas('active', true)
+            ->assertSee('5 小时重置：未开始')->assertDontSee('预计恢复');
+        $this->assertStringContainsString('5 小时重置：未开始', $telegram->usageText($member->fresh()));
+        $this->assertSame($before, $assignment->fresh()->getAttributes());
+    }
+
+    public function test_weekly_plan_without_a_short_limit_hides_the_window(): void
+    {
+        $member = User::factory()->create();
+        $this->assignment($member, ['reset_mode' => ResetMode::WeeklyMonday, 'next_reset_at' => '2026-10-18 16:00:00']);
+        $this->signIn($member)->get(route('usage'))->assertOk()->assertSee('本周额度使用比例')
+            ->assertSee('2026-10-19 00:00:00')->assertDontSee('5 小时');
+        $this->assertStringNotContainsString('5 小时', app(\App\Services\Telegram\TelegramUsageService::class)->usageText($member));
+    }
+
     private function assignment(User $member, array $attributes = []): MemberAssignment
     {
         $planName = $attributes['plan_name'] ?? '个人套餐快照';

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\NodeProtocol;
 use App\Http\Requests\RotateMemberCredentialRequest;
 use App\Models\MemberCredential;
-use App\Models\SiteResetSetting;
+use App\Services\MemberUsageService;
 use App\Services\MemberCredentialService;
 use App\Services\NodeAccess;
 use App\Subscriptions\AgeEncryption;
@@ -20,24 +20,25 @@ use Illuminate\Validation\ValidationException;
 
 class MemberSubscriptionController extends Controller
 {
-    public function show(Request $request, NodeAccess $access): Response
+    public function show(Request $request, NodeAccess $access, MemberUsageService $usage): Response
     {
         abort_unless($request->isSecure(), 400);
 
-        return DB::transaction(function () use ($request, $access): Response {
-            $member = $request->user()->load(['assignment.plan', 'credential']);
-            $assignment = $member->assignment;
+        return DB::transaction(function () use ($request, $access, $usage): Response {
+            $member = $request->user()->load(['assignment', 'credential']);
+            $summary = $usage->summary($member);
+            $assignment = $summary['assignment'];
             $credential = $member->credential;
-            $quotaBytes = $assignment?->quotaBytes();
-            $nodes = $credential ? $access->nodes($credential) : new Collection();
+            $nodes = $credential && $summary['active'] ? $access->nodes($credential) : new Collection();
             $protocols = $nodes->map(fn ($node) => NodeProtocol::tryFrom((string) $node->getRawOriginal('protocol')))->all();
             $supported = ! in_array(null, $protocols, true);
             $available = $nodes->isNotEmpty() && $supported;
             [$status, $description] = match (true) {
+                $summary['weekly'] && ! $summary['active'] => [$summary['status'], $summary['description']],
                 ! $assignment => ['未分配套餐', '请联系管理员分配套餐，之后即可获取订阅。'],
                 (bool) $assignment->revoked_at => ['分配已撤销', '订阅下载已暂停，请联系管理员重新分配。'],
                 $assignment->expires_at?->lte(now()) => ['分配已到期', '订阅下载已暂停，请联系管理员延期。'],
-                $quotaBytes !== null && $assignment->upload_bytes >= $quotaBytes - $assignment->download_bytes
+                $summary['remaining_bytes'] === 0
                     => ['额度已用尽', '订阅下载已暂停，请等待用量重置或联系管理员调整套餐。'],
                 ! $credential => ['访问凭证尚未准备', '请联系管理员生成访问凭证；刷新页面不会自动生成。'],
                 $nodes->isEmpty() => ['暂无可用节点', '当前没有共同启用访问组内的启用节点，请联系管理员。'],
@@ -74,7 +75,7 @@ class MemberSubscriptionController extends Controller
                 }
             }
 
-            $businessTimezone = SiteResetSetting::findOrFail(1)->business_timezone;
+            $businessTimezone = $summary['settings']->business_timezone;
 
             return response()->view('subscriptions.show', compact('credential', 'nodes', 'status', 'description', 'downloads', 'links', 'qxUnavailable', 'plainSubstore', 'businessTimezone'))
                 ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer')

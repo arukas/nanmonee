@@ -31,6 +31,9 @@
                             @foreach ($selectablePlans as $option)
                                 <option value="{{ $option->id }}" @selected($selectedPlanId === (string) $option->id)>
                                     {{ $option->name }}@if ($assignment && ! $assignment->revoked_at && $assignment->plan_id === $option->id){{ $option->is_active ? '（当前套餐）' : '（当前已停用套餐）' }}@endif · {{ $option->quota_gib === null ? '不限流量' : $option->quota_gib.' GiB' }} · {{ $option->reset_mode->label() }}
+                                    @if ($option->reset_mode === \App\Enums\ResetMode::WeeklyMonday && $option->fiveHourQuotaBytes() !== null)
+                                        · 5 小时 {{ $option->five_hour_quota_gib }} GiB
+                                    @endif
                                 </option>
                             @endforeach
                         </select>
@@ -63,19 +66,29 @@
         <aside class="panel guide-panel">
             <h2>当前绑定的套餐</h2>
             @if ($assignment)
+                @if ($summary['weekly'])
+                    <span @class(['badge', 'badge-active' => $summary['active'], 'badge-inactive' => ! $summary['active']])>{{ $summary['status'] }}</span>
+                    @include('usage.weekly')
+                @endif
                 <dl class="detail-list">
-                    <div><dt>分配状态</dt><dd>{{ $assignment->revoked_at ? '已撤销' : ($assignment->expires_at?->isPast() ? '已到期' : '已绑定') }}</dd></div>
+                    <div><dt>分配状态</dt><dd>{{ $assignment->revoked_at ? '已撤销' : ($assignment->expires_at?->lte(now()) ? '已到期' : '已绑定') }}</dd></div>
                     <div><dt>绑定套餐</dt><dd>{{ $assignment->planName() }}@if (! $assignment->plan->is_active) <span class="badge badge-inactive">已停用</span>@endif</dd></div>
                     <div><dt>套餐访问组</dt><dd><x-access-group-summary :groups="$assignment->plan->accessGroups" /></dd></div>
-                    <div><dt>套餐额度</dt><dd class="tabular">{{ $assignment->plan->quota_gib === null ? '不限流量' : $assignment->plan->quota_gib.' GiB' }}</dd></div>
+                @unless ($summary['weekly'])
+                        <div><dt>套餐额度</dt><dd class="tabular">{{ $assignment->plan->quota_gib === null ? '不限流量' : $assignment->plan->quota_gib.' GiB' }}</dd></div>
+                @endunless
                     <div><dt>重置方式</dt><dd>{{ $assignment->resetMode()->label() }}{{ $assignment->resetMode() === \App\Enums\ResetMode::SiteDefault ? '（'.$effectiveResetMode->label().'）' : '' }}</dd></div>
-                    <div><dt>下次重置日期</dt><dd class="tabular">{{ $assignment->next_reset_at?->setTimezone($settings->business_timezone)->format('Y-m-d') ?? ($assignment->revoked_at ? '已撤销' : ($effectiveResetMode === \App\Enums\ResetMode::Never ? '不自动重置' : '待首次检查')) }}@if ($assignment->next_reset_at?->isPast())<br><span class="muted">已到期，待检查</span>@endif</dd></div>
-                    <div><dt>上传（字节）</dt><dd class="tabular">{{ $assignment->upload_bytes }}</dd></div>
-                    <div><dt>下载（字节）</dt><dd class="tabular">{{ $assignment->download_bytes }}</dd></div>
+                    @unless ($summary['weekly'])
+                        <div><dt>下次重置日期</dt><dd class="tabular">{{ $assignment->next_reset_at?->setTimezone($settings->business_timezone)->format('Y-m-d') ?? ($assignment->revoked_at ? '已撤销' : ($effectiveResetMode === \App\Enums\ResetMode::Never ? '不自动重置' : '待首次检查')) }}@if ($assignment->next_reset_at?->isPast())<br><span class="muted">已到期，待检查</span>@endif</dd></div>
+                    @endunless
+                    <div><dt>上传（字节）</dt><dd class="tabular">{{ $summary['upload_bytes'] }}</dd></div>
+                    <div><dt>下载（字节）</dt><dd class="tabular">{{ $summary['download_bytes'] }}</dd></div>
                     <div><dt>分配锚点（UTC）</dt><dd class="tabular">{{ $assignment->assigned_at->format('Y-m-d H:i') }}</dd></div>
                     <div><dt>到期时间（UTC）</dt><dd class="tabular">{{ $assignment->expires_at?->format('Y-m-d H:i') ?? '长期有效' }}</dd></div>
                 </dl>
-                <p class="field-hint">按 {{ $settings->business_timezone }} 的日期重置，每小时检查，实际清零可能稍晚；手动清零不移动分配日期锚点。</p>
+                @unless ($summary['weekly'])
+                    <p class="field-hint">按 {{ $settings->business_timezone }} 的日期重置，每小时检查，实际清零可能稍晚；手动清零不移动分配日期锚点。</p>
+                @endunless
                 @if (! $assignment->revoked_at)
                     <form method="post" action="{{ route('members.assignment.revoke', $member) }}">
                         @csrf
@@ -87,11 +100,15 @@
                 <form class="form-stack" method="post" action="{{ route('members.assignment.usage.reset', $member) }}">
                     @csrf
                     <h2>手动重置当前用量</h2>
-                    <p class="field-hint">仅清零当前上传和下载，历史记录保留；绑定套餐、有效期、分配状态及日期锚点保持原值。</p>
+                    @if ($summary['five_hour'] !== null)
+                        <p class="field-hint">清零本周用量和 5 小时用量，结束当前窗口。历史记录、套餐和有效期保持不变。</p>
+                    @else
+                        <p class="field-hint">仅清零当前上传和下载，历史记录保留；绑定套餐、有效期、分配状态及日期锚点保持原值。</p>
+                    @endif
                     <div class="field">
                         <label class="checkbox-label" for="confirm_reset">
                             <input id="confirm_reset" name="confirm_reset" type="checkbox" value="1" required aria-invalid="{{ $errors->has('confirm_reset') ? 'true' : 'false' }}" aria-describedby="confirm_reset-help">
-                            确认清零该成员当前上传和下载用量
+                            {{ $summary['five_hour'] !== null ? '确认清零本周和 5 小时用量' : '确认清零该成员当前上传和下载用量' }}
                         </label>
                         <p id="confirm_reset-help" @class(['field-hint', 'field-error' => $errors->has('confirm_reset')])>{{ $errors->first('confirm_reset') ?: '重置前用量会留存为历史记录，此操作无法撤销。' }}</p>
                     </div>

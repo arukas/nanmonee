@@ -104,11 +104,12 @@ class SubscriptionController extends Controller
     {
         $assignment = $credential->user?->assignment?->load('plan');
         abort_unless($assignment, 403);
+        $rolledOver = $assignment->weeklyResetDue(\Carbon\CarbonImmutable::now());
 
         return $response->header('Subscription-Userinfo', sprintf(
             'upload=%d; download=%d; total=%d; expire=%d',
-            $assignment->upload_bytes,
-            $assignment->download_bytes,
+            $rolledOver ? 0 : $assignment->upload_bytes,
+            $rolledOver ? 0 : $assignment->download_bytes,
             $assignment->quotaBytes() ?? 0,
             $assignment->expires_at?->getTimestamp() ?? 0
         ))->header('Profile-Update-Interval', '24');

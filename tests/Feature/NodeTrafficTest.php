@@ -319,6 +319,86 @@ class NodeTrafficTest extends TestCase
             ->assertOk()->assertExactJson($this->fixture('handshake-response'));
     }
 
+    public function test_weekly_window_uses_billable_bytes_once_and_waits_for_the_next_positive_report(): void
+    {
+        $plan = Plan::sole();
+        $plan->update(['reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 5, 'five_hour_quota_gib' => 1]);
+        $pro = Plan::create(['name' => '仅周量', 'reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 10, 'is_active' => true]);
+        $this->members[1]->assignment->update(['plan_id' => $pro->id]);
+        $report = $this->fixture('traffic-report');
+        $this->node->update(['traffic_multiplier' => '0.00']);
+        $this->report($report)->assertOk();
+        $assignment = $this->members[0]->fresh()->assignment;
+        $this->assertNull($assignment->five_hour_started_at);
+        $this->node->update(['traffic_multiplier' => '0.50']);
+        $first = [...$report, 'batch_id' => str_repeat('b', 32)];
+        $this->report($first)->assertOk();
+        $start = CarbonImmutable::now();
+        $this->travel(2)->hours();
+        $this->report($first)->assertOk();
+        $this->assertSame(10, $assignment->refresh()->five_hour_used_bytes);
+        $this->report([...$report, 'batch_id' => str_repeat('c', 32)])->assertOk();
+        $this->assertTrue($assignment->refresh()->five_hour_started_at->eq($start));
+        $this->assertSame(20, $assignment->fiveHourUsedBytes(CarbonImmutable::now()));
+        $this->travel(3)->hours();
+        $this->assertNull($assignment->fiveHourResetsAt(CarbonImmutable::now()));
+        $this->assertSame(0, $assignment->fiveHourUsedBytes(CarbonImmutable::now()));
+        $this->travel(90)->minutes();
+        $this->report([...$report, 'batch_id' => str_repeat('d', 32)])->assertOk();
+        $this->assertTrue($assignment->refresh()->five_hour_started_at->eq(now()));
+        $this->assertSame(10, $assignment->five_hour_used_bytes);
+        $this->assertUsage(12, 18, 21, 27);
+        $this->assertNull($this->members[1]->fresh()->assignment->five_hour_started_at);
+        $this->assertSame(0, $this->members[1]->fresh()->assignment->five_hour_used_bytes);
+    }
+
+    public function test_first_monday_report_settles_the_week_before_billing_and_preserves_the_window(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-13T15:59:59Z'));
+        $plan = Plan::sole();
+        $plan->update(['reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 5, 'five_hour_quota_gib' => 1]);
+        $assignment = $this->members[0]->assignment;
+        $assignment->forceFill(['next_reset_at' => now()->addSecond()])->save();
+        $report = $this->fixture('traffic-report');
+        $this->report($report)->assertOk();
+        $this->travel(1)->seconds();
+        $second = [...$report, 'batch_id' => str_repeat('b', 32)];
+        $this->report($second)->assertOk();
+        $this->report($second)->assertOk();
+        $this->assertSame(7, $assignment->refresh()->upload_bytes);
+        $this->assertSame(11, $assignment->download_bytes);
+        $this->assertSame(36, $assignment->five_hour_used_bytes);
+        $this->assertSame('2026-12-20 16:00:00', $assignment->next_reset_at->toDateTimeString());
+        $reset = MemberAssignmentOperation::sole();
+        $this->assertSame('auto_reset', $reset->action);
+        $this->assertSame($reset->id, NodeTrafficBatch::where('batch_id', $second['batch_id'])->sole()->entries[0]['reset_operation_id']);
+        $service = app(MemberAssignmentService::class);
+        $this->assertFalse($service->resetAutomatically($this->members[0]));
+        $this->assertNotNull($service->resetUsage($this->admin, $this->members[0]));
+        $this->assertNull($assignment->refresh()->five_hour_started_at);
+        $this->assertSame(0, $assignment->five_hour_used_bytes);
+    }
+
+    public function test_switching_weekly_plans_settles_the_week_and_only_carries_the_window_when_requested(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-13T16:00:00Z'));
+        $member = $this->members[0];
+        $policy = ['reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 5, 'five_hour_quota_gib' => 1, 'is_active' => true];
+        $first = Plan::sole();
+        $first->update($policy);
+        $second = Plan::create([...$policy, 'name' => '新周套餐']);
+        $assignment = $member->assignment;
+        $assignment->forceFill(['next_reset_at' => now(), 'upload_bytes' => 42, 'five_hour_started_at' => now()->subHour(), 'five_hour_used_bytes' => 42])->save();
+        $service = app(MemberAssignmentService::class);
+        $service->save($this->admin, $member, ['plan_id' => $second->id, 'business_timezone' => 'Asia/Singapore', 'usage_handling' => 'keep']);
+        $this->assertSame(0, $assignment->refresh()->upload_bytes);
+        $this->assertSame(42, $assignment->five_hour_used_bytes);
+        $this->assertTrue($assignment->five_hour_started_at->eq(now()->subHour()));
+        $service->save($this->admin, $member, ['plan_id' => $first->id, 'business_timezone' => 'Asia/Singapore', 'usage_handling' => 'reset']);
+        $this->assertSame(0, $assignment->refresh()->five_hour_used_bytes);
+        $this->assertNull($assignment->five_hour_started_at);
+    }
+
     private function assertUsage(int $upA, int $downA, int $upB, int $downB): void
     {
         $this->assertSame([$upA, $downA, $upB, $downB], [

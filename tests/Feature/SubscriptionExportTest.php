@@ -332,6 +332,33 @@ class SubscriptionExportTest extends TestCase
         $this->assertSame($otherBefore, $other->fresh()->credential->getRawOriginal());
     }
 
+    public function test_weekly_exports_keep_primary_counters_and_resume_at_each_boundary(): void
+    {
+        $token = str_repeat('a', 32);
+        $this->setSubscriptionToken($token);
+        $gib = MemberAssignment::BYTES_PER_GIB;
+        $this->plan->forceFill(['reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 8, 'five_hour_quota_gib' => 2])->save();
+        $assignment = $this->member->assignment;
+        $assignment->forceFill([
+            'next_reset_at' => '2026-10-18 16:00:00', 'five_hour_started_at' => now(),
+            'five_hour_used_bytes' => 2 * $gib, 'download_bytes' => 3 * $gib,
+        ])->save();
+        $this->export('mihomo')->assertForbidden();
+        $this->legacy($token)->assertForbidden();
+        $this->signIn($this->member)->get('https://localhost/subscription')->assertOk()
+            ->assertSee('5 小时额度已用尽')->assertViewHas('downloads', [])->assertViewHas('links', []);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-17T17:00:00Z'));
+        $this->legacy($token, ['User-Agent' => 'Clash.Meta/1.19'])->assertOk()
+            ->assertHeader('Subscription-Userinfo', 'upload=200; download='.(3 * $gib).'; total='.(8 * $gib).'; expire=0');
+        $assignment->forceFill(['download_bytes' => 8 * $gib])->save();
+        $this->export('mihomo')->assertForbidden();
+        $this->travelTo(CarbonImmutable::parse('2026-10-18T16:00:00Z'));
+        $this->legacy($token, ['User-Agent' => 'Clash.Meta/1.19'])->assertOk()
+            ->assertHeader('Subscription-Userinfo', 'upload=0; download=0; total='.(8 * $gib).'; expire=0');
+        $this->assertSame(8 * $gib, $assignment->fresh()->download_bytes);
+    }
+
     public function test_legacy_link_uses_the_same_credentials_entitlements_and_client_formats(): void
     {
         $token = str_repeat('a', 32);

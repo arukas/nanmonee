@@ -284,6 +284,27 @@ class NodeSyncTest extends TestCase
         return [['config'], ['users']];
     }
 
+    public function test_weekly_access_requires_both_quotas_and_recovers_at_the_later_boundary(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-13T15:00:00Z'));
+        $this->plan->update(['reset_mode' => ResetMode::WeeklyMonday, 'quota_gib' => 3, 'five_hour_quota_gib' => 1]);
+        $member = $this->member(['upload_bytes' => 0, 'download_bytes' => 3 * MemberAssignment::BYTES_PER_GIB,
+            'next_reset_at' => now()->addHour(), 'five_hour_started_at' => now(), 'five_hour_used_bytes' => MemberAssignment::BYTES_PER_GIB]);
+        $this->api('users')->assertOk()->assertJsonCount(0, 'users');
+        $this->travel(1)->hours();
+        $this->api('users')->assertOk()->assertJsonCount(0, 'users');
+        $this->artisan('usage:reset-due')->assertSuccessful();
+        $this->assertSame(0, $member->fresh()->assignment->download_bytes);
+        $this->travel(14399)->seconds();
+        $this->api('users')->assertOk()->assertJsonCount(0, 'users');
+        $this->travel(1)->seconds();
+        $this->api('users')->assertOk()->assertJsonPath('users.0.id', $member->id);
+        $member->assignment->forceFill(['upload_bytes' => 3 * MemberAssignment::BYTES_PER_GIB])->save();
+        $this->api('users')->assertOk()->assertJsonCount(0, 'users');
+        $this->travelTo(CarbonImmutable::parse('2026-12-20T16:00:00Z'));
+        $this->api('users')->assertOk()->assertJsonPath('users.0.id', $member->id);
+    }
+
     private function api(string $resource, array $headers = [], ?Node $node = null)
     {
         $node ??= $this->node;

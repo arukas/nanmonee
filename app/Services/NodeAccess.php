@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ResetMode;
 use App\Models\MemberAssignment;
 use App\Models\MemberCredential;
 use App\Models\Node;
@@ -38,6 +39,8 @@ class NodeAccess
 
     private function memberships(): Builder
     {
+        $now = now()->toImmutable();
+
         return DB::table('users')->selectRaw('1')
             ->join('member_assignments', 'member_assignments.user_id', '=', 'users.id')
             ->join('plans', 'plans.id', '=', 'member_assignments.plan_id')
@@ -48,8 +51,15 @@ class NodeAccess
             ->where('users.is_admin', false)
             ->where('users.is_active', true)
             ->whereNull('member_assignments.revoked_at')
-            ->where(fn ($query) => $query->whereNull('member_assignments.expires_at')->orWhere('member_assignments.expires_at', '>', now()))
+            ->where(fn ($query) => $query->whereNull('member_assignments.expires_at')->orWhere('member_assignments.expires_at', '>', $now))
+            ->where(fn ($query) => $query->where('plans.reset_mode', '!=', ResetMode::WeeklyMonday->value)
+                ->orWhereNull('plans.five_hour_quota_gib')
+                ->orWhereNull('member_assignments.five_hour_started_at')
+                ->orWhere('member_assignments.five_hour_started_at', '<=', $now->subHours(MemberAssignment::WINDOW_HOURS))
+                ->orWhereRaw('member_assignments.five_hour_used_bytes < CAST(plans.five_hour_quota_gib AS BIGINT) * '.MemberAssignment::BYTES_PER_GIB))
             ->where(fn ($query) => $query->whereNull('plans.quota_gib')
+                ->orWhere(fn ($weekly) => $weekly->where('plans.reset_mode', ResetMode::WeeklyMonday->value)
+                    ->where('member_assignments.next_reset_at', '<=', $now))
                 // Cast to 64-bit integer so PostgreSQL INT4 * BYTES_PER_GIB does not overflow,
                 // and subtract before comparing so two large byte counters cannot overflow their sum.
                 ->orWhereRaw('member_assignments.upload_bytes < (CAST(plans.quota_gib AS BIGINT) * '.MemberAssignment::BYTES_PER_GIB.') - member_assignments.download_bytes'));

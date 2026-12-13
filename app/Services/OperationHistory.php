@@ -56,9 +56,9 @@ class OperationHistory
 
     private const array FIELDS = [
         'account' => ['is_admin', 'is_active', 'must_change_password', 'auth_version'],
-        'assignment' => ['user_id', 'plan_id', 'plan_name', 'quota_bytes', 'reset_mode', 'upload_bytes', 'download_bytes', 'assigned_at', 'expires_at', 'revoked_at', 'next_reset_at', 'last_reset_period', 'access_group_ids'],
+        'assignment' => ['user_id', 'plan_id', 'plan_name', 'quota_bytes', 'reset_mode', 'five_hour_quota_bytes', 'five_hour_started_at', 'five_hour_used_bytes', 'upload_bytes', 'download_bytes', 'assigned_at', 'expires_at', 'revoked_at', 'next_reset_at', 'last_reset_period', 'access_group_ids'],
         'credential' => ['user_id', 'connection_version', 'subscription_version', 'connection_rotated_at', 'subscription_rotated_at'],
-        'plan' => ['name', 'quota_gib', 'reset_mode', 'is_active', 'access_group_ids'],
+        'plan' => ['name', 'quota_gib', 'five_hour_quota_gib', 'reset_mode', 'is_active', 'access_group_ids'],
         'group' => ['name', 'is_active'],
         'node' => ['vps_id', 'name', 'protocol', 'port', 'connect_address', 'connect_port', 'hysteria2_ports', 'hysteria2_obfs_type', 'hysteria2_up_mbps', 'hysteria2_down_mbps', 'warp_summary', 'server_name', 'handshake_address', 'handshake_port', 'certificate_id', 'tls_certificate_path', 'tls_private_key_path', 'sort_order', 'is_active', 'access_group_ids', 'api_key_version', 'api_key_rotated_at', 'outbound_rules'],
         'certificate' => ['name', 'source', 'domains', 'status', 'expires_at', 'revision', 'cloudflare_zone_id'],
@@ -77,6 +77,10 @@ class OperationHistory
     public const array LABELS = [
         'is_admin' => '管理员', 'is_active' => '启用', 'must_change_password' => '下次必须改密', 'auth_version' => '会话版本',
         'user_id' => '成员编号', 'plan_id' => '套餐编号', 'plan_name' => '套餐名称', 'quota_bytes' => '额度（字节；空值为不限）',
+        'five_hour_quota_gib' => '5 小时额度（GiB）',
+        'five_hour_quota_bytes' => '5 小时额度（字节）',
+        'five_hour_started_at' => '5 小时窗口开始时间',
+        'five_hour_used_bytes' => '5 小时已用（字节）',
         'quota_gib' => '额度（GiB；空值为不限）',
         'reset_mode' => '重置方式', 'upload_bytes' => '上传（字节）', 'download_bytes' => '下载（字节）',
         'assigned_at' => '分配时间', 'expires_at' => '到期时间', 'revoked_at' => '撤销时间', 'next_reset_at' => '下次重置时间',

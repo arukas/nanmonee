@@ -28,7 +28,7 @@ class AdminServer extends Server
             new AdminTool('account_get', '查询当前管理员本人账号。', $this->account(...)),
             new AdminTool(
                 'member_usage_get',
-                '按成员 ID 查询当前计费周期的用量、剩余流量与有效期。字节数为十进制字符串。',
+                '按成员 ID 查询当前计费周期的用量、剩余流量、5 小时限额与有效期。字节数为十进制字符串。',
                 $this->memberUsage(...),
                 fn (JsonSchema $schema): array => ['member_id' => $schema->integer()->min(1)->required()],
                 targetArgument: 'member_id',
@@ -111,18 +111,24 @@ class AdminServer extends Server
         $summary = app(MemberUsageService::class)->summary($member);
         $assignment = $summary['assignment'];
         $timezone = $summary['settings']->business_timezone;
+        $window = $summary['five_hour'];
 
         return [
             'member_id' => $member->id,
             'plan_id' => $assignment?->plan_id,
             'business_timezone' => $timezone,
-            'used_bytes' => (string) BigInteger::of($assignment?->upload_bytes ?? 0)->plus($assignment?->download_bytes ?? 0),
+            'quota_bytes' => $assignment?->quotaBytes() === null ? null : (string) $assignment->quotaBytes(),
+            'used_bytes' => (string) BigInteger::of($summary['upload_bytes'])->plus($summary['download_bytes']),
             'remaining_bytes' => $summary['remaining_bytes'] === null ? null : (string) $summary['remaining_bytes'],
             'status' => $summary['status'],
             'active' => $summary['active'],
             'reset_mode' => $summary['effective_reset_mode']?->value,
             'reset_due' => $summary['reset_due'],
-            'next_reset_at' => $assignment?->next_reset_at?->setTimezone($timezone)->toIso8601String(),
+            'five_hour_quota_bytes' => $window === null ? null : (string) $window['quota'],
+            'five_hour_used_bytes' => $window === null ? null : (string) $window['used'],
+            'five_hour_remaining_bytes' => $window === null ? null : (string) $window['remaining'],
+            'five_hour_resets_at' => ($window['resets_at'] ?? null)?->setTimezone($timezone)->toIso8601String(),
+            'next_reset_at' => ($summary['weekly_reset_at'] ?? $assignment?->next_reset_at)?->setTimezone($timezone)->toIso8601String(),
             'expires_at' => $assignment?->expires_at?->setTimezone($timezone)->toIso8601String(),
         ];
     }

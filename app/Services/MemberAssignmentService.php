@@ -23,6 +23,11 @@ class MemberAssignmentService
         return DB::transaction(function () use ($actor, $member, $data, $requireExplicitUsageHandling): array {
             $this->lockMember($member);
             $assignment = MemberAssignment::with('plan.accessGroups')->lockForUpdate()->firstOrNew(['user_id' => $member->id]);
+            $now = CarbonImmutable::now();
+            $setting = SiteResetSetting::findOrFail(1);
+            if ($assignment->exists && $assignment->weeklyResetDue($now)) {
+                $this->resetLockedAssignment($assignment, $setting, $now);
+            }
             $before = $assignment->exists ? $this->snapshot($assignment) : null;
             $oldResetMode = $assignment->exists ? $assignment->plan->reset_mode : null;
             $plan = Plan::with('accessGroups')->sharedLock()->findOrFail($data['plan_id']);
@@ -44,9 +49,7 @@ class MemberAssignmentService
                 throw ValidationException::withMessages(['usage_handling' => '仅在更换套餐时可选择重置当前计费周期流量。']);
             }
 
-            $hadUsage = $assignment->exists && ($assignment->upload_bytes !== 0 || $assignment->download_bytes !== 0);
-
-            $setting = SiteResetSetting::findOrFail(1);
+            $hadUsage = $assignment->exists && ($assignment->upload_bytes !== 0 || $assignment->download_bytes !== 0 || $assignment->fiveHourUsedBytes($now) > 0);
             $timezone = $setting->business_timezone;
 
             if ($timezone !== $data['business_timezone']) {
@@ -67,7 +70,9 @@ class MemberAssignmentService
                 $wasRevoked => 'reassigned',
                 default => 'updated',
             };
-            $now = CarbonImmutable::now();
+            if ($switchingPlan && ($resetUsage || $plan->fiveHourQuotaBytes() === null || $assignment->plan->fiveHourQuotaBytes() === null)) {
+                $assignment->forceFill(['five_hour_started_at' => null, 'five_hour_used_bytes' => 0]);
+            }
             $assignment->fill([
                 'plan_id' => $plan->id,
                 'assigned_at' => $assignment->assigned_at ?? $now,
@@ -133,12 +138,12 @@ class MemberAssignmentService
                 throw ValidationException::withMessages(['confirm_reset' => '该成员尚未分配套餐，没有可重置的用量。']);
             }
 
-            if ($assignment->upload_bytes !== 0 || $assignment->download_bytes !== 0) {
+            if ($assignment->upload_bytes !== 0 || $assignment->download_bytes !== 0 || $assignment->fiveHourUsedBytes(CarbonImmutable::now()) > 0) {
                 $before = $this->snapshot($assignment);
                 if ($assignment->next_reset_at?->lte(now())) {
                     $this->advanceReset($assignment, SiteResetSetting::findOrFail(1), CarbonImmutable::now());
                 }
-                $assignment->forceFill(['upload_bytes' => 0, 'download_bytes' => 0])->save();
+                $assignment->forceFill(['upload_bytes' => 0, 'download_bytes' => 0, 'five_hour_started_at' => null, 'five_hour_used_bytes' => 0])->save();
                 $assignment->refresh();
                 return $this->recordOperation($actor, $assignment, 'usage_reset', $before)->id;
             }
@@ -155,34 +160,38 @@ class MemberAssignmentService
             if (! $assignment || $assignment->revoked_at) {
                 return false;
             }
-            $setting = SiteResetSetting::findOrFail(1);
-            $now = CarbonImmutable::now();
-            $next = $this->calendar->next($assignment, $setting, $now);
-            if (! $assignment->next_reset_at || ! $next) {
-                $assignment->forceFill(['next_reset_at' => $next]);
-                if ($assignment->isDirty()) {
-                    $assignment->save();
-                }
-
-                return false;
-            }
-            if ($assignment->next_reset_at->gt($now)) {
-                return false;
-            }
-            $before = $this->snapshot($assignment);
-            $period = $this->calendar->latest($assignment, $setting, $now)->setTimezone($setting->business_timezone)->toDateString();
-            if ($assignment->last_reset_period && $period <= $assignment->last_reset_period->toDateString()) {
-                $assignment->forceFill(['next_reset_at' => $next])->save();
-
-                return false;
-            }
-            $this->advanceReset($assignment, $setting, $now);
-            $assignment->forceFill(['upload_bytes' => 0, 'download_bytes' => 0])->save();
-            $assignment->refresh();
-            $this->recordOperation(null, $assignment, 'auto_reset', $before);
-
-            return true;
+            return $this->resetLockedAssignment($assignment, SiteResetSetting::findOrFail(1), CarbonImmutable::now());
         }, 5);
+    }
+
+    /** Both the member and the assignment must be locked by the caller. */
+    public function resetLockedAssignment(MemberAssignment $assignment, SiteResetSetting $setting, CarbonImmutable $now): bool
+    {
+        $next = $this->calendar->next($assignment, $setting, $now);
+        if (! $assignment->next_reset_at || ! $next) {
+            $assignment->forceFill(['next_reset_at' => $next]);
+            if ($assignment->isDirty()) {
+                $assignment->save();
+            }
+
+            return false;
+        }
+        if ($assignment->next_reset_at->gt($now)) {
+            return false;
+        }
+        $before = $this->snapshot($assignment);
+        $period = $this->calendar->latest($assignment, $setting, $now)->setTimezone($setting->business_timezone)->toDateString();
+        if ($assignment->last_reset_period && $period <= $assignment->last_reset_period->toDateString()) {
+            $assignment->forceFill(['next_reset_at' => $next])->save();
+
+            return false;
+        }
+        $this->advanceReset($assignment, $setting, $now);
+        $assignment->forceFill(['upload_bytes' => 0, 'download_bytes' => 0])->save();
+        $assignment->refresh();
+        $this->recordOperation(null, $assignment, 'auto_reset', $before);
+
+        return true;
     }
 
     public function reschedule(SiteResetSetting $setting, bool $timezoneChanged): void
@@ -237,6 +246,11 @@ class MemberAssignmentService
 
         return [
             ...$assignment->only(['user_id', 'plan_id', 'upload_bytes', 'download_bytes', 'assigned_at', 'expires_at', 'revoked_at', 'next_reset_at', 'last_reset_period']),
+            ...($assignment->plan->fiveHourQuotaBytes() !== null ? [
+                'five_hour_quota_bytes' => $assignment->plan->fiveHourQuotaBytes(),
+                'five_hour_started_at' => $assignment->five_hour_started_at,
+                'five_hour_used_bytes' => $assignment->five_hour_used_bytes,
+            ] : []),
             'plan_name' => $assignment->plan->name,
             'quota_bytes' => $assignment->quotaBytes(),
             'reset_mode' => $assignment->plan->reset_mode->value,

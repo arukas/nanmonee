@@ -2,7 +2,6 @@
 
 namespace App\Mcp;
 
-use App\Enums\ResetMode;
 use App\Http\Requests\OperationHistoryRequest;
 use App\Http\Requests\SaveAnnouncementRequest;
 use App\Http\Requests\UpdateAnnouncementPublicationRequest;
@@ -128,7 +127,7 @@ class SiteTools
 
     private function resetModes(): array
     {
-        return array_values(array_diff(array_column(ResetMode::cases(), 'value'), [ResetMode::SiteDefault->value]));
+        return array_column(SiteResetSettings::modes(), 'value');
     }
 
     private function resetSettings(): array

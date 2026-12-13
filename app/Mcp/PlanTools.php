@@ -109,8 +109,9 @@ class PlanTools
     {
         return [
             'name' => $schema->string()->max(100)->required(),
-            'quota_unlimited' => $schema->boolean()->required(),
-            'quota_gib' => $schema->integer()->min(0)->max(2147483647),
+            'quota_unlimited' => $schema->boolean()->description('周期限额必须为 false。')->required(),
+            'quota_gib' => $schema->integer()->min(0)->max(2147483647)->description('weekly_monday 必填正整数周额度，按业务时区每周一零点重置。传统套餐允许 0。'),
+            'five_hour_quota_gib' => $schema->integer()->min(1)->max(2147483647)->nullable()->description('仅 weekly_monday 可设置。省略或传 null 关闭 5 小时限额。'),
             'reset_mode' => $schema->string()->enum(array_column(ResetMode::cases(), 'value'))->required(),
             'access_group_ids' => $schema->array()->items($schema->integer()->min(1))->nullable(),
         ];
@@ -221,9 +222,12 @@ class PlanTools
     private function plan(Plan $plan): array
     {
         $quota = $plan->quotaBytes();
+        $fiveHourQuota = $plan->fiveHourQuotaBytes();
 
         return [
-            ...$plan->only(['id', 'name', 'quota_gib', 'is_active']),
+            ...$plan->only(['id', 'name', 'quota_gib', 'five_hour_quota_gib', 'is_active']),
+            'quota_unlimited' => $quota === null,
+            'five_hour_quota_bytes' => $fiveHourQuota === null ? null : (string) $fiveHourQuota,
             'quota_bytes' => $quota === null ? null : (string) $quota,
             'reset_mode' => $plan->reset_mode->value,
             'access_group_ids' => $plan->accessGroups->sortBy('id')->pluck('id')->values()->all(),

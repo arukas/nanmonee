@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ResetMode;
 use App\Models\AccessGroup;
 use App\Models\Plan;
 use App\Models\PlanOperation;
@@ -45,6 +46,8 @@ class PlanManagement
                 : $before['access_group_ids'];
             $plan->fill($this->values($data));
             $resetModeChanged = $plan->isDirty('reset_mode');
+            $weeklyChanged = ($before['reset_mode'] === ResetMode::WeeklyMonday) !== ($plan->reset_mode === ResetMode::WeeklyMonday);
+            $windowChanged = ($before['five_hour_quota_gib'] === null) !== ($plan->five_hour_quota_gib === null);
 
             if (! $plan->isDirty() && $ids === $before['access_group_ids']) {
                 return null;
@@ -54,6 +57,13 @@ class PlanManagement
             $plan->accessGroups()->sync($ids);
             if ($resetModeChanged) {
                 $this->assignments->rescheduleForPlan($plan);
+            }
+
+            if ($weeklyChanged || $windowChanged) {
+                $plan->assignments()->whereNull('revoked_at')->update([
+                    'five_hour_started_at' => null,
+                    'five_hour_used_bytes' => 0,
+                ]);
             }
 
             return $this->record($actor, $plan, 'updated', $before);
@@ -87,6 +97,8 @@ class PlanManagement
         return [
             'name' => $data['name'],
             'quota_gib' => (bool) $data['quota_unlimited'] ? null : (int) $data['quota_gib'],
+            'five_hour_quota_gib' => $data['reset_mode'] === ResetMode::WeeklyMonday->value && isset($data['five_hour_quota_gib'])
+                ? (int) $data['five_hour_quota_gib'] : null,
             'reset_mode' => $data['reset_mode'],
         ];
     }
@@ -105,7 +117,7 @@ class PlanManagement
     private function snapshot(Plan $plan): array
     {
         return [
-            ...$plan->only(['name', 'quota_gib', 'reset_mode', 'is_active']),
+            ...$plan->only(['name', 'quota_gib', 'five_hour_quota_gib', 'reset_mode', 'is_active']),
             'access_group_ids' => $plan->accessGroups()->orderBy('access_groups.id')->pluck('access_groups.id')->all(),
         ];
     }

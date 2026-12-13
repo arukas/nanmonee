@@ -64,7 +64,7 @@ class PlanManagementTest extends TestCase
 
         $operations = PlanOperation::orderBy('id')->get();
         $this->assertSame(['created', 'updated', 'disabled', 'enabled'], $operations->pluck('action')->all());
-        $createdValues = ['name' => '常用共享', 'quota_gib' => 100, 'reset_mode' => 'monthly_first_day', 'is_active' => true, 'access_group_ids' => []];
+        $createdValues = ['name' => '常用共享', 'quota_gib' => 100, 'five_hour_quota_gib' => null, 'reset_mode' => 'monthly_first_day', 'is_active' => true, 'access_group_ids' => []];
         $updatedValues = [...$createdValues, 'quota_gib' => 150];
         $this->assertNull($operations[0]->values_before);
         $this->assertSame($createdValues, $operations[0]->values_after);
@@ -83,7 +83,7 @@ class PlanManagementTest extends TestCase
     }
 
     #[DataProvider('resetModes')]
-    public function test_all_six_reset_modes_can_be_created_and_updated(string $mode): void
+    public function test_traditional_reset_modes_allow_zero_quota(string $mode): void
     {
         $this->signIn(User::factory()->admin()->create());
         $this->post('/plans', [...$this->planInput(), 'reset_mode' => $mode, 'quota_gib' => '1'])->assertRedirect();
@@ -101,7 +101,84 @@ class PlanManagementTest extends TestCase
 
     public static function resetModes(): array
     {
-        return array_map(fn (ResetMode $mode) => [$mode->value], ResetMode::cases());
+        return array_map(fn (ResetMode $mode) => [$mode->value], array_filter(ResetMode::cases(), fn (ResetMode $mode) => $mode !== ResetMode::WeeklyMonday));
+    }
+
+    public function test_weekly_form_switches_without_javascript_and_audits_limit_changes(): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $this->get('/plans/create')->assertOk()->assertSee('传统套餐')->assertSee('周期限额')
+            ->assertSee('name="traditional_unlimited"', false)->assertSee('name="five_hour_quota_gib"', false);
+        $input = ['name' => '自然周', 'reset_mode' => 'weekly_monday', 'traditional_unlimited' => '1', 'quota_gib' => '2', 'five_hour_quota_gib' => '4'];
+        $this->post('/plans', $input)->assertSessionHasNoErrors();
+        $plan = Plan::sole();
+        $this->assertSame(2, $plan->quota_gib);
+        $this->assertSame(4, $plan->five_hour_quota_gib);
+        $this->get(route('plans.edit', $plan))->assertOk()->assertSee('value="weekly_monday" selected', false);
+        $this->get('/plans')->assertSee('每周 2 GiB')->assertSee('5 小时 4 GiB');
+        $this->put(route('plans.update', $plan), [...$input, 'reset_mode' => 'never'])->assertSessionHasNoErrors();
+        $this->assertNull($plan->refresh()->quota_gib);
+        $this->assertNull($plan->five_hour_quota_gib);
+        $operation = PlanOperation::where('action', 'updated')->sole();
+        $this->assertSame(4, $operation->values_before['five_hour_quota_gib']);
+        $this->assertNull($operation->values_after['five_hour_quota_gib']);
+        $this->get('/operations?type=plan')->assertOk()->assertSee('5 小时额度（GiB）');
+    }
+
+    public function test_weekly_plan_changes_preserve_traffic_and_clear_only_changed_windows(): void
+    {
+        $this->travelTo(now()->parse('2026-12-09 04:00:00 UTC'));
+        $this->signIn(User::factory()->admin()->create());
+        $plan = $this->createPlan();
+        $assignment = $plan->assignments()->create(['user_id' => User::factory()->create()->id, 'assigned_at' => now()]);
+        $window = ['five_hour_started_at' => now(), 'five_hour_used_bytes' => 77];
+        $assignment->forceFill([...$window, 'upload_bytes' => 80, 'download_bytes' => 120])->save();
+        $url = route('plans.update', $plan);
+        $weekly = [...$this->planInput(), 'reset_mode' => 'weekly_monday'];
+        $this->put($url, $weekly)->assertSessionHasNoErrors();
+        $this->assertNull($assignment->refresh()->five_hour_started_at);
+        $this->assertSame(0, $assignment->five_hour_used_bytes);
+        $this->assertSame('2026-12-13 16:00:00', $assignment->next_reset_at->utc()->toDateTimeString());
+
+        $assignment->forceFill($window)->save();
+        $this->put($url, [...$weekly, 'five_hour_quota_gib' => 2])->assertSessionHasNoErrors();
+        $this->assertNull($assignment->refresh()->five_hour_started_at);
+        $this->assertSame(0, $assignment->five_hour_used_bytes);
+        $assignment->forceFill($window)->save();
+        $this->put($url, [...$weekly, 'quota_gib' => 5, 'five_hour_quota_gib' => 7])->assertSessionHasNoErrors();
+        $this->assertSame(77, $assignment->refresh()->five_hour_used_bytes);
+        $this->assertTrue($assignment->five_hour_started_at->equalTo(now()));
+        $this->put($url, [...$weekly, 'five_hour_quota_gib' => null])->assertSessionHasNoErrors();
+        $this->assertNull($assignment->refresh()->five_hour_started_at);
+        $this->assertSame(0, $assignment->five_hour_used_bytes);
+
+        $assignment->forceFill($window)->save();
+        $this->put($url, [...$this->planInput(), 'reset_mode' => 'never'])->assertSessionHasNoErrors();
+        $this->assertNull($assignment->refresh()->next_reset_at);
+        $this->assertNull($assignment->five_hour_started_at);
+        $this->assertSame(0, $assignment->five_hour_used_bytes);
+        $this->assertSame(80, $assignment->upload_bytes);
+        $this->assertSame(120, $assignment->download_bytes);
+    }
+
+    #[DataProvider('invalidWeeklyInputs')]
+    public function test_invalid_weekly_limits_are_rejected_on_create_and_edit(string $field, mixed $value): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $plan = $this->createPlan();
+        $input = [...$this->planInput(), 'reset_mode' => 'weekly_monday', $field => $value];
+        $this->post('/plans', $input)->assertSessionHasErrors($field);
+        $this->put(route('plans.update', $plan), $input)->assertSessionHasErrors($field);
+        $this->assertDatabaseCount('plan_operations', 0);
+    }
+
+    public static function invalidWeeklyInputs(): array
+    {
+        return [
+            ['quota_unlimited', true], ['quota_gib', null], ['quota_gib', 0], ['quota_gib', '1.5'],
+            ['quota_gib', true], ['five_hour_quota_gib', true],
+            ['five_hour_quota_gib', 0], ['five_hour_quota_gib', -1], ['five_hour_quota_gib', '1.5'], ['five_hour_quota_gib', 2147483648],
+        ];
     }
 
     #[DataProvider('invalidInputs')]

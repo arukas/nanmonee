@@ -18,7 +18,18 @@
                     @forelse ($plans as $plan)
                         <tr>
                             <th scope="row"><strong class="table-name">{{ $plan->name }}</strong></th>
-                            <td data-label="默认额度" class="tabular"><span class="table-cell-value">{{ $plan->quota_gib === null ? '不限流量' : $plan->quota_gib.' GiB' }}</span></td>
+                            <td data-label="默认额度" class="tabular">
+                                <span class="table-cell-value">
+                                    @if ($plan->reset_mode === \App\Enums\ResetMode::WeeklyMonday)
+                                        每周 {{ $plan->quota_gib }} GiB
+                                        @if ($plan->five_hour_quota_gib !== null)
+                                            · 5 小时 {{ $plan->five_hour_quota_gib }} GiB
+                                        @endif
+                                    @else
+                                        {{ $plan->quota_gib === null ? '不限流量' : $plan->quota_gib.' GiB' }}
+                                    @endif
+                                </span>
+                            </td>
                             <td data-label="重置方式"><span class="table-cell-value">{{ $plan->reset_mode->label() }}</span></td>
                             <td data-label="默认访问组"><span class="table-cell-value"><x-access-group-summary :groups="$plan->accessGroups" /></span></td>
                             <td data-label="状态"><span class="table-cell-value"><span @class(['badge', 'badge-active' => $plan->is_active, 'badge-inactive' => ! $plan->is_active])>{{ $plan->is_active ? '已启用' : '已停用' }}</span></span></td>

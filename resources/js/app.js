@@ -101,11 +101,17 @@ if (nodeProtocol) {
 
 if (quotaUnlimited) {
     const quotaInput = document.querySelector('#quota_gib');
+    const resetMode = document.querySelector('#reset_mode');
+    const fiveHourInput = document.querySelector('#five_hour_quota_gib');
     const syncQuotaInput = () => {
-        quotaInput.disabled = quotaUnlimited.checked;
-        quotaInput.required = !quotaUnlimited.checked;
+        const weekly = resetMode.value === 'weekly_monday';
+        quotaUnlimited.closest('.field').hidden = quotaUnlimited.disabled = weekly;
+        fiveHourInput.closest('.field').hidden = fiveHourInput.disabled = !weekly;
+        quotaInput.disabled = !weekly && quotaUnlimited.checked;
+        quotaInput.required = !quotaInput.disabled;
     };
 
+    resetMode.addEventListener('change', syncQuotaInput);
     quotaUnlimited.addEventListener('change', syncQuotaInput);
     syncQuotaInput();
 }

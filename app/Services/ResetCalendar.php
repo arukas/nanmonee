@@ -28,6 +28,9 @@ class ResetCalendar
         $reference = $after->setTimezone($setting->business_timezone);
         $boundary = $this->boundary($assignment, $mode, $reference);
         if ($boundary->lte($after)) {
+            if ($mode === ResetMode::WeeklyMonday) {
+                return $boundary->addWeek()->startOfDay()->utc();
+            }
             $reference = $this->monthly($mode) ? $reference->addMonthNoOverflow() : $reference->addYearNoOverflow();
             $boundary = $this->boundary($assignment, $mode, $reference);
         }
@@ -58,6 +61,10 @@ class ResetCalendar
 
     private function boundary(MemberAssignment $assignment, ResetMode $mode, CarbonImmutable $reference): CarbonImmutable
     {
+        if ($mode === ResetMode::WeeklyMonday) {
+            return $reference->startOfWeek(CarbonImmutable::MONDAY);
+        }
+
         $anchor = $assignment->assigned_at->setTimezone($reference->timezone);
         $month = $this->monthly($mode) ? $reference->month : ($mode === ResetMode::YearlyAssignmentDay ? $anchor->month : 1);
         $day = $mode === ResetMode::MonthlyAssignmentDay || $mode === ResetMode::YearlyAssignmentDay ? $anchor->day : 1;

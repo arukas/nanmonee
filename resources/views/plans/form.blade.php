@@ -15,23 +15,28 @@
                 @if ($plan->exists) @method('put') @endif
                 <x-field name="name" label="模板名称" :value="$plan->name" maxlength="100" placeholder="例如：常用共享" required />
                 <div class="field">
-                    <input type="hidden" name="quota_unlimited" value="0">
+                    <label for="reset_mode">套餐模式与重置方式</label>
+                    <select id="reset_mode" name="reset_mode" required aria-invalid="{{ $errors->has('reset_mode') ? 'true' : 'false' }}" aria-describedby="reset_mode-help">
+                        @foreach ($modeGroups as $label => $modes)
+                            <optgroup label="{{ $label }}">
+                                @foreach ($modes as $mode)
+                                    <option value="{{ $mode->value }}" @selected(old('reset_mode', $plan->reset_mode?->value ?? \App\Enums\ResetMode::SiteDefault->value) === $mode->value)>{{ $label }} · {{ $mode->label() }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    <p id="reset_mode-help" @class(['field-hint', 'field-error' => $errors->has('reset_mode')])>{{ $errors->first('reset_mode') ?: '周期限额按业务时区每周一零点重置。切换模式保留已用流量，重新计算下次重置时间。' }}</p>
+                </div>
+                <input type="hidden" name="traditional_unlimited" value="0">
+                <div class="field">
                     <label class="checkbox-label" for="quota_unlimited">
-                        <input id="quota_unlimited" name="quota_unlimited" type="checkbox" value="1" @checked(old('quota_unlimited', $plan->exists && $plan->quota_gib === null)) aria-describedby="quota_unlimited-help">
-                        不限流量（不设额度上限）
+                        <input id="quota_unlimited" name="traditional_unlimited" type="checkbox" value="1" @checked(old('quota_unlimited', $plan->exists && $plan->quota_gib === null)) aria-describedby="quota_unlimited-help">
+                        不限流量（仅传统套餐）
                     </label>
                     <p id="quota_unlimited-help" @class(['field-hint', 'field-error' => $errors->has('quota_unlimited')])>{{ $errors->first('quota_unlimited') ?: '不勾选时按下方额度限制；0 GiB 表示没有可用流量。' }}</p>
                 </div>
-                <x-field name="quota_gib" label="默认额度（GiB）" :value="$plan->quota_gib" inputmode="numeric" maxlength="10" pattern="[0-9]+" hint="0–2147483647 GiB 的整数；不限流量时无需填写。" placeholder="例如：100" />
-                <div class="field">
-                    <label for="reset_mode">重置方式</label>
-                    <select id="reset_mode" name="reset_mode" required aria-invalid="{{ $errors->has('reset_mode') ? 'true' : 'false' }}" aria-describedby="reset_mode-help">
-                        @foreach (\App\Enums\ResetMode::cases() as $mode)
-                            <option value="{{ $mode->value }}" @selected(old('reset_mode', $plan->reset_mode?->value ?? \App\Enums\ResetMode::SiteDefault->value) === $mode->value)>{{ $mode->label() }}</option>
-                        @endforeach
-                    </select>
-                    <p id="reset_mode-help" @class(['field-hint', 'field-error' => $errors->has('reset_mode')])>{{ $errors->first('reset_mode') ?: '按分配日期重置，以成员实际分配的开始日期为准。' }}</p>
-                </div>
+                <x-field name="quota_gib" label="默认额度 / 每周额度（GiB）" :value="$plan->quota_gib" inputmode="numeric" maxlength="10" pattern="[0-9]+" hint="每周额度必填，须为 1–2147483647 GiB 的正整数。传统套餐允许 0 GiB。" placeholder="例如：100" />
+                <x-field name="five_hour_quota_gib" label="5 小时额度（GiB，仅周期限额）" :value="$plan->five_hour_quota_gib" inputmode="numeric" maxlength="10" hint="留空关闭，填写正整数启用。可高于周额度，两项限额同时生效。" />
                 <x-access-group-selection :groups="$accessGroups" :selected="$plan->exists ? $plan->accessGroups->modelKeys() : []" label="默认访问组" />
                 <div class="form-actions"><button class="button button-primary" type="submit">{{ $plan->exists ? '保存模板' : '创建模板' }}</button></div>
             </form>

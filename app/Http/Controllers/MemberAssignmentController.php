@@ -5,20 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ResetMemberUsageRequest;
 use App\Http\Requests\SaveMemberAssignmentRequest;
 use App\Models\Plan;
-use App\Models\SiteResetSetting;
 use App\Models\User;
 use App\Services\MemberAssignmentService;
-use App\Services\ResetCalendar;
+use App\Services\MemberUsageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class MemberAssignmentController extends Controller
 {
-    public function edit(Request $request, User $member, ResetCalendar $calendar): View
+    public function edit(Request $request, User $member, MemberUsageService $usage): View
     {
-        $assignment = $member->assignment?->load('plan.accessGroups');
-        $settings = SiteResetSetting::findOrFail(1);
+        $summary = $usage->summary($member);
+        $assignment = $summary['assignment'];
         $plans = Plan::with('accessGroups')
             ->where('is_active', true)
             ->orderBy('name')
@@ -35,9 +34,10 @@ class MemberAssignmentController extends Controller
             'assignment' => $assignment,
             'plans' => $plans,
             'selectablePlans' => $selectablePlans,
-            'settings' => $settings,
-            'effectiveResetMode' => $assignment ? $calendar->mode($assignment, $settings) : null,
-            'currentUsedBytes' => $assignment ? $assignment->upload_bytes + $assignment->download_bytes : 0,
+            'summary' => $summary,
+            'settings' => $summary['settings'],
+            'effectiveResetMode' => $summary['effective_reset_mode'],
+            'currentUsedBytes' => $summary['used_bytes'],
         ]);
     }
 

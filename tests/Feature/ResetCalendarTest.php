@@ -29,6 +29,9 @@ class ResetCalendarTest extends TestCase
     public static function calendarBoundaries(): array
     {
         return [
+            'weekly before Monday' => ['weekly_monday', '2026-01-15T12:34:56Z', '2026-12-13T15:59:59Z', 'Asia/Singapore', '2026-12-06T16:00:00+00:00', '2026-12-13T16:00:00+00:00'],
+            'weekly at Monday' => ['weekly_monday', '2026-01-15T12:34:56Z', '2026-12-13T16:00:00Z', 'Asia/Singapore', '2026-12-13T16:00:00+00:00', '2026-12-20T16:00:00+00:00'],
+            'weekly across DST' => ['weekly_monday', '2026-01-15T12:34:56Z', '2026-03-08T12:00:00Z', 'America/New_York', '2026-03-02T05:00:00+00:00', '2026-03-09T04:00:00+00:00'],
             'before month start' => ['monthly_first_day', '2024-01-15T12:34:56Z', '2026-01-31T15:59:59Z', 'Asia/Singapore', '2025-12-31T16:00:00+00:00', '2026-01-31T16:00:00+00:00'],
             'at month start' => ['monthly_first_day', '2024-01-15T12:34:56Z', '2026-01-31T16:00:00Z', 'Asia/Singapore', '2026-01-31T16:00:00+00:00', '2026-02-28T16:00:00+00:00'],
             '31 clamps to February' => ['monthly_assignment_day', '2024-01-31T12:34:56Z', '2026-01-31T18:00:00Z', 'UTC', '2026-01-31T00:00:00+00:00', '2026-02-28T00:00:00+00:00'],

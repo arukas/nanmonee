@@ -28,7 +28,8 @@ class SiteResetSettingTest extends TestCase
         $this->get('/settings/reset')->assertOk()->assertSee('站点默认重置方式')
             ->assertSee('value="monthly_first_day" selected', false)
             ->assertSee('value="Asia/Singapore" selected', false)
-            ->assertDontSee('value="site_default"', false);
+            ->assertDontSee('value="site_default"', false)
+            ->assertDontSee('value="weekly_monday"', false);
         $this->assertDatabaseCount('site_reset_setting_operations', 0);
     }
 
@@ -66,7 +67,7 @@ class SiteResetSettingTest extends TestCase
     {
         return array_map(fn (ResetMode $mode) => [$mode->value], array_values(array_filter(
             ResetMode::cases(),
-            fn (ResetMode $mode) => $mode !== ResetMode::SiteDefault,
+            fn (ResetMode $mode) => ! in_array($mode, [ResetMode::SiteDefault, ResetMode::WeeklyMonday], true),
         )));
     }
 
@@ -105,6 +106,7 @@ class SiteResetSettingTest extends TestCase
     {
         return [
             'missing mode' => ['default_reset_mode', null],
+            'weekly plan only' => ['default_reset_mode', 'weekly_monday'],
             'recursive site default' => ['default_reset_mode', 'site_default'],
             'unknown mode' => ['default_reset_mode', 'monthly'],
             'array mode' => ['default_reset_mode', ['never']],

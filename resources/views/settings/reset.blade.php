@@ -12,8 +12,7 @@
                 <div class="field">
                     <label for="default_reset_mode">站点默认重置方式</label>
                     <select id="default_reset_mode" name="default_reset_mode" required aria-invalid="{{ $errors->has('default_reset_mode') ? 'true' : 'false' }}" aria-describedby="default_reset_mode-help">
-                        @foreach (\App\Enums\ResetMode::cases() as $mode)
-                            @continue($mode === \App\Enums\ResetMode::SiteDefault)
+                        @foreach (\App\Services\SiteResetSettings::modes() as $mode)
                             <option value="{{ $mode->value }}" @selected(old('default_reset_mode', $setting->default_reset_mode->value) === $mode->value)>{{ $mode->label() }}</option>
                         @endforeach
                     </select>

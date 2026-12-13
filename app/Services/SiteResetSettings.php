@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ResetMode;
 use App\Models\SiteResetSetting;
 use App\Models\SiteResetSettingOperation;
 use App\Models\User;
@@ -11,6 +12,11 @@ class SiteResetSettings
 {
     public function __construct(private MemberAssignmentService $assignments)
     {
+    }
+
+    public static function modes(): array
+    {
+        return array_values(array_filter(ResetMode::cases(), fn (ResetMode $mode) => ! in_array($mode, [ResetMode::SiteDefault, ResetMode::WeeklyMonday], true)));
     }
 
     public function update(User $actor, array $data): ?int

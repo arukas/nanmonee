@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ResetMode;
 use App\Http\Requests\SavePlanRequest;
 use App\Http\Requests\UpdatePlanStatusRequest;
 use App\Models\Plan;
@@ -20,7 +21,7 @@ class PlanController extends Controller
 
     public function create(): View
     {
-        return view('plans.form', ['plan' => new Plan(), 'accessGroups' => app(PlanManagement::class)->accessGroups()->get()]);
+        return $this->form(new Plan());
     }
 
     public function store(SavePlanRequest $request): RedirectResponse
@@ -32,9 +33,18 @@ class PlanController extends Controller
 
     public function edit(Plan $plan): View
     {
-        $accessGroups = app(PlanManagement::class)->accessGroups($plan)->get();
+        return $this->form($plan);
+    }
 
-        return view('plans.form', compact('plan', 'accessGroups'));
+    private function form(Plan $plan): View
+    {
+        $accessGroups = app(PlanManagement::class)->accessGroups($plan->exists ? $plan : null)->get();
+        $modeGroups = [
+            '传统套餐' => array_filter(ResetMode::cases(), fn (ResetMode $mode) => $mode !== ResetMode::WeeklyMonday),
+            '周期限额' => [ResetMode::WeeklyMonday],
+        ];
+
+        return view('plans.form', compact('plan', 'accessGroups', 'modeGroups'));
     }
 
     public function update(SavePlanRequest $request, Plan $plan): RedirectResponse

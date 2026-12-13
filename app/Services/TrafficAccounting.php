@@ -15,6 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class TrafficAccounting
 {
+    public function __construct(private MemberAssignmentService $assignments)
+    {
+    }
+
     public function receive(Node $node, array $report): NodeTrafficBatch
     {
         $hash = hash('sha256', json_encode($report, JSON_THROW_ON_ERROR));
@@ -36,17 +40,31 @@ class TrafficAccounting
             abort_unless($members->count() === count($ids) && ! $members->contains('is_admin', true), 422);
             $assignments = MemberAssignment::whereIn('user_id', $ids)->orderBy('user_id')->lockForUpdate()->get()->keyBy('user_id');
             abort_unless($assignments->count() === count($ids), 422);
+            $setting = SiteResetSetting::findOrFail(1);
+            $received = CarbonImmutable::now();
+            $assignments->load('plan');
+            // Settle a missed Monday before attributing receipts to the new period.
+            foreach ($assignments as $assignment) {
+                if ($assignment->weeklyResetDue($received)) {
+                    $this->assignments->resetLockedAssignment($assignment, $setting, $received);
+                }
+            }
             $resets = DB::table('member_assignment_operations')->selectRaw('assignment_id, MAX(id) as id')
                 ->whereIn('assignment_id', $assignments->pluck('id'))->whereIn('action', MemberAssignmentOperation::RESET_ACTIONS)
                 ->groupBy('assignment_id')->pluck('id', 'assignment_id');
-            $setting = SiteResetSetting::findOrFail(1);
-            $received = CarbonImmutable::now();
             $date = $received->setTimezone($setting->business_timezone)->toDateString();
             $entries = [];
             foreach ($report['entries'] as $entry) {
                 $assignment = $assignments[$entry['user_id']];
                 $upload = $this->scale($entry['upload_bytes'], $multiplier);
                 $download = $this->scale($entry['download_bytes'], $multiplier);
+                if (($upload || $download) && $assignment->plan->fiveHourQuotaBytes() !== null) {
+                    if (! $assignment->fiveHourResetsAt($received)) {
+                        $assignment->five_hour_started_at = $received;
+                        $assignment->five_hour_used_bytes = 0;
+                    }
+                    $assignment->five_hour_used_bytes = $this->add($this->add($assignment->five_hour_used_bytes, $upload), $download);
+                }
                 // Delayed traffic remains billable after expiry, revocation or group changes.
                 $assignment->forceFill([
                     'upload_bytes' => $this->add($assignment->upload_bytes, $upload),

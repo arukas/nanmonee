@@ -38,8 +38,7 @@ class TelegramUsageService
             '昨日合计：'.$this->gib($usage['total']).' GiB',
             '',
             ...$this->periodLines($summary, $timezone),
-            '权益状态：'.$summary['status'],
-            '下次重置：'.$this->nextResetLabel($summary, $timezone),
+            ...$this->statusLines($summary, $timezone),
             '余额统计时间：'.now($timezone)->format('Y-m-d H:i').'（'.$timezone.'）',
             '',
             '仅统计面板已入账流量。查看详情：'.$this->usageUrl(),
@@ -67,8 +66,7 @@ class TelegramUsageService
             '套餐：'.($assignment?->planName() ?? '未分配套餐'),
             '有效期至：'.($assignment?->expires_at?->setTimezone($timezone)->format('Y-m-d H:i') ?? ($assignment ? '长期有效' : '—')),
             ...$this->periodLines($summary, $timezone),
-            '权益状态：'.$summary['status'],
-            '下次重置：'.$this->nextResetLabel($summary, $timezone),
+            ...$this->statusLines($summary, $timezone),
             '',
             '仅统计面板已入账流量。查看详情：'.$this->usageUrl(),
         ]);
@@ -104,8 +102,13 @@ class TelegramUsageService
             'key' => "quota:{$assignment->id}:{$cycle}:{$level}",
             'text' => implode("\n", [
                 $exhausted ? 'nanmonee 流量额度已用尽' : 'nanmonee 流量预警（剩余低于 10%）',
-                '当前剩余：'.$this->remainingLabel($remaining, $quota),
-                '下次重置：'.$this->nextResetLabel($summary, $timezone, 'Y-m-d H:i'),
+                ...($summary['weekly'] ? [
+                    ...$this->periodLines($summary, $timezone),
+                    ...$this->statusLines($summary, $timezone),
+                ] : [
+                    '当前剩余：'.$this->remainingLabel($remaining, $quota),
+                    '下次重置：'.$this->nextResetLabel($summary, $timezone, 'Y-m-d H:i'),
+                ]),
                 '统计时间：'.now($timezone)->format('Y-m-d H:i').'（'.$timezone.'）',
                 '查看用量：'.$this->usageUrl(),
             ]),
@@ -187,6 +190,21 @@ class TelegramUsageService
 
         $used = $this->gib($summary['used_bytes']).' GiB';
         $quotaBytes = $assignment->quotaBytes();
+        if ($summary['weekly']) {
+            $lines = [
+                '本周已用：'.$used,
+                '本周剩余：'.($quotaBytes === null ? '不限流量' : $this->remainingLabel($summary['remaining_bytes'], $quotaBytes)),
+                '本周重置：'.($summary['weekly_reset_at']?->setTimezone($timezone)->format('Y-m-d H:i') ?? '已撤销'),
+            ];
+            $window = $summary['five_hour'];
+            if ($window !== null) {
+                $lines[] = '5 小时已用：'.$this->gib($window['used']).' GiB';
+                $lines[] = '5 小时剩余：'.$this->remainingLabel($window['remaining'], $window['quota']);
+                $lines[] = '5 小时重置：'.($window['resets_at']?->setTimezone($timezone)->format('Y-m-d H:i:s') ?? '未开始');
+            }
+
+            return $lines;
+        }
         if ($quotaBytes === null) {
             return ['当前周期已用：'.$used, '当前剩余：不限流量'];
         }
@@ -195,6 +213,19 @@ class TelegramUsageService
             '当前周期已用：'.$used,
             '当前剩余：'.$this->remainingLabel($summary['remaining_bytes'], $quotaBytes),
         ];
+    }
+
+    /** @return list<string> */
+    private function statusLines(array $summary, string $timezone): array
+    {
+        $lines = ['权益状态：'.$summary['status']];
+        if (! $summary['weekly']) {
+            $lines[] = '下次重置：'.$this->nextResetLabel($summary, $timezone);
+        } elseif (! $summary['active']) {
+            $lines[] = $summary['description'];
+        }
+
+        return $lines;
     }
 
     private function remainingLabel(int $remaining, int $quota): string

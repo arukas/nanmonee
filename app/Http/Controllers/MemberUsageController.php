@@ -21,6 +21,7 @@ class MemberUsageController extends Controller
 
         return view('usage.show', [
             'member' => $member,
+            'summary' => $summary,
             'assignment' => $summary['assignment'],
             'settings' => $summary['settings'],
             'usedBytes' => $summary['used_bytes'],
