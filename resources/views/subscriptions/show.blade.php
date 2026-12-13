@@ -11,65 +11,54 @@
 @endsection
 
 @section('content')
-    <section class="panel" aria-label="订阅状态">
+    <section id="subscription-link" class="panel" aria-label="订阅状态">
         <div class="section-heading">
-            <h2>订阅状态</h2>
+            <h2>{{ isset($links['auto']) ? '通用订阅链接' : '订阅状态' }}</h2>
             <span @class(['badge', 'badge-active' => $links !== [], 'badge-inactive' => $links === []])>{{ $status }}</span>
         </div>
         <p class="usage-description muted">{{ $description }}</p>
-        <details class="inline-details">
-            <summary>停权与恢复说明</summary>
-            <p class="field-hint">恢复权益后可继续使用原有效链接。下载被拒绝不代表已导入配置自动消失；节点停权等待成功同步，通信故障会延迟生效。</p>
-        </details>
-    </section>
-
-    @if ($credential)
-        @include('subscriptions.settings')
-    @endif
-
-    @if ($available)
-        <div class="content-grid content-grid-equal subscription-section subscription-formats">
-            @foreach ($formats as $format)
-                @continue(! $credential->allowsFormat($format->value))
-                @php($key = $format->value)
-                @php($label = $format->label())
-                <section id="{{ $key }}" @class(['panel', 'subscription-format', 'subscription-quantumult' => $key === 'qx']) aria-label="{{ $label }} 订阅">
-                    <div class="section-heading"><h2>{{ $label }}</h2><span class="muted">{{ $format->versionLabel() }} · {{ strtoupper($format->extension()) }}</span></div>
-                    @if (isset($links[$key]))
-                        <div @class(['content-grid' => $key === 'qx'])>
-                            @include('subscriptions.link', ['url' => $links[$key], 'caption' => $key === 'qx' ? '完整配置链接' : $label.' 订阅链接', 'downloadConfig' => true])
-                            @if ($key === 'qx')
-                                @include('subscriptions.link', ['key' => 'qx-nodes', 'label' => $label.' 节点资源', 'url' => $qxNodesLink, 'caption' => '节点资源链接', 'downloadConfig' => false])
-                            @endif
-                        </div>
-                    @else
-                        <p class="muted">当前授权节点中没有 Quantumult X 支持的协议。可用协议为 VLESS Reality/Vision、AnyTLS 和 Hysteria2。</p>
-                    @endif
-                    <div class="form-actions usage-description subscription-card-links">
-                        <a class="table-action" href="{{ route('help') }}#{{ $key }}">{{ $label }} 导入步骤</a>
-                        @if ($format->supportsTemplate())
-                            <a class="table-action" href="{{ route('subscription.templates.edit', $key) }}">编辑模板</a>
-                        @endif
-                    </div>
-                </section>
-            @endforeach
-            @foreach (['mihomo-age', 'sub-store'] as $key)
-                @if (isset($links[$key]))
-                    @php($label = $credential::FORMAT_LABELS[$key])
-                    <section id="{{ $key }}" class="panel subscription-format" aria-label="{{ $label }} 订阅">
-                        <div class="section-heading"><h2>{{ $label }}</h2></div>
-                        @include('subscriptions.link', ['url' => $links[$key], 'caption' => $label.' 订阅链接', 'downloadConfig' => true])
-                        @if ($key === 'mihomo-age')
-                            <p class="field-hint">将私钥填入客户端此订阅的「Age 私钥」。</p>
-                        @elseif ($credential->substore_encrypted)
-                            <p class="field-hint">在自己的 Sub-Store 中新建远程订阅，将 <code>#age-secret-key=你的私钥</code> 追加到来源链接末尾。该实例会读取私钥。</p>
-                        @endif
-                    </section>
+        @if (isset($links['auto']))
+            @include('subscriptions.link', ['key' => 'auto', 'label' => '通用订阅', 'url' => $links['auto']])
+            @if ($plainSubstore)
+                <p class="field-hint">仅在自己信任的 Sub-Store 实例使用此链接。将来源的 User-Agent 设为 <code>Sub-Store</code> 可获取明文节点列表。此链接也能读取其他已开启的明文格式。</p>
+            @endif
+        @endif
+        @if ($qxUnavailable)
+            <p class="field-hint">当前授权节点中没有 Quantumult X 支持的协议。可用协议为 VLESS Reality/Vision、AnyTLS 和 Hysteria2。</p>
+        @endif
+        @if ($downloads !== [])
+            <details class="inline-details">
+                <summary>手动下载配置</summary>
+                @if (isset($downloads['qx']))
+                    <p class="field-hint">Quantumult X 用通用链接更新节点。如需完整配置，请下载 CONF 文件后导入。</p>
                 @endif
-            @endforeach
-        </div>
-        <noscript><p class="page-note">可直接下载配置；启用 JavaScript 后可显示并复制订阅链接。</p></noscript>
-    @endif
+                <div class="form-actions">
+                    @foreach ($downloads as $format)
+                        <a class="table-action" href="{{ route('subscription.download', $format->value) }}" rel="noreferrer" download>{{ $format->label() }} · {{ strtoupper($format->extension()) }}</a>
+                    @endforeach
+                </div>
+            </details>
+        @endif
+        @foreach (['mihomo-age' => 'Clash age 加密', 'sub-store' => 'Sub-Store age 加密'] as $key => $label)
+            @if (isset($links[$key]))
+                <section id="{{ $key }}" class="subscription-encrypted" aria-label="{{ $label }} 订阅">
+                    <h3>{{ $label }}</h3>
+                    @include('subscriptions.link', ['url' => $links[$key]])
+                    @if ($key === 'mihomo-age')
+                        <p class="field-hint">将私钥填入客户端此订阅的「Age 私钥」。</p>
+                    @else
+                        <p class="field-hint">在自己的 Sub-Store 中新建远程订阅，将 <code>#age-secret-key=你的私钥</code> 追加到来源链接末尾。该实例会读取私钥。</p>
+                    @endif
+                </section>
+            @endif
+        @endforeach
+        @if ($links !== [])
+            <noscript><p class="page-note">启用 JavaScript 后可显示并复制链接。下载文件无需 JavaScript。</p></noscript>
+        @endif
+        @if ($credential)
+            @include('subscriptions.settings')
+        @endif
+    </section>
 
     <section class="panel list-panel subscription-section" aria-label="我的可用节点">
         <div class="list-toolbar"><h2>可用节点 <span class="count">{{ $nodes->count() }}</span></h2><p class="muted">列表仅代表授权范围，通信状态不代表实际连接可用。</p></div>

@@ -15,6 +15,7 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ProbeTargetController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SiteResetSettingController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SubscriptionTemplateController;
 use App\Http\Controllers\TelegramBindingController;
 use App\Http\Controllers\TelegramSettingController;
@@ -51,6 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::view('/account', 'account')->name('account');
     Route::get('/usage', [MemberUsageController::class, 'index'])->name('usage');
     Route::get('/subscription', [MemberSubscriptionController::class, 'show'])->can('viewSubscription', User::class)->name('subscription.show');
+    Route::get('/subscription/download/{format}', [SubscriptionController::class, 'download'])
+        ->whereIn('format', array_column(SubscriptionFormat::cases(), 'value'))
+        ->can('viewSubscription', User::class)->middleware('throttle:subscriptions')->name('subscription.download');
     Route::put('/subscription/settings', [MemberSubscriptionController::class, 'settings'])
         ->can('viewSubscription', User::class)->middleware('throttle:20,1')->name('subscription.settings');
     Route::put('/subscription/reset', [MemberSubscriptionController::class, 'rotate'])

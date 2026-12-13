@@ -7,6 +7,7 @@ use App\Enums\NodeProtocol;
 use App\Models\MemberCredential;
 use App\Services\NodeAccess;
 use App\Subscriptions\AgeEncryption;
+use App\Subscriptions\AutoSubscription;
 use App\Subscriptions\QuantumultX;
 use App\Subscriptions\SubscriptionFormat;
 use App\Subscriptions\SubscriptionTemplates;
@@ -26,6 +27,42 @@ class SubscriptionController extends Controller
     public function __invoke(Request $request, SubscriptionFormat $format): Response
     {
         return $this->export($request, $format);
+    }
+
+    public function auto(Request $request): Response
+    {
+        $token = $this->queryToken($request);
+
+        return DB::transaction(function () use ($request, $token): Response {
+            $credential = $this->credential($request, $token);
+            $target = AutoSubscription::detect($request->userAgent());
+            abort_if($target->channel === 'sub-store' && $credential->substore_encrypted, 403);
+            $response = $this->memberConfig($credential, $target->format, $target->format === SubscriptionFormat::QuantumultX, $target->channel);
+
+            return $this->profileHeaders($response, $credential)->header('Vary', 'User-Agent');
+        });
+    }
+
+    public function download(Request $request, SubscriptionFormat $format): Response
+    {
+        abort_unless($request->isSecure(), 400);
+        abort_unless($request->getContent() === '' && $request->server('QUERY_STRING', '') === '', 400);
+
+        return DB::transaction(function () use ($request, $format): Response {
+            $credential = $request->user()?->credential()->first();
+            abort_unless($credential, 403);
+            $request->attributes->set('subscription_user_id', $credential->user_id);
+
+            return $this->memberConfig($credential, $format);
+        });
+    }
+
+    private function memberConfig(MemberCredential $credential, SubscriptionFormat $format, bool $nodeList = false, ?string $channel = null): Response
+    {
+        abort_unless($credential->allowsFormat($channel ?? $format->value), 403);
+        $nodes = $this->publicNodes($this->access->nodes($credential), $format);
+
+        return $this->configResponse($credential, $format, $nodes, $nodeList, $channel);
     }
 
     public function scoped(Request $request, string $channel, int $credentialId): Response
@@ -58,33 +95,45 @@ class SubscriptionController extends Controller
             $nodeList = $format === SubscriptionFormat::QuantumultX;
             $request->attributes->set('subscription_format', $nodeList ? 'qx-nodes' : $format->value);
             $publicNodes = $this->publicNodes($this->filterLegacyNodes($nodes, $types, $filter), $format);
-            $assignment = $credential->user?->assignment?->load('plan');
-            abort_unless($assignment, 403);
 
-            return $this->configResponse($credential, $format, $publicNodes, $nodeList)->header('Subscription-Userinfo', sprintf(
-                'upload=%d; download=%d; total=%d; expire=%d',
-                $assignment->upload_bytes,
-                $assignment->download_bytes,
-                $assignment->quotaBytes() ?? 0,
-                $assignment->expires_at?->getTimestamp() ?? 0
-            ))
-                ->header('Profile-Update-Interval', '24');
+            return $this->profileHeaders($this->configResponse($credential, $format, $publicNodes, $nodeList), $credential);
         });
     }
 
-    private function export(Request $request, SubscriptionFormat $format, bool $nodeList = false, ?string $channel = null, ?int $credentialId = null): Response
+    private function profileHeaders(Response $response, MemberCredential $credential): Response
+    {
+        $assignment = $credential->user?->assignment?->load('plan');
+        abort_unless($assignment, 403);
+
+        return $response->header('Subscription-Userinfo', sprintf(
+            'upload=%d; download=%d; total=%d; expire=%d',
+            $assignment->upload_bytes,
+            $assignment->download_bytes,
+            $assignment->quotaBytes() ?? 0,
+            $assignment->expires_at?->getTimestamp() ?? 0
+        ))->header('Profile-Update-Interval', '24');
+    }
+
+    private function queryToken(Request $request): string
     {
         abort_unless($request->isSecure(), 400);
         abort_unless($request->getContent() === ''
             && preg_match('/\Atoken=('.self::TOKEN_PATTERN.')\z/', $request->server('QUERY_STRING', ''), $matches), 401);
 
+        return $matches[1];
+    }
+
+    private function export(Request $request, SubscriptionFormat $format, bool $nodeList = false, ?string $channel = null, ?int $credentialId = null): Response
+    {
+        $token = $this->queryToken($request);
+
         // Read the token, UUID and authorization from one snapshot during concurrent rotations.
-        return DB::transaction(function () use ($request, $format, $matches, $nodeList, $channel, $credentialId): Response {
+        return DB::transaction(function () use ($request, $format, $token, $nodeList, $channel, $credentialId): Response {
             if ($channel === null) {
-                $credential = $this->credential($request, $matches[1]);
+                $credential = $this->credential($request, $token);
             } else {
                 $credential = MemberCredential::find($credentialId);
-                abort_unless($credential && hash_equals($credential->channelToken($channel), $matches[1]), 401);
+                abort_unless($credential && hash_equals($credential->channelToken($channel), $token), 401);
                 $request->attributes->set('subscription_user_id', $credential->user_id);
             }
             $nodes = $this->access->nodes($credential);

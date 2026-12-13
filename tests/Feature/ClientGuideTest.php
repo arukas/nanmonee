@@ -20,12 +20,19 @@ class ClientGuideTest extends TestCase
         $page = $this->signIn($user)->get('https://localhost/help?member_id=999&token=untrusted-input')->assertOk()
             ->assertSee('aria-current="page"', false)->assertSee('Mihomo · v1.19.32 · YAML')->assertSee('sing-box · v1.14.3 · JSON')
             ->assertSee('Quantumult X · v1.9.0 build 965+')->assertSee('v2rayN · v7.14.0 · TXT')
-            ->assertDontSee('untrusted-input')->assertDontSee('/api/subscriptions/', false);
+            ->assertSee('通用订阅链接')->assertSee('age 加密订阅')->assertSee('手动下载配置')
+            ->assertSee('Mihomo / Clash 获取 YAML')->assertSee('sing-box 获取 JSON')
+            ->assertSee('Quantumult X 获取节点资源')->assertSee('[server_remote]')
+            ->assertSee('浏览器和未识别的客户端默认获取 v2rayN Base64')->assertSee('未开启 v2rayN 时，这两类请求会被拒绝')
+            ->assertSee('nanmonee-mihomo.yaml')->assertSee('nanmonee-sing-box.json')
+            ->assertSee('下载 nanmonee-qx.conf 后从文件导入')->assertSee('nanmonee-v2rayn.txt')
+            ->assertDontSee('完整配置链接')->assertDontSee('untrusted-input')->assertDontSee('/api/subscriptions/', false);
         if ($admin) {
             $page->assertSee('https://localhost/members', false)->assertDontSee('https://localhost/subscription', false);
         } else {
+            $this->assertSame(5, substr_count($page->getContent(), 'href="https://localhost/subscription#subscription-link"'));
             foreach (['mihomo', 'sing-box', 'qx', 'v2rayn'] as $format) {
-                $page->assertSee('href="https://localhost/subscription#'.$format.'"', false);
+                $page->assertSee('href="#'.$format.'"', false)->assertDontSee('href="https://localhost/subscription#'.$format.'"', false);
             }
             $this->get('https://localhost/subscription')->assertOk()->assertSee('未分配套餐')
                 ->assertSee('href="https://localhost/help"', false);
@@ -36,6 +43,17 @@ class ClientGuideTest extends TestCase
     public static function roles(): array
     {
         return ['member' => [false], 'admin' => [true]];
+    }
+
+    public function test_personal_templates_return_to_the_common_subscription_link(): void
+    {
+        $this->signIn(User::factory()->create(['is_admin' => false]));
+
+        foreach (['mihomo', 'sing-box', 'qx'] as $format) {
+            $this->get('https://localhost/subscription/templates/'.$format)->assertOk()
+                ->assertSee('href="https://localhost/subscription#subscription-link"', false)
+                ->assertSee('通用订阅链接')->assertSee('手动下载配置');
+        }
     }
 
     public function test_guests_are_redirected_to_login(): void

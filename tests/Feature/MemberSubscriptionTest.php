@@ -54,29 +54,22 @@ class MemberSubscriptionTest extends TestCase
         $token = str_repeat('a', 32);
         $credential->forceFill(['subscription_token' => $token, 'subscription_token_hash' => hash('sha256', $token)])->save();
         $before = $this->snapshot();
-        $guide = $this->get('https://localhost/help')->assertOk();
-        foreach (['mihomo', 'sing-box', 'qx', 'v2rayn'] as $format) {
-            $guide->assertSee('href="https://localhost/subscription#'.$format.'"', false);
-        }
+        $this->get('https://localhost/help')->assertOk()->assertSee('href="https://localhost/subscription#subscription-link"', false);
         $page = $this->get('https://localhost/subscription?user_id='.$other->id.'&member_id='.$other->id)->assertOk()
             ->assertSee('订阅可用')->assertSee('我的订阅')->assertSee('Mihomo')->assertSee('sing-box')->assertSee('v2rayN')
-            ->assertSee('aria-label="复制链接：Mihomo"', false)->assertSee('aria-label="复制链接：sing-box"', false)
-            ->assertSee('aria-label="复制链接：v2rayN"', false)
+            ->assertSee('aria-label="复制链接：通用订阅"', false)->assertSee('无法识别时返回 v2rayN 节点列表')
+            ->assertDontSee('/api/subscriptions/', false)->assertDontSee('/s/'.$token, false)
             ->assertDontSee('href="https://localhost/subscription/templates/v2rayn"', false)
             ->assertSee('type="password"', false)->assertSee('readonly', false)
             ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
         $this->assertFalse($page->headers->has('ETag'));
-        $this->assertSame(['mihomo', 'sing-box', 'qx', 'v2rayn'], array_keys($page->viewData('links')));
-        $page->assertSee('id="link-qx-nodes"', false)->assertDontSee('/s/'.$token, false);
-        $this->assertSame('https://localhost/api/subscriptions/qx/nodes?token='.$credential->subscription_token, $page->viewData('qxNodesLink'));
-        $this->get($page->viewData('qxNodesLink'))->assertOk()->assertSee($credential->connection_uuid, false);
-        foreach ($page->viewData('links') as $format => $url) {
-            $page->assertSee('id="'.$format.'"', false)->assertSee('href="https://localhost/help#'.$format.'"', false);
-            $this->assertSame('https', parse_url($url, PHP_URL_SCHEME));
-            $this->assertSame('/api/subscriptions/'.$format, parse_url($url, PHP_URL_PATH));
-            $this->assertSame('token='.$credential->subscription_token, parse_url($url, PHP_URL_QUERY));
-            $body = $this->get($url)->assertOk()->getContent();
+        $url = 'https://localhost/api/subscriptions?token='.$token;
+        $this->assertSame(['auto' => $url], $page->viewData('links'));
+        $page->assertSee('value="'.$url.'"', false);
+        $this->assertSame(1, substr_count($page->getContent(), $token));
+        foreach (['mihomo' => 'Clash', 'sing-box' => 'sing-box', 'qx' => 'Quantumult X', 'v2rayn' => 'Unknown'] as $format => $agent) {
+            $body = $this->get($url, ['User-Agent' => $agent])->assertOk()->getContent();
             $decoded = $format === 'v2rayn' ? base64_decode($body, true) : $body;
             $this->assertIsString($decoded);
             $this->assertStringContainsString($credential->connection_uuid, $decoded);
@@ -89,6 +82,27 @@ class MemberSubscriptionTest extends TestCase
         }
         $this->assertSame($before, $this->snapshot());
         $this->get('https://localhost/usage')->assertOk()->assertSee('https://localhost/subscription', false);
+    }
+
+    public function test_manual_downloads_are_session_scoped_and_match_the_original_complete_configurations(): void
+    {
+        $page = $this->get('https://localhost/subscription')->assertOk();
+        $token = $this->member->credential->subscription_token;
+        foreach (['mihomo', 'sing-box', 'qx', 'v2rayn'] as $format) {
+            $url = 'https://localhost/subscription/download/'.$format;
+            $page->assertSee('href="'.$url.'"', false);
+            $body = $this->get('https://localhost/api/subscriptions/'.$format.'?token='.$token)->assertOk()->getContent();
+            DB::table('subscription_request_logs')->delete();
+            $download = $this->get($url, ['User-Agent' => 'Mozilla/5.0'])->assertOk()->assertContent($body)
+                ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Content-Type-Options', 'nosniff');
+            $this->assertStringContainsString('no-store', $download->headers->get('Cache-Control'));
+            $this->assertDatabaseHas('subscription_request_logs', ['user_id' => $this->member->id, 'format' => $format, 'is_legacy' => false]);
+        }
+        $this->get('http://localhost/subscription/download/mihomo')->assertBadRequest();
+        $this->get('https://localhost/subscription/download/mihomo?user_id='.$this->admin->id)->assertBadRequest();
+        $this->get('https://localhost/subscription/download/mihomo-age')->assertNotFound();
+        $this->member->assignment->forceFill(['revoked_at' => now()])->save();
+        $this->get('https://localhost/subscription/download/sing-box')->assertForbidden();
     }
 
     public function test_enabled_channels_control_native_and_legacy_downloads_and_scoped_tokens(): void
@@ -109,7 +123,9 @@ class MemberSubscriptionTest extends TestCase
         $page = $this->get('https://localhost/subscription')->assertOk();
         $links = $page->viewData('links');
         $this->assertSame(['mihomo-age', 'sub-store'], array_keys($links));
-        $page->assertDontSee(trim(last(explode("\n", trim($pair)))), false);
+        $page->assertDontSee(trim(last(explode("\n", trim($pair)))), false)
+            ->assertDontSee($token, false)->assertDontSee('id="link-auto"', false)->assertDontSee('手动下载配置');
+        $this->get('https://localhost/subscription/download/mihomo')->assertForbidden();
         foreach (['mihomo', 'sing-box', 'qx', 'qx/nodes', 'v2rayn'] as $path) {
             $this->get('https://localhost/api/subscriptions/'.$path.'?token='.$token)->assertForbidden();
         }
@@ -139,11 +155,18 @@ class MemberSubscriptionTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->get($links['sub-store'])->assertUnauthorized();
         $this->get($links['mihomo-age'])->assertForbidden();
-        $plainLink = $this->get('https://localhost/subscription')->viewData('links')['sub-store'];
-        $this->get($plainLink)->assertOk()->assertSee($credential->connection_uuid, false);
+        $page = $this->get('https://localhost/subscription')->assertOk()->assertSee('v2rayN 已关闭');
+        $this->assertSame(['auto'], array_keys($page->viewData('links')));
+        $plainLink = $page->viewData('links')['auto'];
+        $this->get($plainLink, ['User-Agent' => 'Sub-Store'])->assertOk()->assertSee($credential->connection_uuid, false);
+        $this->get($plainLink, ['User-Agent' => 'Unknown'])->assertForbidden();
+        $legacySubstore = route('subscriptions.scoped', ['channel' => 'sub-store', 'credentialId' => $credential->id,
+            'token' => $credential->fresh()->channelToken('sub-store')]);
+        $this->get($legacySubstore)->assertOk()->assertSee('proxies:', false);
         $this->get('https://localhost/api/subscriptions/qx/nodes?token='.$token)->assertOk();
         $this->rotate()->assertSessionHasNoErrors();
         $this->get($plainLink)->assertUnauthorized();
+        $this->get($legacySubstore)->assertUnauthorized();
         $this->assertSame($public[1], $credential->fresh()->age_public_key);
     }
 
@@ -162,14 +185,28 @@ class MemberSubscriptionTest extends TestCase
         $this->get('https://localhost/subscription')->assertViewHas('links', []);
     }
 
-    public function test_qx_card_explains_when_only_tuic_is_authorized(): void
+    public function test_plain_substore_is_available_with_all_other_formats_disabled(): void
+    {
+        $this->member->credential->forceFill(['subscription_formats' => ['sub-store']])->save();
+        $page = $this->get('https://localhost/subscription')->assertOk()->assertSee('通用订阅链接')
+            ->assertDontSee('手动下载配置')->assertDontSee('/api/subscriptions/sub-store/', false);
+        $url = $page->viewData('links')['auto'];
+        $this->get($url, ['User-Agent' => 'Sub-Store'])->assertOk()->assertSee('proxies:', false);
+        $this->get($url, ['User-Agent' => 'Mihomo'])->assertForbidden();
+    }
+
+    public function test_qx_availability_is_explained_when_only_tuic_is_authorized(): void
     {
         $this->node->update(['is_active' => false]);
         $this->node(['protocol' => NodeProtocol::Tuic]);
         $this->get('https://localhost/subscription')->assertOk()
-            ->assertViewHas('links', fn ($links) => array_keys($links) === ['mihomo', 'sing-box', 'v2rayn'])
+            ->assertViewHas('links', fn ($links) => array_keys($links) === ['auto'])
+            ->assertDontSee('/subscription/download/qx', false)
             ->assertSee('当前授权节点中没有 Quantumult X 支持的协议')
             ->assertDontSee('id="link-qx"', false)->assertDontSee('id="link-qx-nodes"', false);
+        $this->member->credential->forceFill(['subscription_formats' => ['qx']])->save();
+        $this->get('https://localhost/subscription')->assertOk()->assertSee('暂无兼容节点')
+            ->assertViewHas('links', [])->assertDontSee($this->member->credential->subscription_token, false);
     }
 
     public function test_node_list_shows_availability_and_multipliers_without_server_addresses(): void
@@ -298,13 +335,11 @@ class MemberSubscriptionTest extends TestCase
         $this->rotate()->assertSessionHasErrors('version');
         $this->assertSame($before, $this->snapshot());
         $this->member->assignment->forceFill(['revoked_at' => null])->save();
-        foreach ($this->get('https://localhost/subscription')->assertOk()->viewData('links') as $format => $link) {
-            $body = $this->get($link)->assertOk()->getContent();
-            $decoded = $format === 'v2rayn' ? base64_decode($body, true) : $body;
-            $this->assertIsString($decoded);
-            $this->assertStringContainsString($new->connection_uuid, $decoded);
-            $this->assertStringNotContainsString($old->connection_uuid, $decoded);
-        }
+        $link = $this->get('https://localhost/subscription')->assertOk()->viewData('links')['auto'];
+        $decoded = base64_decode($this->get($link)->assertOk()->getContent(), true);
+        $this->assertIsString($decoded);
+        $this->assertStringContainsString($new->connection_uuid, $decoded);
+        $this->assertStringNotContainsString($old->connection_uuid, $decoded);
     }
 
     #[DataProvider('invalidRotations')]
@@ -323,7 +358,7 @@ class MemberSubscriptionTest extends TestCase
     #[DataProvider('deniedActors')]
     public function test_session_role_guards_cover_page_and_rotations(string $state, int $status): void
     {
-        foreach ([['GET', '/subscription'], ['PUT', '/subscription/reset']] as [$method, $path]) {
+        foreach ([['GET', '/subscription'], ['GET', '/subscription/download/mihomo'], ['PUT', '/subscription/reset']] as [$method, $path]) {
             if ($state !== 'guest') {
                 $actor = $state === 'admin' ? $this->admin : $this->member;
                 $actor->forceFill(['is_active' => $state !== 'disabled'])->save();
@@ -387,15 +422,18 @@ class MemberSubscriptionTest extends TestCase
         $this->assertSame($before, $this->snapshot());
     }
 
-    public function test_subscription_layout_uses_peer_cards_and_disclosed_advanced_operations(): void
+    public function test_subscription_layout_has_one_plain_link_and_collapsed_manual_downloads_and_settings(): void
     {
         $page = $this->get('https://localhost/subscription')->assertOk();
         $document = new \DOMDocument();
         $document->loadHTML($page->getContent(), LIBXML_NOERROR);
         $xpath = new \DOMXPath($document);
 
-        $this->assertSame(1, $xpath->query('//div[contains(@class, "content-grid-equal") and contains(@class, "subscription-formats")]')->length);
-        $this->assertSame(count($page->viewData('formats')), $xpath->query('//section[contains(@class, "subscription-format")]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-subscription-link]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="subscription-link"]//input[@id="link-auto" and @type="password" and @readonly]')->length);
+        $this->assertSame(1, $xpath->query('//*[@data-copy-link]')->length);
+        $this->assertSame(4, $xpath->query('//details[not(@open)]//a[@download]')->length);
+        $this->assertSame(1, $xpath->query('//details[not(@open)]//form[@data-age-settings]')->length);
         $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations") and not(@open)]/summary')->length);
         $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations")]//form')->length);
         $this->assertSame(0, $xpath->query('//td[@data-label="连接地址"]')->length);

@@ -43,31 +43,40 @@ class MemberSubscriptionController extends Controller
                 $nodes->isEmpty() => ['暂无可用节点', '当前没有共同启用访问组内的启用节点，请联系管理员。'],
                 ! $supported => ['节点版本暂不支持', '当前授权节点的版本不受支持，请联系管理员检查；暂不提供订阅下载。'],
                 $credential->subscription_formats === [] => ['订阅下载已关闭', '在下方订阅开关中选择需要开放的格式。'],
-                default => ['订阅可用', '选择与你的客户端相符的格式，复制订阅链接或下载完整配置。'],
+                default => ['订阅可用', '请将加密链接和配对的私钥分别填入客户端。'],
             };
-            $formats = SubscriptionFormat::cases();
             $links = [];
-            $qxNodesLink = null;
+            $downloads = [];
+            $qxUnavailable = false;
+            $plainSubstore = false;
             if ($available) {
-                $token = $credential->subscription_token;
-                foreach ($formats as $format) {
+                foreach (SubscriptionFormat::cases() as $format) {
                     if ($credential->allowsFormat($format->value) && array_any($protocols, $format->supports(...))) {
-                        $links[$format->value] = route('subscriptions.export', ['format' => $format->value, 'token' => $token]);
+                        $downloads[$format->value] = $format;
                     }
                 }
-                foreach (['mihomo-age', 'sub-store'] as $channel) {
+                $qxUnavailable = $credential->allowsFormat('qx') && ! isset($downloads['qx']);
+                $plainSubstore = $credential->allowsFormat('sub-store') && ! $credential->substore_encrypted;
+                if ($downloads !== [] || $plainSubstore) {
+                    $links['auto'] = route('subscriptions.auto', ['token' => $credential->subscription_token]);
+                    $description = isset($downloads['v2rayn'])
+                        ? '复制到客户端即可自动匹配格式。无法识别时返回 v2rayN 节点列表。'
+                        : '复制到客户端即可自动匹配格式。v2rayN 已关闭，无法识别的客户端将被拒绝。';
+                }
+                $encryptedChannels = $credential->substore_encrypted ? ['mihomo-age', 'sub-store'] : ['mihomo-age'];
+                foreach ($encryptedChannels as $channel) {
                     if ($credential->allowsFormat($channel)) {
                         $links[$channel] = route('subscriptions.scoped', ['channel' => $channel, 'credentialId' => $credential->id, 'token' => $credential->channelToken($channel)]);
                     }
                 }
-                if (isset($links[SubscriptionFormat::QuantumultX->value])) {
-                    $qxNodesLink = route('subscriptions.qx.nodes', ['token' => $token]);
+                if ($qxUnavailable && $links === []) {
+                    [$status, $description] = ['暂无兼容节点', '请在订阅开关中启用其他格式，或联系管理员调整节点。'];
                 }
             }
 
             $businessTimezone = SiteResetSetting::findOrFail(1)->business_timezone;
 
-            return response()->view('subscriptions.show', compact('credential', 'nodes', 'available', 'status', 'description', 'formats', 'links', 'qxNodesLink', 'businessTimezone'))
+            return response()->view('subscriptions.show', compact('credential', 'nodes', 'status', 'description', 'downloads', 'links', 'qxUnavailable', 'plainSubstore', 'businessTimezone'))
                 ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer')
                 ->header('X-Content-Type-Options', 'nosniff');
         });

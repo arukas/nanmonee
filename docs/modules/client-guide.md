@@ -1,4 +1,4 @@
-# T21 双客户端导入说明
+# T21 客户端导入说明
 
 验收日期：2026-10-19。T21 已完成，对应已验收的 Debian 13 amd64 CLI 组合；其他系统、版本和图形客户端需另行确认兼容性。
 
@@ -6,11 +6,24 @@
 
 登录后访问 `/help`（命名路由 `help`），成员和管理员共用只读说明，沿用账号状态、会话版本和首次改密限制。内容由仓库中的 Blade 维护，无新增知识库编辑器、数据表、操作记录或依赖。
 
-主导航新增「使用说明」，[我的订阅](member-subscriptions.md)提供总说明和分格式的返回入口。成员教程分别指向 `/subscription#mihomo`、`/subscription#sing-box`，由本人页面检查权益、提供当前链接；未分配成员仍可阅读并查看不可用原因。管理员阅读相同说明，使用成员管理入口，不显示本人订阅。
+主导航「使用说明」保留四个客户端的页内目录。成员从页首、各教程或个人模板页返回[我的订阅](member-subscriptions.md)时，统一指向 `/subscription#subscription-link`。页面只提供一条「通用订阅链接」，不再分客户端显示订阅框。未分配成员仍可阅读并查看不可用原因。管理员阅读相同说明，使用成员管理入口，不显示本人订阅。
 
-说明不读取、生成或轮换凭证，不使用查询中的成员或令牌输入，不内嵌秘密。下载沿用 [T18](subscriptions.md) 的 HTTPS、当前令牌、共同授权及版本边界。
+说明不读取、生成或轮换凭证，不使用查询中的成员或令牌输入，不内嵌秘密。通用链接使用当前订阅令牌，手动下载使用本人登录会话。两者均要求 HTTPS 和有效的节点授权，见[订阅导出](subscriptions.md)。
 
-## 内容与版本
+## 自动更新与手动下载
+
+客户端使用同一条通用订阅链接刷新，按识别结果返回内容。各客户端开关仍有效，未开启 v2rayN 时，未知客户端和浏览器访问通用链接会被拒绝。浏览器需要指定格式时，在「我的订阅」展开「手动下载配置」下载对应文件。
+
+| 客户端 | 通用链接返回内容 | 手动下载文件 |
+| --- | --- | --- |
+| Mihomo / Clash | YAML 完整配置 | `nanmonee-mihomo.yaml` |
+| sing-box | JSON 完整配置 | `nanmonee-sing-box.json` |
+| Quantumult X | `[server_remote]` 节点资源 | `nanmonee-qx.conf` 完整配置 |
+| v2rayN、未知客户端或浏览器 | v2rayN Base64 节点订阅 | `nanmonee-v2rayn.txt` |
+
+Quantumult X 刷新节点资源只更新节点。首次导入完整配置或应用模板改动时，需下载完整配置文件后导入。
+
+## 命令行教程与版本
 
 | 教程 | 固定版本与来源 | 配置与本地代理 |
 | --- | --- | --- |
@@ -26,7 +39,9 @@
 ## 代码与验收
 
 - [路由](../../routes/web.php)、[说明页](../../resources/views/help.blade.php)、[导航](../../resources/views/layouts/app.blade.php)、[订阅页](../../resources/views/subscriptions/show.blade.php)。
-- [说明测试](../../tests/Feature/ClientGuideTest.php)新增 6 项：两种角色、访客、停用、首次改密及旧会话；包含未分配入口、输入不反射及业务表只读。[订阅测试](../../tests/Feature/MemberSubscriptionTest.php)补充两种教程入口、对应卡片和返回锚点，继续检查实际导出及本人隔离。
+- [说明测试](../../tests/Feature/ClientGuideTest.php)覆盖两种角色、访客、停用、首次改密及旧会话，检查未分配入口、输入不反射、业务表只读、格式说明和[个人模板页](../../resources/views/subscriptions/template.blade.php)返回锚点。实际导出及本人隔离见[订阅测试](../../tests/Feature/MemberSubscriptionTest.php)。
+
+### T21 原双客户端验收记录（2026-10-19）
 
 针对性 33 项测试、228 次断言通过；全套 636 项 PHP 测试、5571 次断言通过。144 个 PHP 文件的 Pint 修复/检查、3 项原生 Node 链接测试及生产构建通过。无模型或结构变更，无需迁移或 IDE Helper。
 

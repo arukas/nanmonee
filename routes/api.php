@@ -15,6 +15,9 @@ use App\NodeApi\UpdaterController;
 use App\Subscriptions\SubscriptionFormat;
 use Illuminate\Support\Facades\Route;
 
+Route::get('subscriptions', [SubscriptionController::class, 'auto'])
+    ->middleware('throttle:subscriptions')->name('subscriptions.auto');
+
 Route::get('subscriptions/{format}', SubscriptionController::class)
     ->whereIn('format', array_column(SubscriptionFormat::cases(), 'value'))
     ->middleware('throttle:subscriptions')->name('subscriptions.export');

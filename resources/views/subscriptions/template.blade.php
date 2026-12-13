@@ -1,10 +1,10 @@
 @extends('layouts.app')
 @section('title', $global ? '全站订阅模板' : '我的订阅模板')
-@section('description', $global ? '为每种客户端设置全站默认配置。使用全站默认的成员在下次获取完整配置时收到更新。' : '按客户端编辑 DNS、策略和规则。保存个人模板后，通过原链接重新获取完整配置即可。')
+@section('description', $global ? '为每种客户端设置全站默认配置。使用全站默认的成员在下次获取完整配置时收到更新。' : '按客户端编辑 DNS、策略和规则。保存后用通用订阅链接刷新 Mihomo 或 sing-box。Quantumult X 仅刷新节点，请从「手动下载配置」下载完整配置后导入。')
 
 @section('header-action')
     @unless ($global)
-        <a class="button button-secondary" href="{{ route('subscription.show') }}#{{ $format->value }}">返回我的订阅</a>
+        <a class="button button-secondary" href="{{ route('subscription.show') }}#subscription-link">返回我的订阅</a>
     @endunless
 @endsection
 

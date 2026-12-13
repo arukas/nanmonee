@@ -280,7 +280,10 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .age-key-dialog::backdrop { background: rgb(0 0 0 / 60%); }
 .age-key-dialog:not([open]) { display: none; }
 .subscription-url { font-size: 13px; }
-.subscription-quantumult { grid-column: 1 / -1; }
+.subscription-link { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin-top: 16px; }
+.subscription-link .field { min-width: 0; }
+.subscription-link .form-actions { align-self: start; margin-top: 0; }
+.subscription-encrypted { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 .subscription-template { font-family: ui-monospace, monospace; }
 .template-code-editor { min-width: 0; }
 .template-code-editor .cm-editor { height: clamp(26rem, 62dvh, 45rem); overflow: hidden; border: 1px solid #626b81; border-radius: 12px 12px 0 0; color: var(--text); background: #0f1219; font-size: 14px; }
@@ -294,9 +297,7 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .inline-details { margin-top: 16px; font-size: 13px; }
 .inline-details summary { min-height: 32px; color: var(--accent); cursor: pointer; }
 .inline-details .field-hint { max-width: 80ch; margin-top: 8px; }
-.subscription-format { display: flex; min-width: 0; flex-direction: column; }
-.subscription-format > .subscription-link, .subscription-format > .content-grid { flex: 1; }
-.subscription-card-links { margin-top: auto; padding-top: 18px; }
+#subscription-link > .inline-details + .inline-details { margin-top: 4px; }
 .advanced-operations { border-color: rgb(220 107 135 / 22%); }
 .advanced-summary { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 20px; cursor: pointer; list-style: none; }
 .advanced-summary::-webkit-details-marker { display: none; }
@@ -403,8 +404,8 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
     .usage-metrics .panel { padding: 18px; }
     .usage-metrics .usage-value { margin-top: 8px; font-size: clamp(1.25rem, 1.1rem + 1vw, 1.65rem); }
     .usage-metrics .traffic-raw { font-size: 11px; }
+    .subscription-link { grid-template-columns: minmax(0, 1fr); }
     .subscription-link .form-actions .button { flex: 1 1 auto; }
-    .subscription-link .form-actions .button-primary { flex-basis: 100%; }
     .usage-balance { margin-top: 20px; }
     .usage-description { margin-top: 16px; }
     .empty-state { padding: 48px 20px; }

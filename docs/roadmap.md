@@ -1,6 +1,6 @@
 # nanmonee 全局任务计划
 
-更新日期：2026-12-08。
+更新日期：2026-12-13。
 
 目标是小范围、免费共享节点：管理员配发账号，手动赋予套餐和个人额度，成员查看自己的流量并获取订阅。产品规则以 [功能范围](feature-selection.md) 为准，开发顺序和完成状态以本文件为准。
 
@@ -14,7 +14,7 @@ N2「VPS 网络体检」已正式发布，`VPS 1 实测页面`可查看，见 �
 
 Hysteria2 已支持从网页与管理员 MCP 设置、轮换或关闭 Salamander。[混淆管理](modules/hysteria2.md#管理-salamander)
 
-成员订阅已支持五种独立开关、单一 age X25519 公钥及本机生成，Clash 与 Sub-Store 加密订阅已通过客户端导入。[订阅设置](modules/member-subscriptions.md#格式开关与-age-公钥)
+2026-12-13 成员页将明文订阅合并为一条[通用订阅链接](modules/subscriptions.md#通用订阅链接)，按客户端 UA 下发配置，未知客户端使用 v2rayN。保留固定格式和旧通用接口，手动下载按需展开。Clash 与 Sub-Store 的 age 加密订阅继续使用独立链接，沿用[格式开关与公钥设置](modules/member-subscriptions.md#格式开关与-age-公钥)。
 
 ## 已完成的基础
 

@@ -6,7 +6,7 @@
     @if (auth()->user()->is_admin)
         <a class="button button-secondary" href="{{ route('members.index') }}">前往成员管理</a>
     @else
-        <a class="button button-primary" href="{{ route('subscription.show') }}">获取我的订阅</a>
+        <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取我的订阅</a>
     @endif
 @endsection
 
@@ -16,6 +16,8 @@
             <h2 id="before-start">开始之前</h2>
             <p class="usage-description muted">以下步骤已在 Debian 13 amd64 命令行验收：Mihomo v1.19.32 使用 YAML，sing-box v1.14.3 使用 JSON。客户端版本分别固定；其他版本、系统和图形客户端需要另行确认兼容性。</p>
             <p class="usage-description muted">先确认账号、套餐、剩余额度和有效期正常。订阅链接与下载文件包含个人访问凭证，请只保存在自己可读取的目录，不要分享、公开截图或提交给第三方转换服务。</p>
+            <p class="usage-description muted">在「我的订阅」复制「通用订阅链接」，粘贴到需要自动更新的客户端。Mihomo / Clash 获取 YAML，sing-box 获取 JSON，Quantumult X 获取节点资源，v2rayN 获取 Base64 节点列表。age 加密订阅请使用各自的专属链接。</p>
+            <p class="usage-description muted">浏览器和未识别的客户端默认获取 v2rayN Base64。未开启 v2rayN 时，这两类请求会被拒绝。如需其他格式，请展开「手动下载配置」并选择对应文件。</p>
             @if (auth()->user()->is_admin)
                 <p class="page-note">管理员可阅读本说明；订阅由成员在自己的「我的订阅」页获取，需要协助时请从成员管理查看权益与凭证状态。</p>
             @else
@@ -45,9 +47,9 @@
                 </li>
                 <li>
                     <strong>取得 YAML 完整配置</strong>
-                    <p class="muted">在「我的订阅」的 Mihomo 卡片下载配置，把 nanmonee-mihomo.yaml 放在程序同一目录。不要使用 sing-box JSON，也不要当作仅含节点的配置片段合并。</p>
+                    <p class="muted">在「我的订阅」展开「手动下载配置」，下载 nanmonee-mihomo.yaml，放在程序同一目录。</p>
                     @if (! auth()->user()->is_admin)
-                        <a class="button button-primary" href="{{ route('subscription.show') }}#mihomo">获取 Mihomo 配置</a>
+                        <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取 Mihomo 配置</a>
                     @endif
                 </li>
                 <li>
@@ -76,9 +78,9 @@
                 </li>
                 <li>
                     <strong>取得 JSON 完整配置</strong>
-                    <p class="muted">在「我的订阅」的 sing-box 卡片下载配置，把 nanmonee-sing-box.json 放在程序同一目录。不要使用 Mihomo YAML，也不要直接粘贴订阅地址到 JSON 文件中。</p>
+                    <p class="muted">在「我的订阅」展开「手动下载配置」，下载 nanmonee-sing-box.json，放在程序同一目录。</p>
                     @if (! auth()->user()->is_admin)
-                        <a class="button button-primary" href="{{ route('subscription.show') }}#sing-box">获取 sing-box 配置</a>
+                        <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取 sing-box 配置</a>
                     @endif
                 </li>
                 <li>
@@ -100,11 +102,11 @@
             <h2 id="qx-title">Quantumult X · {{ \App\Subscriptions\SubscriptionFormat::QuantumultX->versionLabel() }}</h2>
             <p class="usage-description muted">可用协议为 VLESS Reality/Vision、AnyTLS 和 Hysteria2。<a href="https://t.me/QuanXNews/447" rel="noreferrer">查看 Hysteria2 版本公告</a></p>
             <ol class="guide-steps">
-                <li><strong>导入完整配置</strong><p class="muted">在「我的订阅」复制完整配置链接，打开 Quantumult X 的「配置文件 → 下载」，粘贴链接并确认保存。也可下载 nanmonee-qx.conf 后从文件导入。修改订阅模板后，用同一链接重新下载完整配置。</p></li>
-                <li><strong>向已有配置添加节点</strong><p class="muted">把节点资源链接添加到「节点资源」，或写入当前配置的 <code>[server_remote]</code>。节点资源支持客户端定期刷新。</p></li>
+                <li><strong>向已有配置添加节点</strong><p class="muted">把「通用订阅链接」添加到「节点资源」，或写入当前配置的 <code>[server_remote]</code>。定期刷新只更新节点。</p></li>
+                <li><strong>导入完整配置</strong><p class="muted">在「我的订阅」展开「手动下载配置」，下载 nanmonee-qx.conf 后从文件导入。修改模板后请重新下载并导入。</p></li>
             </ol>
             @unless (auth()->user()->is_admin)
-                <a class="button button-primary" href="{{ route('subscription.show') }}#qx">获取 Quantumult X 订阅</a>
+                <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取 Quantumult X 订阅</a>
             @endunless
         </section>
 
@@ -112,11 +114,11 @@
             <h2 id="v2rayn-title">v2rayN · {{ \App\Subscriptions\SubscriptionFormat::V2rayN->versionLabel() }} · TXT</h2>
             <p class="usage-description muted">标准 Base64 节点订阅，仅包含授权节点（VLESS Reality/Vision、Hysteria2、AnyTLS 与 TUIC v5），不含分流规则。使用 Hysteria2、AnyTLS 或 TUIC 节点时请在 v2rayN 中配合 sing-box 内核。</p>
             <ol class="guide-steps">
-                <li><strong>添加订阅链接</strong><p class="muted">在「我的订阅」复制 v2rayN 订阅链接，打开 v2rayN 的「订阅分组 → 订阅分组设置 → 添加」，填入备注与订阅地址并保存，然后执行「更新当前订阅」。也可直接下载 nanmonee-v2rayn.txt 离线导入。</p></li>
+                <li><strong>添加订阅链接</strong><p class="muted">在「我的订阅」复制「通用订阅链接」，打开 v2rayN 的「订阅分组 → 订阅分组设置 → 添加」，填入备注与订阅地址并保存，然后执行「更新当前订阅」。离线导入时，展开「手动下载配置」，下载 nanmonee-v2rayn.txt。</p></li>
                 <li><strong>配置本地分流规则</strong><p class="muted">v2rayN 订阅仅下发节点；分流规则请在客户端的「设置 → 路由设置」中选择内置规则集（如绕过大陆）或自行维护。</p></li>
             </ol>
             @unless (auth()->user()->is_admin)
-                <a class="button button-primary" href="{{ route('subscription.show') }}#v2rayn">获取 v2rayN 订阅</a>
+                <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取 v2rayN 订阅</a>
             @endunless
         </section>
 

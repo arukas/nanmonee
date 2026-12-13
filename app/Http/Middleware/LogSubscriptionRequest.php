@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Subscriptions\AutoSubscription;
 use App\Subscriptions\SubscriptionFormat;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,13 +21,18 @@ class LogSubscriptionRequest
     public function terminate(Request $request, Response $response): void
     {
         $legacy = $request->is('s', 's/*');
-        if (! $legacy && ! $request->is('api/subscriptions', 'api/subscriptions/*')) {
+        if (! $legacy && ! $request->is('api/subscriptions', 'api/subscriptions/*', 'subscription/download/*')) {
             return;
         }
 
         $format = $legacy ? $request->attributes->get('subscription_format') : $this->nativeFormat($request);
         $agent = mb_scrub($request->userAgent() ?? '', 'UTF-8');
-        $agent = preg_replace('/[0-9a-f]{32,}|[[:cntrl:]]/iu', ' ', $agent);
+        $secrets = '/[0-9a-f]{32,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i';
+        $agent = preg_replace($secrets, ' ', $agent);
+        if (preg_match($secrets, rawurldecode($agent))) {
+            $agent = '';
+        }
+        $agent = preg_replace('/[[:cntrl:]]/u', ' ', $agent);
         $record = [
             'user_id' => $request->attributes->get('subscription_user_id'),
             'is_legacy' => $legacy,
@@ -46,6 +52,10 @@ class LogSubscriptionRequest
 
     private function nativeFormat(Request $request): ?string
     {
+        if ($request->routeIs('subscriptions.auto')) {
+            return AutoSubscription::detect($request->userAgent())->logFormat();
+        }
+
         if ($request->is('api/subscriptions/qx/nodes')) {
             return 'qx-nodes';
         }

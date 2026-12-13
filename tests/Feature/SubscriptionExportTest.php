@@ -62,6 +62,92 @@ class SubscriptionExportTest extends TestCase
         $this->assertSame($before, $this->snapshot());
     }
 
+    public function test_auto_matches_fixed_exports_and_logs_the_selected_format(): void
+    {
+        $this->setSubscriptionToken(str_repeat('a', 32));
+        $this->assertSame('/api/subscriptions', route('subscriptions.auto', [], false));
+        foreach ([
+            'mihomo' => ['miHoMo/1', 'Clash.Meta', 'Clash%20Verge', 'FlClash', 'clash for Windows'],
+            'sing-box' => ['Sing%2DBox', 'singbox', 'SFM/1', 'SFI', 'sfa', 'Hiddify'],
+            'qx/nodes' => ['Quantumult%20X/1', 'quantumult+x', 'QuanX', 'qx'],
+            'v2rayn' => ['', 'Mozilla/5.0', 'Shadowrocket', 'v2rayN', 'unknown'],
+        ] as $format => $agents) {
+            $fixed = $this->export($format, null, ['User-Agent' => 'Sub-Store'])->assertOk();
+            foreach ($agents as $agent) {
+                $response = $this->auto($agent)->assertOk()->assertContent($fixed->getContent())
+                    ->assertHeader('Vary', 'User-Agent')->assertHeader('Profile-Update-Interval', '24')
+                    ->assertHeader('Subscription-Userinfo', 'upload=200; download=300; total='.MemberAssignment::BYTES_PER_GIB.'; expire=0');
+                foreach (['Content-Disposition', 'Content-Type', 'Cache-Control', 'Referrer-Policy', 'X-Content-Type-Options', 'X-Subscription-Version'] as $header) {
+                    $response->assertHeader($header, $fixed->headers->get($header));
+                }
+                $record = DB::table('subscription_request_logs')->latest('id')->first();
+                $this->assertSame(str_replace('/', '-', $format), $record->format);
+                $this->assertSame($this->member->id, $record->user_id);
+                $this->assertFalse((bool) $record->is_legacy);
+            }
+        }
+        $token = $this->member->credential->subscription_token;
+        $this->legacy($token, ['User-Agent' => 'unknown'])->assertOk()->assertContent($this->export('mihomo')->getContent());
+        $this->legacy($token, ['User-Agent' => 'Shadowrocket'])->assertStatus(406);
+    }
+
+    public function test_auto_substore_only_serves_the_plain_scoped_node_list(): void
+    {
+        $credential = $this->member->credential;
+        $this->auto('Sub-Store Clash')->assertForbidden();
+        $credential->forceFill(['subscription_formats' => ['sub-store'], 'substore_encrypted' => false])->save();
+        $scoped = $credential->channelToken('sub-store');
+        $plain = $this->export('sub-store/'.$credential->id, $scoped)->assertOk()->getContent();
+        $this->auto('SUB%2Dstore')->assertOk()->assertContent($plain)->assertHeader('Vary', 'User-Agent')
+            ->assertSee('proxies: [', false)->assertDontSee('proxy-groups:', false);
+        $this->auto('substore')->assertOk()->assertContent($plain);
+        $this->auto('Clash')->assertForbidden();
+        $this->get('https://localhost/api/subscriptions?token='.$scoped, ['User-Agent' => 'Sub-Store'])->assertUnauthorized();
+        $credential->forceFill(['subscription_formats' => ['sub-store', 'mihomo', 'v2rayn'], 'substore_encrypted' => true])->save();
+        $this->auto('Sub-Store Clash')->assertForbidden()->assertExactJson(['message' => 'Forbidden']);
+        $this->export('sub-store/'.$credential->id, $scoped)->assertUnauthorized();
+        $this->assertDatabaseHas('subscription_request_logs', ['format' => 'sub-store', 'user_id' => $this->member->id, 'status' => 403]);
+    }
+
+    public function test_auto_never_falls_back_when_disabled_or_incompatible(): void
+    {
+        $credential = $this->member->credential;
+        $this->node->update(['is_active' => false]);
+        $this->node(['protocol' => NodeProtocol::Tuic]);
+        $this->auto('QX')->assertConflict();
+        $credential->forceFill(['subscription_formats' => ['v2rayn']])->save();
+        foreach (['QX', 'FlClash', 'SFI'] as $agent) {
+            $this->auto($agent)->assertForbidden();
+        }
+        $this->auto('unknown')->assertOk();
+        $credential->forceFill(['subscription_formats' => ['mihomo']])->save();
+        $this->auto('unknown')->assertForbidden();
+        $this->group->update(['is_active' => false]);
+        $this->auto('Mihomo')->assertForbidden();
+    }
+
+    public function test_auto_requires_https_and_only_the_raw_query_token_and_scrubs_logs(): void
+    {
+        $credential = $this->member->credential;
+        $token = $credential->subscription_token;
+        $path = 'localhost/api/subscriptions?token='.$token;
+        $this->get('http://'.$path)->assertBadRequest();
+        $this->call('GET', 'https://'.$path, [], [], [], [], 'body')->assertUnauthorized();
+        $this->get('https://'.$path.'&flag=qx')->assertUnauthorized();
+        $this->get('https://localhost/api/subscriptions', ['Authorization' => 'Bearer '.$token])->assertUnauthorized();
+        $this->auto('QX '.$token.' '.$credential->connection_uuid)->assertOk();
+        $this->assertDatabaseHas('subscription_request_logs', ['format' => 'qx-nodes', 'user_agent' => 'QX    ', 'status' => 200]);
+        $this->setSubscriptionToken(str_repeat('a', 32));
+        $this->auto('SFI '.str_repeat('%61', 32))->assertOk();
+        $this->assertDatabaseHas('subscription_request_logs', ['format' => 'sing-box', 'user_agent' => '', 'status' => 200]);
+        $this->get('https://'.$path)->assertUnauthorized();
+    }
+
+    private function auto(string $agent)
+    {
+        return $this->get('https://localhost/api/subscriptions?token='.$this->member->credential->subscription_token, ['User-Agent' => $agent]);
+    }
+
     public function test_formats_expose_only_the_current_members_public_connection_parameters(): void
     {
         $other = $this->member();
@@ -98,6 +184,7 @@ class SubscriptionExportTest extends TestCase
     public function test_malformed_missing_extra_and_repeated_token_parameters_are_rejected(string $query): void
     {
         $query = str_replace('TOKEN', $this->member->credential->subscription_token, $query);
+        $this->get('https://localhost/api/subscriptions'.$query)->assertUnauthorized()->assertExactJson(['message' => 'Unauthorized']);
         foreach (self::formats() as [$format]) {
             $this->get('https://localhost/api/subscriptions/'.$format.$query)->assertUnauthorized()
                 ->assertExactJson(['message' => 'Unauthorized'])->assertHeader('Referrer-Policy', 'no-referrer');
@@ -364,6 +451,7 @@ class SubscriptionExportTest extends TestCase
         for ($i = 0; $i < 60; $i++) {
             $this->export($formats[$i % count($formats)], str_repeat('0', 64))->assertUnauthorized();
         }
+        $this->auto('Clash')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('mihomo')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('qx/nodes')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('v2rayn')->assertStatus(429)->assertHeader('Retry-After');
@@ -475,6 +563,7 @@ class SubscriptionExportTest extends TestCase
         $this->export($client, $token)->assertOk()->assertSee('SiteDefault', false);
         $this->put($memberEditor, ['body' => $personal, 'user_id' => $other->id, 'global' => true])->assertRedirect($memberEditor);
         $this->export($client, $token)->assertOk()->assertSee('Personal', false)->assertDontSee('SiteDefault', false);
+        $this->auto($client)->assertOk()->assertContent($this->export($client === 'qx' ? 'qx/nodes' : $client)->getContent());
         $this->export($client, $otherToken)->assertOk()->assertSee('SiteDefault', false)->assertDontSee('Personal', false)
             ->assertSee($other->credential->connection_uuid, false)->assertDontSee($this->member->credential->connection_uuid, false);
         $this->export($otherClient)->assertOk()->assertContent($otherExport);

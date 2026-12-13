@@ -6,7 +6,25 @@
 
 Mihomo 和 sing-box 导出 VLESS（Reality + Vision）、[Hysteria2](hysteria2.md)、[AnyTLS](anytls.md) 与 [TUIC v5](tuic.md)。N6 新增 Quantumult X 的完整配置和节点资源，覆盖其中的 VLESS、Hysteria2 和 AnyTLS。v2rayN 导出上述全部四种协议的标准 Base64 节点 URI 列表，不含分流规则且不提供模板编辑。
 
-## 接口与默认配置
+## 通用订阅链接
+
+成员页提供一条明文链接 `GET /api/subscriptions?token=<订阅令牌>`（`subscriptions.auto`）。客户端每次刷新时，服务端根据请求的 `User-Agent` 选择格式，匹配时忽略大小写并解码 URL 转义。UA 只决定输出格式，成员身份、节点授权、格式开关和 IP 限流照常校验。
+
+| 客户端标识 | 响应 |
+| --- | --- |
+| Sub-Store、substore | 仅明文模式，YAML `proxies` 节点列表 |
+| Quantumult X、QuanX、QX | `[server_remote]` 节点资源 |
+| sing-box、singbox、SFM、SFI、SFA、Hiddify | sing-box JSON 完整配置 |
+| Mihomo、Clash 系列 | Mihomo YAML 完整配置 |
+| v2rayN、浏览器、空或未知 UA | v2rayN Base64 节点列表 |
+
+已识别的格式关闭时返回 403，无法匹配可用协议时返回 409。关闭 v2rayN 后未知客户端也会收到 403。成功响应携带 `Vary: User-Agent`、用量和 24 小时刷新间隔，日志记录实际输出格式。仅接受单个 `token` 查询参数，旧 `/s/{token}` 的 `flag`、`types` 和 `filter` 只在该旧入口生效。固定格式链接和旧通用入口保持原有响应。
+
+age 订阅仍使用各自的专属链接和独立令牌。Sub-Store 切换到加密模式后，通用链接对 Sub-Store UA 返回 403。已发放的专属明文链接只在原模式和授权有效时可用。
+
+浏览器手动下载使用 `GET /subscription/download/{format}`，仅接受已登录成员本人的 HTTPS 会话，不带令牌或其他查询参数。支持下表四个完整导出格式，Quantumult X 返回完整配置。该入口和客户端订阅共用权限、渲染器及限流。
+
+## 兼容接口与默认配置
 
 | HTTPS GET 路径 | 客户端版本 | 下载文件与默认入站 |
 | --- | --- | --- |
@@ -26,7 +44,7 @@ Mihomo 和 sing-box 导出 VLESS（Reality + Vision）、[Hysteria2](hysteria2.m
 | --- | --- |
 | 400 | 以非 HTTPS 请求抵达应用 |
 | 401 | 令牌缺失、形状错误、旧/未知令牌或额外查询参数；GET/HEAD 带正文也拒绝 |
-| 403 | 当前成员没有可下发的授权节点，不返回包含直连回退的空配置 |
+| 403 | 没有可下发的授权节点、对应格式未开启，或通过通用链接请求加密模式的 Sub-Store |
 | 404 / 405 | 未支持的格式 / HTTP 方法 |
 | 409 | 授权范围出现未知协议，或当前客户端没有可用协议（如 QX 仅获得 TUIC 节点） |
 | 429 / 500 | 来源 IP 超限 / 解密或内部错误，正文均不包含 URL、令牌、密文或堆栈 |
