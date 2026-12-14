@@ -9,10 +9,10 @@
 | PHP | PHP 8.5 CLI、Composer 2。启用 `pdo_sqlite`、`redis`、`mbstring`、`openssl`、`sodium`、`dom` 等扩展。Horizon 需要 `pcntl` 和 `posix`，Windows 请使用 WSL 或 Linux 容器 |
 | 前端 | 推荐 Node.js 22.12 以上的 22.x 或 24 LTS，使用 npm 和仓库里的 `package-lock.json` |
 | Redis | 启动单机 Redis 或 Valkey。即使用 SQLite，默认的会话、缓存和队列也需要它。Horizon 不支持 Redis Cluster |
-| 代码 | Git 和仓库读取权限。以下使用 SSH 克隆，已检出代码的读者从项目根目录继续 |
+| 代码 | 安装 Git。使用下方 HTTPS 地址可直接克隆公开仓库，已检出代码的读者从项目根目录继续 |
 
 ```sh
-git clone git@github.com:arukas/nanmonee.git
+git clone https://github.com/arukas/nanmonee.git
 cd nanmonee
 ```
 

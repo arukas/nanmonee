@@ -2,7 +2,9 @@
 
 小范围免费节点共享与流量配额管理面板，参考 Xboard 重新实现。管理员配发账号、绑定套餐、管理节点和流量重置。成员可查看用量、导入订阅、接收公告和 Telegram 通知。
 
-**[打开使用手册](docs/guide/README.md)** · [本地安装](docs/guide/install.md) · [生产部署](docs/guide/deploy.md) · [常用命令](docs/guide/commands.md) · [故障排查](docs/guide/troubleshooting.md)
+**[在线文档](https://arukas.github.io/nanmonee/)** · [本地安装](https://arukas.github.io/nanmonee/install.html) · [生产部署](https://arukas.github.io/nanmonee/deploy.html) · [常用命令](https://arukas.github.io/nanmonee/commands.html) · [故障排查](https://arukas.github.io/nanmonee/troubleshooting.html)
+
+在线手册支持中文搜索和代码复制。也可以直接在 GitHub 阅读[完整手册](docs/guide/README.md)。
 
 ## 从这里开始
 

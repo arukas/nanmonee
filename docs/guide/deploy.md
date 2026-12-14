@@ -17,11 +17,11 @@ sudo -u postgres createdb --owner=nanmonee nanmonee
 
 ## 安装代码与依赖
 
-使用有仓库读取权限的发布用户拉取源码。下列命令假设发布用户与 `www-data` 不同，代码目录尚不存在。后续的 `php` 应指向 PHP 8.5。
+使用发布用户从公开仓库拉取源码，无需在服务器上配置 GitHub SSH 密钥。下列命令假设发布用户与 `www-data` 不同，代码目录尚不存在。后续的 `php` 应指向 PHP 8.5。
 
 ```sh
 sudo install -d -m 0755 -o "$(id -un)" /var/www/nanmonee
-git clone git@github.com:arukas/nanmonee.git /var/www/nanmonee
+git clone https://github.com/arukas/nanmonee.git /var/www/nanmonee
 cd /var/www/nanmonee
 cp -n .env.example .env
 chmod 600 .env

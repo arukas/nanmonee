@@ -1,6 +1,6 @@
 # 维护使用手册
 
-手册正文在 [`docs/guide/`](guide/README.md)。GitHub 直接渲染目录里的 `README.md`，VitePress 将同一篇文件映射到站点首页。修改手册无需安装 PHP、启动面板或连接数据库。
+[在线手册](https://arukas.github.io/nanmonee/)的正文在 [`docs/guide/`](guide/README.md)。GitHub 直接渲染目录里的 `README.md`，VitePress 将同一篇文件映射到站点首页。修改手册无需安装 PHP、启动面板或连接数据库。
 
 ## 本地预览
 
