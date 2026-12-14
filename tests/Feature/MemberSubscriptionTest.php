@@ -159,10 +159,11 @@ class MemberSubscriptionTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertSame(['shadowrocket'], $credential->fresh()->subscription_formats);
         $page = $this->get($subscription)->assertOk()->assertSee($download, false)
-            ->assertDontSee($subscription.'/download/v2rayn', false)->assertDontSee($subscription.'/templates/shadowrocket', false);
+            ->assertDontSee($subscription.'/download/v2rayn', false)->assertSee($subscription.'/templates/shadowrocket', false)->assertSee('小火箭请在');
         $this->assertSame(['auto' => $auto], $page->viewData('links'));
         $body = $this->get($auto, $agent)->assertOk()->getContent();
-        $this->get($download)->assertOk()->assertContent($body);
+        $this->get($download)->assertOk()->assertContent($body)->assertDownload('nanmonee-shadowrocket.yaml')
+            ->assertSee('GEOIP,CN,DIRECT')->assertSee('MATCH,PROXY')->assertSee($credential->connection_uuid, false);
         $this->get($auto, ['User-Agent' => 'Unknown'])->assertForbidden();
     }
 

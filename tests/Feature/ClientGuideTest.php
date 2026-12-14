@@ -20,9 +20,9 @@ class ClientGuideTest extends TestCase
         $page = $this->signIn($user)->get('https://localhost/help?member_id=999&token=untrusted-input')->assertOk()
             ->assertSee('aria-current="page"', false)->assertSee('Mihomo · v1.19.32 · YAML')->assertSee('sing-box · v1.14.3 · JSON')
             ->assertSee('Quantumult X · v1.9.0 build 965+')->assertSee('v2rayN · v7.14.0 · TXT')
-            ->assertSee('Shadowrocket（小火箭） · '.\App\Subscriptions\SubscriptionFormat::Shadowrocket->versionLabel().' · TXT')
-            ->assertSee('Subscribe')->assertSee('在 URL 栏粘贴通用订阅链接')->assertSee('保留默认 User-Agent（UA）')
-            ->assertSee('订阅仅包含授权节点，不含分流规则')->assertSee('nanmonee-shadowrocket.txt')
+            ->assertSee('Shadowrocket（小火箭） · '.\App\Subscriptions\SubscriptionFormat::Shadowrocket->versionLabel().' · YAML')
+            ->assertSee('使用配置')->assertSee('打开小火箭底部「配置」')->assertSee('保留默认 User-Agent（UA）')
+            ->assertSee('一次导入节点和分流规则')->assertSee('nanmonee-shadowrocket.yaml')->assertDontSee('nanmonee-shadowrocket.txt')
             ->assertSee('通用订阅链接')->assertSee('age 加密订阅')->assertSee('手动下载配置')
             ->assertSee('Mihomo / Clash 获取 YAML')->assertSee('sing-box 获取 JSON')
             ->assertSee('Quantumult X 获取节点资源')->assertSee('[server_remote]')
@@ -52,13 +52,13 @@ class ClientGuideTest extends TestCase
     {
         $this->signIn(User::factory()->create(['is_admin' => false]));
 
-        foreach (['mihomo', 'sing-box', 'qx'] as $format) {
+        foreach (['mihomo', 'sing-box', 'qx', 'shadowrocket'] as $format) {
             $this->get('https://localhost/subscription/templates/'.$format)->assertOk()
                 ->assertSee('href="https://localhost/subscription#subscription-link"', false)
                 ->assertSee('通用订阅链接')->assertSee('手动下载配置')
-                ->assertDontSee('/subscription/templates/shadowrocket', false);
+                ->assertSee('/subscription/templates/shadowrocket', false);
         }
-        $this->get('https://localhost/subscription/templates/shadowrocket')->assertNotFound();
+        $this->get('https://localhost/subscription/templates/shadowrocket')->assertOk()->assertSee('MATCH,PROXY');
     }
 
     public function test_guests_are_redirected_to_login(): void

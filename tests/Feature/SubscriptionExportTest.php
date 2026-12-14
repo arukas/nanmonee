@@ -14,6 +14,7 @@ use App\Models\Vps;
 use App\Services\MemberCredentialService;
 use App\Services\NodeAccess;
 use App\Subscriptions\SubscriptionFormat;
+use Symfony\Component\Yaml\Yaml;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -300,11 +301,7 @@ class SubscriptionExportTest extends TestCase
                 'mihomo' => array_column($this->config($format)['proxies'], 'name'),
                 'sing-box' => array_column(array_slice($this->config($format)['outbounds'], 1), 'tag'),
                 'qx' => preg_match_all('/, tag=([^\n]+)/u', $body, $matches) ? $matches[1] : [],
-                'shadowrocket' => array_map(static function (string $line): string {
-                    parse_str(parse_url($line, PHP_URL_QUERY), $query);
-
-                    return $query['remark'];
-                }, explode("\r\n", $body)),
+                'shadowrocket' => array_column(Yaml::parse($body)['proxies'], 'name'),
                 'v2rayn' => array_map(
                     static fn (string $line) => rawurldecode((string) parse_url($line, PHP_URL_FRAGMENT)),
                     explode("\n", $body)
@@ -510,7 +507,7 @@ class SubscriptionExportTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2'])->export('sing-box')->assertOk();
     }
 
-    public function test_shadowrocket_exports_native_links_for_all_protocols_and_filters_legacy_subscriptions(): void
+    public function test_shadowrocket_exports_rules_and_nodes_for_all_protocols_and_filters_legacy_subscriptions(): void
     {
         $this->node->update(['connect_port' => 443]);
         $hy2 = $this->node([
@@ -524,16 +521,26 @@ class SubscriptionExportTest extends TestCase
         $raw = $this->export('shadowrocket')->assertOk()->assertHeader('Profile-Update-Interval', '24')
             ->assertHeader('Subscription-Userinfo', 'upload=200; download=300; total='.MemberAssignment::BYTES_PER_GIB.'; expire=0')
             ->getContent();
-        $lines = explode("\r\n", base64_decode($raw, true));
-        $this->assertSame([
-            'vless://'.base64_encode('auto:'.$uuid.'@node.example.com:443').'?tls=1&xtls=2&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&remark='.rawurlencode('验收节点 [1x]'),
-            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?peer=www.apple.com&insecure=0&mport=50001-54999&upmbps=100&downmbps=500&obfs=salamander&obfs-password=example%2B%26%23%3D%3F#'.rawurlencode($hy2->name.' [1x]'),
-            'anytls://'.$uuid.'@node.example.com:'.$any->port.'?sni=www.apple.com&insecure=0#'.rawurlencode($any->name.' [1x]'),
-            'tuic://node.example.com:'.$tuic->port.'?uuid='.$uuid.'&password='.$uuid.'&sni=www.apple.com&insecure=0&alpn=h3&congestion_control=cubic#'.rawurlencode($tuic->name.' [1x]'),
-        ], $lines);
-        $this->auto('Shadowrocket/2.2.81')->assertOk()->assertContent($raw);
-        $this->get('https://localhost/s/'.$this->member->credential->subscription_token.'?flag=shadowrocket&types=hy2&filter='.rawurlencode('西雅图'), ['User-Agent' => 'Clash'])
-            ->assertOk()->assertContent(base64_encode($lines[1]));
+        $config = Yaml::parse($raw);
+        $this->assertSame('rule', $config['mode']);
+        $this->assertSame(['vless', 'hysteria2', 'anytls', 'tuic'], array_column($config['proxies'], 'type'));
+        $this->assertSame($this->config('mihomo')['proxies'], $config['proxies']);
+        $this->assertSame($uuid, $config['proxies'][0]['uuid']);
+        $this->assertSame('xtls-rprx-vision', $config['proxies'][0]['flow']);
+        $this->assertSame('50001-54999', $config['proxies'][1]['ports']);
+        $this->assertSame('example+&#=?', $config['proxies'][1]['obfs-password']);
+        $this->assertSame($uuid, $config['proxies'][2]['password']);
+        $this->assertSame($uuid, $config['proxies'][3]['uuid']);
+        $this->assertSame(array_column($config['proxies'], 'name'), $config['proxy-groups'][0]['proxies']);
+        $this->assertContains('IP-CIDR,192.168.0.0/16,DIRECT,no-resolve', $config['rules']);
+        $this->assertSame(['GEOIP,CN,DIRECT', 'MATCH,PROXY'], array_slice($config['rules'], -2));
+        $this->auto('Shadowrocket/3488')->assertOk()->assertContent($raw);
+        $filtered = $this->get('https://localhost/s/'.$this->member->credential->subscription_token.'?flag=shadowrocket&types=hy2&filter='.rawurlencode('西雅图'), ['User-Agent' => 'Clash'])
+            ->assertOk()->getContent();
+        $legacy = Yaml::parse($filtered);
+        $this->assertSame([$config['proxies'][1]], $legacy['proxies']);
+        $this->assertSame([$hy2->name.' [1x]'], $legacy['proxy-groups'][0]['proxies']);
+        $this->assertSame($config['rules'], $legacy['rules']);
         $this->assertDatabaseHas('subscription_request_logs', ['user_id' => $this->member->id, 'is_legacy' => true, 'format' => 'shadowrocket', 'status' => 200]);
     }
 
@@ -702,7 +709,16 @@ class SubscriptionExportTest extends TestCase
 
     public static function invalidTemplates(): array
     {
+        $rocket = file_get_contents(__DIR__.'/../../resources/subscriptions/shadowrocket.stub');
+
         return [
+            'rocket missing group' => ['shadowrocket', "proxies: {{nodes}}\nrules: [\"MATCH,PROXY\"]"],
+            'rocket missing rules' => ['shadowrocket', explode('rules:', $rocket)[0]],
+            'rocket malformed yaml' => ['shadowrocket', "proxies: {{nodes}}\nrules: ["],
+            'rocket wrong mode' => ['shadowrocket', str_replace('mode: rule', 'mode: global', $rocket)],
+            'rocket missing catchall' => ['shadowrocket', str_replace('MATCH,PROXY', 'DOMAIN,example.com,DIRECT', $rocket)],
+            'rocket undefined policy' => ['shadowrocket', str_replace('MATCH,PROXY', 'MATCH,NO_SUCH_POLICY', $rocket)],
+            'rocket missing group members' => ['shadowrocket', str_replace('{{node_names}}', 'DIRECT', $rocket)],
             'missing nodes' => ['mihomo', 'proxies: []'],
             'duplicate nodes' => ['mihomo', "proxies: {{nodes}}\n# {{nodes}}"],
             'wrong JSON slot' => ['sing-box', '{"outbounds": [], "inbounds": [{{nodes}}]}'],
@@ -749,7 +765,7 @@ class SubscriptionExportTest extends TestCase
         $this->assertDatabaseEmpty('subscription_templates');
         $this->signIn($this->member)->get('http://localhost/subscription/templates/mihomo')->assertBadRequest();
         $this->get('https://localhost/subscription/templates/unknown')->assertNotFound();
-        $this->get('https://localhost/subscription/templates/shadowrocket')->assertNotFound();
+        $this->get('https://localhost/subscription/templates/shadowrocket')->assertOk()->assertSee('data-template-source', false);
         $this->get('https://localhost/subscription/templates/v2rayn')->assertNotFound();
         $this->signIn($this->admin)->get('https://localhost/settings/subscription-templates/v2rayn')->assertNotFound();
         $this->signIn($this->member);
@@ -796,9 +812,13 @@ class SubscriptionExportTest extends TestCase
         $this->assertStringNotContainsString('&insecure=0', $v2rayn);
         $this->assertStringNotContainsString('&allow_insecure=0', $v2rayn);
         $rocket = $this->decodedContent('shadowrocket', $this->export('shadowrocket')->assertOk()->getContent());
-        $this->assertSame(3, substr_count($rocket, '&insecure=1'));
-        $this->assertStringNotContainsString('obfs=', $rocket);
-        $this->assertStringNotContainsString('mport=', $rocket);
+        $rocketNodes = Yaml::parse($rocket)['proxies'];
+        $this->assertCount(3, $rocketNodes);
+        foreach ($rocketNodes as $node) {
+            $this->assertTrue($node['skip-cert-verify']);
+            $this->assertArrayNotHasKey('obfs', $node);
+            $this->assertArrayNotHasKey('ports', $node);
+        }
         foreach ([$certificate->certificate_pem, $certificate->private_key_pem] as $secret) {
             $this->export('mihomo')->assertDontSee($secret, false);
             $this->export('sing-box')->assertDontSee($secret, false);
@@ -816,26 +836,17 @@ class SubscriptionExportTest extends TestCase
             ['sing-box', 'json', 'application/json', '1.14.3'],
             ['qx', 'conf', 'text/plain', '1.9.0'],
             ['v2rayn', 'txt', 'text/plain', '7.14.0'],
-            ['shadowrocket', 'txt', 'text/plain', '2.2.81'],
+            ['shadowrocket', 'yaml', 'application/yaml', '2.2.81'],
         ];
     }
 
     private function decodedContent(string $format, string $body): string
     {
-        if (! in_array($format, ['v2rayn', 'shadowrocket'], true)) {
+        if ($format !== 'v2rayn') {
             return $body;
         }
         $decoded = base64_decode($body, true);
         $this->assertIsString($decoded);
-        if ($format === 'shadowrocket') {
-            // Include the inner VLESS credentials when checking for leaks and credential rotation.
-            $decoded = preg_replace_callback('~^vless://([^?]+)\?~m', function (array $match): string {
-                $address = base64_decode($match[1], true);
-                $this->assertIsString($address);
-
-                return 'vless://'.$address.'?';
-            }, $decoded);
-        }
 
         return $decoded;
     }

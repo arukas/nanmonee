@@ -31,6 +31,9 @@
         @endif
         @if (isset($links['auto']))
             @include('subscriptions.link', ['key' => 'auto', 'label' => '通用订阅', 'url' => $links['auto']])
+            @if (isset($downloads['shadowrocket']))
+                <p class="field-hint">小火箭请在「配置 → ＋」粘贴上方链接，下载后选「使用配置」。节点和规则一起更新。<a href="{{ route('subscription.templates.edit', 'shadowrocket') }}">编辑小火箭模板</a></p>
+            @endif
             @if ($plainSubstore)
                 <p class="field-hint">仅在自己信任的 Sub-Store 实例使用此链接。将来源的 User-Agent 设为 <code>Sub-Store</code> 可获取明文节点列表。此链接也能读取其他已开启的明文格式。</p>
             @endif

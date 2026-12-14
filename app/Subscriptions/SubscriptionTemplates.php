@@ -6,6 +6,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
 
 class SubscriptionTemplates
 {
@@ -53,12 +55,51 @@ class SubscriptionTemplates
             throw ValidationException::withMessages(['body' => '请检查配置格式，并在指定位置保留一个节点占位符。']);
         }
 
+        if ($format === SubscriptionFormat::Shadowrocket) {
+            $this->validateShadowrocket($body);
+        }
+
         $this->save($format, $userId, rtrim($body, "\n")."\n");
+    }
+
+    private function validateShadowrocket(string $body): void
+    {
+        // Two temporary names verify that both slots expand to sequences, even after template edits.
+        $names = [bin2hex(random_bytes(8)), bin2hex(random_bytes(8))];
+        $nodes = array_map(fn ($name) => ['name' => $name], $names);
+        try {
+            $config = Yaml::parse(strtr($body, [
+                '{{nodes}}' => json_encode($nodes, JSON_THROW_ON_ERROR),
+                '{{node_names}}' => substr(json_encode($names, JSON_THROW_ON_ERROR), 1, -1),
+            ]), Yaml::PARSE_EXCEPTION_ON_ALIAS);
+        } catch (ParseException) {
+            throw ValidationException::withMessages(['body' => '请检查 Shadowrocket 模板中的 YAML 格式。']);
+        }
+
+        $groups = $config['proxy-groups'] ?? null;
+        if (($config['proxies'] ?? null) !== $nodes || ! is_array($groups) || ! array_is_list($groups)
+            || ! array_any($groups, static function ($group) use ($names): bool {
+                $members = $group['proxies'] ?? null;
+
+                return is_string($group['name'] ?? null) && is_string($group['type'] ?? null)
+                    && is_array($members) && array_is_list($members)
+                    && array_all($names, fn ($name) => in_array($name, $members, true));
+            })) {
+            throw ValidationException::withMessages(['body' => '请保留顶层 proxies: {{nodes}}，并在策略组中保留 [{{node_names}}]。']);
+        }
+
+        $rules = $config['rules'] ?? null;
+        if (($config['mode'] ?? 'rule') !== 'rule' || ! is_array($rules) || ! array_is_list($rules) || $rules === []
+            || ! array_all($rules, fn ($rule) => is_string($rule) && str_contains($rule, ','))
+            || ! preg_match('/\AMATCH,\s*([^,\r\n]+)\z/', end($rules), $match)
+            || ! in_array(trim($match[1]), ['DIRECT', 'REJECT', ...array_column($groups, 'name')], true)) {
+            throw ValidationException::withMessages(['body' => '请使用规则模式，并以 MATCH,策略名 结束分流规则。策略名可用已有策略组、DIRECT 或 REJECT。']);
+        }
     }
 
     private function hasNodeSlot(SubscriptionFormat $format, string $body): bool
     {
-        if ($format === SubscriptionFormat::Mihomo) {
+        if (in_array($format, [SubscriptionFormat::Mihomo, SubscriptionFormat::Shadowrocket], true)) {
             return preg_match('/^proxies:[ \t]*\{\{nodes\}\}[ \t]*(?:#.*)?$/m', $body) === 1;
         }
 

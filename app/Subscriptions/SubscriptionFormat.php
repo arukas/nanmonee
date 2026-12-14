@@ -45,19 +45,19 @@ enum SubscriptionFormat: string
     public function extension(): string
     {
         return match ($this) {
-            self::Mihomo => 'yaml',
+            self::Mihomo, self::Shadowrocket => 'yaml',
             self::SingBox => 'json',
             self::QuantumultX => 'conf',
-            self::V2rayN, self::Shadowrocket => 'txt',
+            self::V2rayN => 'txt',
         };
     }
 
     public function contentType(): string
     {
         return match ($this) {
-            self::Mihomo => 'application/yaml',
+            self::Mihomo, self::Shadowrocket => 'application/yaml',
             self::SingBox => 'application/json',
-            self::QuantumultX, self::V2rayN, self::Shadowrocket => 'text/plain',
+            self::QuantumultX, self::V2rayN => 'text/plain',
         };
     }
 
@@ -68,7 +68,7 @@ enum SubscriptionFormat: string
 
     public function supportsTemplate(): bool
     {
-        return ! in_array($this, [self::V2rayN, self::Shadowrocket], true);
+        return $this !== self::V2rayN;
     }
 
     /**
@@ -91,11 +91,10 @@ enum SubscriptionFormat: string
     public function render(array $nodes, string $uuid, string $template = ''): string
     {
         return match ($this) {
-            self::Mihomo => (new Mihomo())->render($nodes, $uuid, $template),
+            self::Mihomo, self::Shadowrocket => (new Mihomo())->render($nodes, $uuid, $template),
             self::SingBox => (new SingBox())->render($nodes, $uuid, $template),
             self::QuantumultX => (new QuantumultX())->render($nodes, $uuid, $template),
             self::V2rayN => (new V2rayN())->render($nodes, $uuid),
-            self::Shadowrocket => (new Shadowrocket())->render($nodes, $uuid),
         };
     }
 }

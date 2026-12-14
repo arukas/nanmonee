@@ -2,6 +2,8 @@
 
 更新日期：2026-12-14。
 
+2026-12-14 [Shadowrocket 完整配置](modules/subscriptions.md#shadowrocket-完整配置)已替换小火箭纯节点下载。原链接下发节点与分流规则，支持全站和个人模板。
+
 2026-12-14 新增[订阅节点地区与倍率](modules/subscriptions.md#节点显示名称)、[备用订阅域名](modules/member-subscriptions.md#订阅域名)与成员管理概览和统一导航，返回列表保留搜索和页码。
 
 2026-12-14 新增 [Shadowrocket（小火箭）订阅](modules/subscriptions.md#通用订阅链接)，支持通用链接、固定接口、旧订阅、手动下载及独立开关。

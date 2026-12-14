@@ -19,7 +19,7 @@
 | Mihomo / Clash | YAML 完整配置 | `nanmonee-mihomo.yaml` |
 | sing-box | JSON 完整配置 | `nanmonee-sing-box.json` |
 | Quantumult X | `[server_remote]` 节点资源 | `nanmonee-qx.conf` 完整配置 |
-| [Shadowrocket（小火箭）](../guide/member.md#用小火箭添加订阅) | 小火箭 Base64 节点订阅 | `nanmonee-shadowrocket.txt` |
+| [Shadowrocket（小火箭）](../guide/member.md#用小火箭添加订阅) | Clash 兼容 YAML，含节点和分流 | `nanmonee-shadowrocket.yaml` |
 | v2rayN、未知客户端或浏览器 | v2rayN Base64 节点订阅 | `nanmonee-v2rayn.txt` |
 
 Quantumult X 刷新节点资源只更新节点。首次导入完整配置或应用模板改动时，需下载完整配置文件后导入。

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $global ? '全站订阅模板' : '我的订阅模板')
-@section('description', $global ? '为每种客户端设置全站默认配置。使用全站默认的成员在下次获取完整配置时收到更新。' : '按客户端编辑 DNS、策略和规则。保存后用通用订阅链接刷新 Mihomo 或 sing-box。Quantumult X 仅刷新节点，请从「手动下载配置」下载完整配置后导入。')
+@section('description', $global ? '为每种客户端设置全站默认配置。使用全站默认的成员在下次获取完整配置时收到更新。' : '按客户端编辑 DNS、策略和规则。保存后用通用订阅链接刷新 Mihomo 或 sing-box。小火箭请在「配置」中更新。Quantumult X 仅刷新节点，请从「手动下载配置」下载完整配置后导入。')
 
 @section('header-action')
     @unless ($global)
@@ -27,6 +27,9 @@
                 <label for="template-body" id="template-body-label">模板内容</label>
                 <p id="template-hint" class="field-hint">
                     @switch($format->value)
+                        @case('shadowrocket')
+                            小火箭使用带节点的 Clash YAML。保留 <code>proxies: @{{nodes}}</code> 和策略组内的 <code>[@{{node_names}}]</code>，最后用 <code>MATCH,PROXY</code> 指定默认策略。
+                            @break
                         @case('mihomo')
                             保留顶层 <code>proxies: @{{nodes}}</code>。策略组可用 <code>[@{{node_names}}]</code> 引用节点名称。
                             @break
@@ -38,8 +41,8 @@
                             @break
                     @endswitch
                 </p>
-                <textarea id="template-body" name="body" class="subscription-template" rows="16" required spellcheck="false" autocomplete="off" autocapitalize="off" aria-invalid="{{ $errors->has('body') ? 'true' : 'false' }}" aria-describedby="template-hint" @if ($format->value === 'mihomo') data-template-source data-editor-language="yaml" @endif>{{ is_string(old('body')) ? old('body') : $body }}</textarea>
-                @if ($format->value === 'mihomo')
+                <textarea id="template-body" name="body" class="subscription-template" rows="16" required spellcheck="false" autocomplete="off" autocapitalize="off" aria-invalid="{{ $errors->has('body') ? 'true' : 'false' }}" aria-describedby="template-hint" @if ($format->extension() === 'yaml') data-template-source data-editor-language="yaml" @endif>{{ is_string(old('body')) ? old('body') : $body }}</textarea>
+                @if ($format->extension() === 'yaml')
                     <input type="hidden" name="body" data-template-value disabled>
                     <div class="template-code-editor" data-template-editor hidden>
                         <div data-template-editor-mount></div>

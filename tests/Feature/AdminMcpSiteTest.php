@@ -40,10 +40,11 @@ class AdminMcpSiteTest extends TestCase
             ->assertViewHas('setting', fn ($setting): bool => $setting->business_timezone === 'Asia/Tokyo' && $setting->default_reset_mode->value === 'never');
     }
 
-    public function test_all_three_subscription_formats_share_web_validation_and_can_be_restored(): void
+    public function test_all_subscription_templates_share_web_validation_and_can_be_restored(): void
     {
         [$token] = $this->issueMcpToken(User::factory()->admin()->create(), [AdminMcpToken::MANAGE]);
-        $this->mcpTool($token, 'subscription_templates_list')->assertOk()->assertJsonCount(3, 'result.structuredContent.formats');
+        $this->mcpTool($token, 'subscription_templates_list')->assertOk()->assertJsonCount(4, 'result.structuredContent.formats')
+            ->assertJsonFragment(['format' => 'shadowrocket']);
 
         foreach (SubscriptionFormat::templateCases() as $format) {
             $formatInput = ['format' => $format->value];
