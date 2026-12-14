@@ -1,14 +1,28 @@
 # nanmonee
 
-参考 Xboard 重新实现的小范围免费节点共享与流量配额管理项目。
+小范围免费节点共享与流量配额管理面板，参考 Xboard 重新实现。管理员配发账号、绑定套餐、管理节点和流量重置。成员可查看用量、导入订阅、接收公告和 Telegram 通知。
 
-管理员配发账号，手动分配套餐与额度，保留流量统计和多种重置方式，共用一套页面。
+**[打开使用手册](docs/guide/README.md)** · [本地安装](docs/guide/install.md) · [生产部署](docs/guide/deploy.md) · [常用命令](docs/guide/commands.md) · [故障排查](docs/guide/troubleshooting.md)
 
-节点协议范围仅保留 **VLESS（Reality + `xtls-rprx-vision`）、Hysteria2、AnyTLS、TUIC**，四种协议均已接入并验收。Naive 已按用户要求取消。详见[协议白名单](docs/feature-selection.md#节点协议白名单)。
+## 从这里开始
 
-面板支持账号管理、流量配额与重置、访问组、节点同步与流量上报、历史查询、公告和 Telegram 通知。成员可以通过 Mihomo、sing-box 或 Quantumult X 获取订阅，并分别轮换订阅令牌和连接凭证。
+| 目标 | 建议阅读顺序 |
+| --- | --- |
+| 第一次搭建面板 | [本地试用](docs/guide/install.md)或[服务器部署](docs/guide/deploy.md) → [创建管理员](docs/guide/commands.md#创建管理员或找回密码) |
+| 开通第一位成员 | [访问组与套餐](docs/guide/admin.md) → [接入 VPS 与节点](docs/guide/nodes.md) → [配发账号](docs/guide/admin.md#配发账号并绑定套餐) |
+| 已经拿到账号 | [导入与更新订阅](docs/guide/member.md) → [连接排查](docs/guide/troubleshooting.md#成员没有节点或无法连接) |
+| 维护现有站点 | [队列、定时任务与补跑](docs/guide/commands.md) → [升级、备份和恢复](docs/guide/maintenance.md) |
 
-面板使用 PHP 8.5、Laravel 13 和 Horizon。自动化测试覆盖 SQLite 与 PostgreSQL。节点运行时维护在独立的 [nanmonee-node 仓库](https://github.com/arukas/nanmonee-node)。开发环境见 [环境配置](docs/environment.md)。站点专用的部署手册和实机验收资料由部署者在本地维护。
+面板使用 PHP 8.5、Laravel 13 和 Horizon，支持 SQLite 或 PostgreSQL，队列需要单机 Redis 或 Valkey。节点运行时维护在独立的 [nanmonee-node 仓库](https://github.com/arukas/nanmonee-node)。
+
+支持 **VLESS（Reality + `xtls-rprx-vision`）、Hysteria2、AnyTLS 和 TUIC**。通用订阅可按客户端自动返回 Mihomo、sing-box、Quantumult X、v2rayN 等格式，另提供 age 加密订阅。详见[协议范围](docs/feature-selection.md#节点协议白名单)。
+
+## 开发与模块参考
+
+开发环境见[容器配置](docs/environment.md)，手册的本地预览和发布方法见[文档站维护](docs/documentation.md)。以下资料包含设计说明和历史验收记录，当前操作步骤以使用手册为准。
+
+<details>
+<summary>展开功能、设计与开发文档</summary>
 
 - [免费共享功能范围与设计草案](docs/feature-selection.md)
 - [全局任务计划与当前进度](docs/roadmap.md)
@@ -47,6 +61,4 @@
 - 项目远端：[arukas/nanmonee](https://github.com/arukas/nanmonee)
 - 参考项目：[cedar2025/Xboard](https://github.com/cedar2025/Xboard)
 
-后端使用 Laravel 13，Redis 队列由 Horizon 管理。PHP 和 Composer 命令通过 `tamadock` 的 `workspace` 容器执行。
-
-页面采用 Kraken 风格的深色背景、紫色强调和圆角按钮，成员和管理员共用一套样式。
+</details>

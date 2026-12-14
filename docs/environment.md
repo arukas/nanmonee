@@ -1,10 +1,10 @@
 # 环境配置
 
-PHP 版本和扩展以 `composer.json` 为准，使用 `composer.lock` 安装依赖。开发命令示例使用 tamadock 的 `workspace` 容器。
+首次搭建请先看[本地安装](guide/install.md)或[生产部署](guide/deploy.md)。本页补充 tamadock 开发环境的配置、测试和格式化方法。PHP 版本和扩展以 `composer.json` 为准，使用 `composer.lock` 安装依赖。示例从 tamadock 目录执行，`rtk` 是可选的命令输出工具，未安装时从 `docker compose` 开始执行即可。
 
 ## `.env` 配置
 
-首次配置时把 `.env.example` 复制为 `.env`，运行 `php artisan key:generate`。`.env` 由 Git 忽略，设置权限使应用可读，限制其他用户访问。
+全新安装时把 `.env.example` 复制为 `.env`，安装 Composer 依赖后仅在 `APP_KEY` 为空时运行一次 `php artisan key:generate`。已有站点请保留原密钥。`.env` 由 Git 忽略，设置权限使应用可读，限制其他用户访问。
 
 | 变量 | 填写内容 |
 | --- | --- |
@@ -49,7 +49,7 @@ rtk docker compose -p tamadock exec -T --user 1000:1000 --workdir /var/www/nanmo
 rtk docker compose -p tamadock exec -T --user 1000:1000 --workdir /var/www/nanmonee workspace php artisan schedule:work
 ```
 
-Horizon 指标快照已配置为每五分钟一次；T05 自动流量重置配置为每小时执行 `usage:reset-due`，无需 Horizon worker。两项均需要调度触发器运行才会自动执行；生产已由 T23 启用每分钟调用 `schedule:run` 的 systemd timer 并完成健康验收；本地未启动常驻进程。
+[调度表](guide/commands.md#定时任务与补跑)包含 8 项任务。Telegram 四项检查每分钟执行，Horizon 指标每五分钟采样，流量重置和证书续期每小时检查，VPS 网络信息每六小时刷新。`usage:reset-due` 直接写库，入队的任务还依赖 Horizon。生产选择 cron 或 systemd timer 每分钟触发一次 `schedule:run`，不要同时再启动 `schedule:work`。
 
 检查计划或手动补跑自动重置：
 
@@ -97,4 +97,4 @@ rtk docker compose -p tamadock exec -T --workdir /var/www/nanmonee workspace com
 
 应用会话、缓存和 Horizon 队列可以使用 Redis 或 Valkey。数据库支持 SQLite 和 PostgreSQL，测试命令及隔离配置见 [运行兼容性](modules/runtime-compatibility.md)。
 
-Horizon 面板位于 `/horizon`，仅开发环境的有效管理员可以访问。公开部署时设置 `APP_ENV=production`、`APP_DEBUG=false`，保留对应数据库的 `APP_KEY`。
+Horizon 面板位于 `/horizon`，开发和生产环境均仅允许已登录的有效管理员访问。生产设置 `APP_ENV=production`、`APP_DEBUG=false`，保留对应数据库的 `APP_KEY`。服务配置和上线检查见[生产部署](guide/deploy.md)。
