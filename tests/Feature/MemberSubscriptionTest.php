@@ -88,7 +88,7 @@ class MemberSubscriptionTest extends TestCase
     {
         $page = $this->get('https://localhost/subscription')->assertOk();
         $token = $this->member->credential->subscription_token;
-        foreach (['mihomo', 'sing-box', 'qx', 'v2rayn'] as $format) {
+        foreach (['mihomo', 'sing-box', 'qx', 'v2rayn', 'shadowrocket'] as $format) {
             $url = 'https://localhost/subscription/download/'.$format;
             $page->assertSee('href="'.$url.'"', false);
             $body = $this->get('https://localhost/api/subscriptions/'.$format.'?token='.$token)->assertOk()->getContent();
@@ -103,6 +103,33 @@ class MemberSubscriptionTest extends TestCase
         $this->get('https://localhost/subscription/download/mihomo-age')->assertNotFound();
         $this->member->assignment->forceFill(['revoked_at' => now()])->save();
         $this->get('https://localhost/subscription/download/sing-box')->assertForbidden();
+    }
+
+    public function test_shadowrocket_respects_saved_allowlists_and_can_be_enabled_without_v2rayn(): void
+    {
+        $credential = $this->member->credential;
+        $saved = ['mihomo', 'sing-box', 'qx', 'v2rayn'];
+        $credential->forceFill(['subscription_formats' => $saved])->save();
+        $subscription = 'https://localhost/subscription';
+        $download = $subscription.'/download/shadowrocket';
+        $agent = ['User-Agent' => 'Shadowrocket/2.2.70'];
+        $page = $this->get($subscription)->assertOk()->assertSee('Shadowrocket（小火箭）')
+            ->assertDontSee('value="shadowrocket" checked', false)->assertDontSee($download, false);
+        $this->assertSame($saved, $credential->fresh()->subscription_formats);
+        $auto = $page->viewData('links')['auto'];
+        $this->get($auto, $agent)->assertForbidden();
+        $this->get($download)->assertForbidden();
+
+        $this->put($subscription.'/settings', [
+            'formats' => ['shadowrocket'], 'substore_mode' => 'plain', 'settings_version' => 0,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(['shadowrocket'], $credential->fresh()->subscription_formats);
+        $page = $this->get($subscription)->assertOk()->assertSee($download, false)
+            ->assertDontSee($subscription.'/download/v2rayn', false)->assertDontSee($subscription.'/templates/shadowrocket', false);
+        $this->assertSame(['auto' => $auto], $page->viewData('links'));
+        $body = $this->get($auto, $agent)->assertOk()->getContent();
+        $this->get($download)->assertOk()->assertContent($body);
+        $this->get($auto, ['User-Agent' => 'Unknown'])->assertForbidden();
     }
 
     public function test_enabled_channels_control_native_and_legacy_downloads_and_scoped_tokens(): void
@@ -126,10 +153,10 @@ class MemberSubscriptionTest extends TestCase
         $page->assertDontSee(trim(last(explode("\n", trim($pair)))), false)
             ->assertDontSee($token, false)->assertDontSee('id="link-auto"', false)->assertDontSee('手动下载配置');
         $this->get('https://localhost/subscription/download/mihomo')->assertForbidden();
-        foreach (['mihomo', 'sing-box', 'qx', 'qx/nodes', 'v2rayn'] as $path) {
+        foreach (['mihomo', 'sing-box', 'qx', 'qx/nodes', 'v2rayn', 'shadowrocket'] as $path) {
             $this->get('https://localhost/api/subscriptions/'.$path.'?token='.$token)->assertForbidden();
         }
-        foreach (['clash', 'sing-box', 'qx', 'v2rayn'] as $flag) {
+        foreach (['clash', 'sing-box', 'qx', 'v2rayn', 'shadowrocket'] as $flag) {
             $this->get('https://localhost/s/'.$token.'?flag='.$flag)->assertForbidden();
         }
         $identity = tempnam(sys_get_temp_dir(), 'age-test-');
@@ -432,7 +459,8 @@ class MemberSubscriptionTest extends TestCase
         $this->assertSame(1, $xpath->query('//*[@data-subscription-link]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="subscription-link"]//input[@id="link-auto" and @type="password" and @readonly]')->length);
         $this->assertSame(1, $xpath->query('//*[@data-copy-link]')->length);
-        $this->assertSame(4, $xpath->query('//details[not(@open)]//a[@download]')->length);
+        $this->assertSame(5, $xpath->query('//details[not(@open)]//a[@download]')->length);
+        $this->assertSame(1, $xpath->query('//input[@name="formats[]" and @value="shadowrocket" and @checked]')->length);
         $this->assertSame(1, $xpath->query('//details[not(@open)]//form[@data-age-settings]')->length);
         $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations") and not(@open)]/summary')->length);
         $this->assertSame(1, $xpath->query('//details[contains(@class, "advanced-operations")]//form')->length);

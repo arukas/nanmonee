@@ -17,7 +17,7 @@
 
 面板使用 PHP 8.5、Laravel 13 和 Horizon，支持 SQLite 或 PostgreSQL，队列需要单机 Redis 或 Valkey。节点运行时维护在独立的 [nanmonee-node 仓库](https://github.com/arukas/nanmonee-node)。
 
-支持 **VLESS（Reality + `xtls-rprx-vision`）、Hysteria2、AnyTLS 和 TUIC**。通用订阅可按客户端自动返回 Mihomo、sing-box、Quantumult X、v2rayN 等格式，另提供 age 加密订阅。详见[协议范围](docs/feature-selection.md#节点协议白名单)。
+支持 **VLESS（Reality + `xtls-rprx-vision`）、Hysteria2、AnyTLS 和 TUIC**。通用订阅可按客户端自动返回 Mihomo、sing-box、Quantumult X、v2rayN、Shadowrocket（小火箭）等格式，另提供 age 加密订阅。详见[协议范围](docs/feature-selection.md#节点协议白名单)。
 
 ## 开发与模块参考
 

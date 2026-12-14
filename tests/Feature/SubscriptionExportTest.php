@@ -70,7 +70,8 @@ class SubscriptionExportTest extends TestCase
             'mihomo' => ['miHoMo/1', 'Clash.Meta', 'Clash%20Verge', 'FlClash', 'clash for Windows'],
             'sing-box' => ['Sing%2DBox', 'singbox', 'SFM/1', 'SFI', 'sfa', 'Hiddify'],
             'qx/nodes' => ['Quantumult%20X/1', 'quantumult+x', 'QuanX', 'qx'],
-            'v2rayn' => ['', 'Mozilla/5.0', 'Shadowrocket', 'v2rayN', 'unknown'],
+            'shadowrocket' => ['Shadowrocket', 'Shadowrocket/2.2.70 CFNetwork/1568 Darwin/24.0', 'sHaDoW%52ocket'],
+            'v2rayn' => ['', 'Mozilla/5.0', 'v2rayN', 'unknown'],
         ] as $format => $agents) {
             $fixed = $this->export($format, null, ['User-Agent' => 'Sub-Store'])->assertOk();
             foreach ($agents as $agent) {
@@ -88,7 +89,7 @@ class SubscriptionExportTest extends TestCase
         }
         $token = $this->member->credential->subscription_token;
         $this->legacy($token, ['User-Agent' => 'unknown'])->assertOk()->assertContent($this->export('mihomo')->getContent());
-        $this->legacy($token, ['User-Agent' => 'Shadowrocket'])->assertStatus(406);
+        $this->legacy($token, ['User-Agent' => 'Shadowrocket'])->assertOk()->assertContent($this->export('shadowrocket')->getContent());
     }
 
     public function test_auto_substore_only_serves_the_plain_scoped_node_list(): void
@@ -116,7 +117,7 @@ class SubscriptionExportTest extends TestCase
         $this->node(['protocol' => NodeProtocol::Tuic]);
         $this->auto('QX')->assertConflict();
         $credential->forceFill(['subscription_formats' => ['v2rayn']])->save();
-        foreach (['QX', 'FlClash', 'SFI'] as $agent) {
+        foreach (['QX', 'FlClash', 'SFI', 'Shadowrocket'] as $agent) {
             $this->auto($agent)->assertForbidden();
         }
         $this->auto('unknown')->assertOk();
@@ -284,6 +285,11 @@ class SubscriptionExportTest extends TestCase
                 'mihomo' => array_column($this->config($format)['proxies'], 'name'),
                 'sing-box' => array_column(array_slice($this->config($format)['outbounds'], 1), 'tag'),
                 'qx' => preg_match_all('/, tag=([^\n]+)/u', $body, $matches) ? $matches[1] : [],
+                'shadowrocket' => array_map(static function (string $line): string {
+                    parse_str(parse_url($line, PHP_URL_QUERY), $query);
+
+                    return $query['remark'];
+                }, explode("\r\n", $body)),
                 'v2rayn' => array_map(
                     static fn (string $line) => rawurldecode((string) parse_url($line, PHP_URL_FRAGMENT)),
                     explode("\n", $body)
@@ -378,7 +384,8 @@ class SubscriptionExportTest extends TestCase
             ->assertHeader('Subscription-Userinfo', 'upload=200; download=300; total='.MemberAssignment::BYTES_PER_GIB.'; expire=0')
             ->assertContent($this->export('v2rayn')->getContent());
         $this->legacy($token, ['User-Agent' => 'Loon/3.2'])->assertStatus(406);
-        $this->legacy($token, ['User-Agent' => 'Shadowrocket/2'])->assertStatus(406);
+        $this->legacy($token, ['User-Agent' => 'Shadowrocket/2'])->assertOk()->assertContent($this->export('shadowrocket')->getContent());
+        $this->legacy($token, ['User-Agent' => 'Shadowsocks'])->assertStatus(406);
         $this->legacy($token)->assertOk()->assertSee($this->member->credential->connection_uuid, false)
             ->assertDontSee($other->credential->connection_uuid, false)->assertDontSee($token, false);
 
@@ -474,17 +481,45 @@ class SubscriptionExportTest extends TestCase
 
     public function test_requests_are_rate_limited_by_ip_across_formats_without_using_the_secret_as_a_cache_key(): void
     {
-        $formats = ['mihomo', 'sing-box', 'qx', 'qx/nodes', 'v2rayn'];
+        $formats = ['mihomo', 'sing-box', 'qx', 'qx/nodes', 'v2rayn', 'shadowrocket'];
         for ($i = 0; $i < 60; $i++) {
             $this->export($formats[$i % count($formats)], str_repeat('0', 64))->assertUnauthorized();
         }
         $this->auto('Clash')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('mihomo')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('qx/nodes')->assertStatus(429)->assertHeader('Retry-After');
+        $this->export('shadowrocket')->assertStatus(429)->assertHeader('Retry-After');
         $this->export('v2rayn')->assertStatus(429)->assertHeader('Retry-After');
         $this->assertDatabaseHas('subscription_request_logs', ['format' => 'qx-nodes', 'status' => 429]);
         $this->assertDatabaseHas('subscription_request_logs', ['format' => 'v2rayn', 'status' => 429]);
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2'])->export('sing-box')->assertOk();
+    }
+
+    public function test_shadowrocket_exports_native_links_for_all_protocols_and_filters_legacy_subscriptions(): void
+    {
+        $this->node->update(['connect_port' => 443]);
+        $hy2 = $this->node([
+            'protocol' => NodeProtocol::Hysteria2, 'connect_address' => '2001:db8::1', 'sort_order' => 1,
+            'name' => "西雅图 #1\nline2", 'hysteria2_ports' => '50001-54999',
+            'hysteria2_obfs_password' => 'example+&#=?', 'hysteria2_up_mbps' => 100, 'hysteria2_down_mbps' => 500,
+        ]);
+        $any = $this->node(['protocol' => NodeProtocol::AnyTls, 'name' => 'AnyTLS 节点', 'sort_order' => 2]);
+        $tuic = $this->node(['protocol' => NodeProtocol::Tuic, 'name' => 'TUIC 节点', 'sort_order' => 3]);
+        $uuid = $this->member->credential->connection_uuid;
+        $raw = $this->export('shadowrocket')->assertOk()->assertHeader('Profile-Update-Interval', '24')
+            ->assertHeader('Subscription-Userinfo', 'upload=200; download=300; total='.MemberAssignment::BYTES_PER_GIB.'; expire=0')
+            ->getContent();
+        $lines = explode("\r\n", base64_decode($raw, true));
+        $this->assertSame([
+            'vless://'.base64_encode('auto:'.$uuid.'@node.example.com:443').'?tls=1&xtls=2&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&remark='.rawurlencode('验收节点'),
+            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?peer=www.apple.com&insecure=0&mport=50001-54999&upmbps=100&downmbps=500&obfs=salamander&obfs-password=example%2B%26%23%3D%3F#'.rawurlencode($hy2->name),
+            'anytls://'.$uuid.'@node.example.com:'.$any->port.'?sni=www.apple.com&insecure=0#'.rawurlencode($any->name),
+            'tuic://node.example.com:'.$tuic->port.'?uuid='.$uuid.'&password='.$uuid.'&sni=www.apple.com&insecure=0&alpn=h3&congestion_control=cubic#'.rawurlencode($tuic->name),
+        ], $lines);
+        $this->auto('Shadowrocket/2.2.81')->assertOk()->assertContent($raw);
+        $this->get('https://localhost/s/'.$this->member->credential->subscription_token.'?flag=shadowrocket&types=hy2&filter='.rawurlencode('西雅图'), ['User-Agent' => 'Clash'])
+            ->assertOk()->assertContent(base64_encode($lines[1]));
+        $this->assertDatabaseHas('subscription_request_logs', ['user_id' => $this->member->id, 'is_legacy' => true, 'format' => 'shadowrocket', 'status' => 200]);
     }
 
     public function test_v2rayn_exports_all_four_protocols_as_strict_base64_uris_and_logs_format(): void
@@ -698,6 +733,7 @@ class SubscriptionExportTest extends TestCase
         $this->assertDatabaseEmpty('subscription_templates');
         $this->signIn($this->member)->get('http://localhost/subscription/templates/mihomo')->assertBadRequest();
         $this->get('https://localhost/subscription/templates/unknown')->assertNotFound();
+        $this->get('https://localhost/subscription/templates/shadowrocket')->assertNotFound();
         $this->get('https://localhost/subscription/templates/v2rayn')->assertNotFound();
         $this->signIn($this->admin)->get('https://localhost/settings/subscription-templates/v2rayn')->assertNotFound();
         $this->signIn($this->member);
@@ -743,10 +779,15 @@ class SubscriptionExportTest extends TestCase
         $this->assertSame(1, substr_count($v2rayn, '&allow_insecure=1'));
         $this->assertStringNotContainsString('&insecure=0', $v2rayn);
         $this->assertStringNotContainsString('&allow_insecure=0', $v2rayn);
+        $rocket = $this->decodedContent('shadowrocket', $this->export('shadowrocket')->assertOk()->getContent());
+        $this->assertSame(3, substr_count($rocket, '&insecure=1'));
+        $this->assertStringNotContainsString('obfs=', $rocket);
+        $this->assertStringNotContainsString('mport=', $rocket);
         foreach ([$certificate->certificate_pem, $certificate->private_key_pem] as $secret) {
             $this->export('mihomo')->assertDontSee($secret, false);
             $this->export('sing-box')->assertDontSee($secret, false);
             $this->export('qx')->assertDontSee($secret, false);
+            $this->assertStringNotContainsString($secret, $rocket);
             $this->assertStringNotContainsString($secret, $v2raynRaw);
             $this->assertStringNotContainsString($secret, $v2rayn);
         }
@@ -759,16 +800,26 @@ class SubscriptionExportTest extends TestCase
             ['sing-box', 'json', 'application/json', '1.14.3'],
             ['qx', 'conf', 'text/plain', '1.9.0'],
             ['v2rayn', 'txt', 'text/plain', '7.14.0'],
+            ['shadowrocket', 'txt', 'text/plain', '2.2.81'],
         ];
     }
 
     private function decodedContent(string $format, string $body): string
     {
-        if ($format !== 'v2rayn') {
+        if (! in_array($format, ['v2rayn', 'shadowrocket'], true)) {
             return $body;
         }
         $decoded = base64_decode($body, true);
         $this->assertIsString($decoded);
+        if ($format === 'shadowrocket') {
+            // Include the inner VLESS credentials when checking for leaks and credential rotation.
+            $decoded = preg_replace_callback('~^vless://([^?]+)\?~m', function (array $match): string {
+                $address = base64_decode($match[1], true);
+                $this->assertIsString($address);
+
+                return 'vless://'.$address.'?';
+            }, $decoded);
+        }
 
         return $decoded;
     }

@@ -6,7 +6,7 @@
         <input type="hidden" name="settings_version" value="{{ $credential->settings_version }}">
         <fieldset class="form-stack">
             <legend>允许下载的订阅</legend>
-            <p class="field-hint">开关同时适用于通用链接和旧链接。关闭 v2rayN 后，无法识别的客户端将无法下载。关闭订阅不会撤销已导入的连接凭证，停权后需等节点同步才会断开连接。</p>
+            <p class="field-hint">开关同时适用于通用链接、手动下载和旧链接。Shadowrocket 与 v2rayN 可分别开启。关闭 v2rayN 后，无法识别的客户端将无法下载。关闭订阅不会撤销已导入的连接凭证，停权后需等节点同步才会断开连接。</p>
             @foreach ($credential::FORMAT_LABELS as $value => $label)
                 <label class="checkbox-label">
                     <input type="checkbox" name="formats[]" value="{{ $value }}" @checked($credential->allowsFormat($value))>

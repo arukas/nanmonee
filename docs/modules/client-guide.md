@@ -6,7 +6,7 @@
 
 登录后访问 `/help`（命名路由 `help`），成员和管理员共用只读说明，沿用账号状态、会话版本和首次改密限制。内容由仓库中的 Blade 维护，无新增知识库编辑器、数据表、操作记录或依赖。
 
-主导航「使用说明」保留四个客户端的页内目录。成员从页首、各教程或个人模板页返回[我的订阅](member-subscriptions.md)时，统一指向 `/subscription#subscription-link`。页面只提供一条「通用订阅链接」，不再分客户端显示订阅框。未分配成员仍可阅读并查看不可用原因。管理员阅读相同说明，使用成员管理入口，不显示本人订阅。
+主导航「使用说明」提供五个客户端的页内目录。成员从页首、各教程或个人模板页返回[我的订阅](member-subscriptions.md)时，统一指向 `/subscription#subscription-link`。页面只提供一条「通用订阅链接」，不再分客户端显示订阅框。未分配成员仍可阅读并查看不可用原因。管理员阅读相同说明，使用成员管理入口，不显示本人订阅。
 
 说明不读取、生成或轮换凭证，不使用查询中的成员或令牌输入，不内嵌秘密。通用链接使用当前订阅令牌，手动下载使用本人登录会话。两者均要求 HTTPS 和有效的节点授权，见[订阅导出](subscriptions.md)。
 
@@ -19,6 +19,7 @@
 | Mihomo / Clash | YAML 完整配置 | `nanmonee-mihomo.yaml` |
 | sing-box | JSON 完整配置 | `nanmonee-sing-box.json` |
 | Quantumult X | `[server_remote]` 节点资源 | `nanmonee-qx.conf` 完整配置 |
+| [Shadowrocket（小火箭）](../guide/member.md#用小火箭添加订阅) | 小火箭 Base64 节点订阅 | `nanmonee-shadowrocket.txt` |
 | v2rayN、未知客户端或浏览器 | v2rayN Base64 节点订阅 | `nanmonee-v2rayn.txt` |
 
 Quantumult X 刷新节点资源只更新节点。首次导入完整配置或应用模板改动时，需下载完整配置文件后导入。

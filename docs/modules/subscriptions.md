@@ -4,7 +4,7 @@
 
 客户端配置由独立渲染器输出，共用成员身份、有效权益和节点访问组规则。成员获取链接、查看节点及轮换凭证的入口见[成员订阅](member-subscriptions.md)。
 
-Mihomo 和 sing-box 导出 VLESS（Reality + Vision）、[Hysteria2](hysteria2.md)、[AnyTLS](anytls.md) 与 [TUIC v5](tuic.md)。N6 新增 Quantumult X 的完整配置和节点资源，覆盖其中的 VLESS、Hysteria2 和 AnyTLS。v2rayN 导出上述全部四种协议的标准 Base64 节点 URI 列表，不含分流规则且不提供模板编辑。
+Mihomo 和 sing-box 导出 VLESS（Reality + Vision）、[Hysteria2](hysteria2.md)、[AnyTLS](anytls.md) 与 [TUIC v5](tuic.md)。N6 新增 Quantumult X 的完整配置和节点资源，覆盖其中的 VLESS、Hysteria2 和 AnyTLS。v2rayN 和 Shadowrocket 分别导出上述全部四种协议的标准 Base64 节点 URI 列表，不含分流规则且不提供模板编辑。
 
 ## 通用订阅链接
 
@@ -13,16 +13,17 @@ Mihomo 和 sing-box 导出 VLESS（Reality + Vision）、[Hysteria2](hysteria2.m
 | 客户端标识 | 响应 |
 | --- | --- |
 | Sub-Store、substore | 仅明文模式，YAML `proxies` 节点列表 |
+| Shadowrocket | 小火箭专用 Base64 节点列表 |
 | Quantumult X、QuanX、QX | `[server_remote]` 节点资源 |
 | sing-box、singbox、SFM、SFI、SFA、Hiddify | sing-box JSON 完整配置 |
 | Mihomo、Clash 系列 | Mihomo YAML 完整配置 |
 | v2rayN、浏览器、空或未知 UA | v2rayN Base64 节点列表 |
 
-已识别的格式关闭时返回 403，无法匹配可用协议时返回 409。关闭 v2rayN 后未知客户端也会收到 403。成功响应携带 `Vary: User-Agent`、用量和 24 小时刷新间隔，日志记录实际输出格式。仅接受单个 `token` 查询参数，旧 `/s/{token}` 的 `flag`、`types` 和 `filter` 只在该旧入口生效。固定格式链接和旧通用入口保持原有响应。
+已识别的格式关闭时返回 403，无法匹配可用协议时返回 409。关闭 v2rayN 后未知客户端也会收到 403。成功响应携带 `Vary: User-Agent`、用量和 24 小时刷新间隔，日志记录实际输出格式。仅接受单个 `token` 查询参数，旧 `/s/{token}` 的 `flag`、`types` 和 `filter` 只在该旧入口生效。旧入口现已识别 Shadowrocket，其他客户端沿用原响应。
 
 age 订阅仍使用各自的专属链接和独立令牌。Sub-Store 切换到加密模式后，通用链接对 Sub-Store UA 返回 403。已发放的专属明文链接只在原模式和授权有效时可用。
 
-浏览器手动下载使用 `GET /subscription/download/{format}`，仅接受已登录成员本人的 HTTPS 会话，不带令牌或其他查询参数。支持下表四个完整导出格式，Quantumult X 返回完整配置。该入口和客户端订阅共用权限、渲染器及限流。
+浏览器手动下载使用 `GET /subscription/download/{format}`，仅接受已登录成员本人的 HTTPS 会话，不带令牌或其他查询参数。支持下表五个完整导出格式，Quantumult X 返回完整配置。该入口和客户端订阅共用权限、渲染器及限流。
 
 ## 兼容接口与默认配置
 
@@ -32,13 +33,14 @@ age 订阅仍使用各自的专属链接和独立令牌。Sub-Store 切换到加
 | `/api/subscriptions/sing-box?token=<订阅令牌>` | sing-box v1.14.3 | `nanmonee-sing-box.json`；仅回环 mixed 1080 |
 | `/api/subscriptions/qx?token=<订阅令牌>` | Quantumult X v1.9.0 build 965+ | `nanmonee-qx.conf`；完整配置 |
 | `/api/subscriptions/qx/nodes?token=<订阅令牌>` | Quantumult X v1.9.0 build 965+ | `nanmonee-qx-nodes.txt`；`[server_remote]` 节点资源 |
+| `/api/subscriptions/shadowrocket?token=<订阅令牌>` | Shadowrocket v2.2.81 | `nanmonee-shadowrocket.txt`，Base64 编码节点列表 |
 | `/api/subscriptions/v2rayn?token=<订阅令牌>` | v2rayN v7.14.0 | `nanmonee-v2rayn.txt`；Base64 编码节点分享链接列表 |
 
 完整配置命名路由为 `subscriptions.export`，节点资源路由为 `subscriptions.qx.nodes`。标准下载的查询字符串只包含一个 `token` 参数，值为 32 或 64 个小写十六进制字符。迁入成员使用原 Xboard 令牌，生成和轮换使用 [T11](member-credentials.md) 定义的 32 字节随机数。所有订阅地址共用每来源 IP 每分钟 60 次的限额。
 
 订阅通过令牌独立鉴权。先匹配令牌 SHA-256，再读取当前连接 UUID 和授权节点。请求记录只保存访问元数据，凭证、用量、日期和节点通信字段照原业务规则独立更新。
 
-成功返回带 `X-Subscription-Version` 的附件。Mihomo、sing-box 使用 `application/yaml`、`application/json`，QX 与 v2rayN 使用 `text/plain`。所有成功及错误响应使用 `no-store, private`、`no-referrer` 与 `nosniff`；不设置订阅会话 Cookie，不提供 ETag/304 或缓存旧配置。代理查询日志必须保留 [节点鉴权](node-api-auth.md) 的过滤规则；应用继续使用 API 的固定错误与脱敏异常处理。
+成功返回带 `X-Subscription-Version` 的附件。Mihomo、sing-box 使用 `application/yaml`、`application/json`，QX、v2rayN 和 Shadowrocket 使用 `text/plain`。所有成功及错误响应使用 `no-store, private`、`no-referrer` 与 `nosniff`；不设置订阅会话 Cookie，不提供 ETag/304 或缓存旧配置。代理查询日志必须保留 [节点鉴权](node-api-auth.md) 的过滤规则；应用继续使用 API 的固定错误与脱敏异常处理。
 
 | 状态 | 含义 |
 | --- | --- |
@@ -77,13 +79,15 @@ sing-box 模板可在 `selector` / `urltest` 上使用 `include`、`exclude` 和
 
 旧站 6 份模板原件在目标机私有归档，摘要与旧站一致。Mihomo 和 sing-box 的原件对应已启用的模板，其他 4 份原件供后续使用。旧站 QX 提供节点资源，新站 QX 完整配置沿用 N6 内置模板。
 
+[Shadowrocket](../../app/Subscriptions/Shadowrocket.php) 使用[小火箭专用分享格式](https://github.com/cedar2025/Xboard/blob/d826a3b32f73bde24acce2a3ab033c6538ce121d/app/Protocols/Shadowrocket.php)，以 CRLF 分隔节点，再整体做 Base64 编码。VLESS 用内层 Base64 表示连接地址与身份，Vision 设为 `xtls=2`。Hysteria2 使用 `peer` 指定证书域名，可带跳端口、上下行带宽与 Salamander。AnyTLS 使用密码，TUIC v5 通过查询参数传递 UUID 和密码。固定链接也返回用量、到期时间和刷新间隔。v2.2.81 为项目选定的[兼容目标](https://apps.apple.com/us/app/shadowrocket/id932747118)，尚未在 iOS 实机验证。详见[导入步骤](../guide/member.md#用小火箭添加订阅)。
+
 [V2rayN](../../app/Subscriptions/V2rayN.php) 将授权节点编码为标准分享链接并做 Base64 编码：VLESS Reality/Vision 输出 `vless://`（`encryption=none`、`flow=xtls-rprx-vision`、`security=reality`、`fp=chrome`、`pbk`、`sid`、`type=tcp`），Hysteria2 输出 `hysteria2://`（含 `sni`、`insecure`、可选 `mport` 与 `obfs=salamander`/`obfs-password`），AnyTLS 输出 `anytls://`（`sni`、`insecure`），TUIC v5 输出 `tuic://`（`sni`、`alpn=h3`、`congestion_control=cubic`、`udp_relay_mode=native`、`allow_insecure`）。上传和 DNS-01 证书正常校验证书（`insecure=0` / `allow_insecure=0`）；自签证书节点按 `tls_insecure` 输出 `insecure=1` / `allow_insecure=1`，与 Mihomo、sing-box 及 Quantumult X 保持一致。节点名通过 RFC 3986 fragment 编码确保单行安全，IPv6 地址自动加方括号。配置样例见 [v2rayN TXT](../../tests/Fixtures/subscriptions/v2rayn-7.14.0.txt)。
 
 ## 旧链接兼容和请求日志
 
 Nanmonee 将已保存的 Xboard 令牌迁入成员的主订阅凭证，更新凭证版本并删除单独的迁入字段。原 Xboard 链接换用 Nanmonee 域名即可沿用 `/s/{token}` 和查询参数。迁入成员先前从 Nanmonee 复制的 64 字符链接需重新复制。标准下载和兼容入口都查询当前令牌，重置后两个入口同时撤销原值。
 
-兼容入口通过 `flag` 或 User-Agent 选择 Mihomo、sing-box、QX 节点资源或 v2rayN 节点订阅。缺少可识别的客户端标识时默认下发 Mihomo。`types` 和 `filter` 在该成员的授权范围内筛选节点。套餐信息由 Nanmonee 生成。
+兼容入口通过 `flag` 或 User-Agent 选择 Mihomo、sing-box、QX 节点资源、Shadowrocket 或 v2rayN 节点订阅。缺少可识别的客户端标识时默认下发 Mihomo。`types` 和 `filter` 在该成员的授权范围内筛选节点。套餐信息由 Nanmonee 生成。
 
 管理员在「成员访问凭证」按需查看当前订阅令牌。「操作与任务记录 → 订阅请求」可按会员编号查看时间、来源 IP、User-Agent、客户端格式和状态码。到达应用的成功、失败和限流请求都会记录，会员字段在令牌匹配后填入。日志只保存脱敏元数据，入口网关须对 `/s/` 路径和所有订阅查询字符串脱敏，并提供可信的来源地址。
 

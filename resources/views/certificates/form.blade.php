@@ -72,7 +72,7 @@
                         <x-icon name="warning" class="self-signed-alert-icon" />
                         <div>
                             <strong>安全告警：自签证书存在被中间人攻击（MITM）的危险</strong>
-                            <p>按所选加密格式生成自签私钥（默认 ECDSA P-384），有效期 365 天，到期前自动轮换。自签证书不受公共客户端信任，订阅（Mihomo、sing-box、Quantumult X、v2rayN）会对引用节点启用跳过证书校验，不能防止主动中间人攻击。</p>
+                            <p>按所选加密格式生成自签私钥（默认 ECDSA P-384），有效期 365 天，到期前自动轮换。自签证书不受公共客户端信任，订阅（Mihomo、sing-box、Quantumult X、v2rayN、Shadowrocket）会对引用节点启用跳过证书校验，不能防止主动中间人攻击。</p>
                         </div>
                     </div>
                 </fieldset>

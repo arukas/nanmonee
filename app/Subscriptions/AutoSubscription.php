@@ -14,6 +14,7 @@ final readonly class AutoSubscription
 
         return match (true) {
             preg_match('/sub-?store/', $client) === 1 => new self(SubscriptionFormat::Mihomo, 'sub-store'),
+            str_contains($client, 'shadowrocket') => new self(SubscriptionFormat::Shadowrocket),
             preg_match('/quantumult[ -]?x|quanx|\bqx\b/', $client) === 1 => new self(SubscriptionFormat::QuantumultX),
             preg_match('/sing-?box|hiddify|\bsf[mai]\b/', $client) === 1 => new self(SubscriptionFormat::SingBox),
             preg_match('/mihomo|clash/', $client) === 1 => new self(SubscriptionFormat::Mihomo),

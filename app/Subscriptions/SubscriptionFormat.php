@@ -10,8 +10,12 @@ enum SubscriptionFormat: string
     case SingBox = 'sing-box';
     case QuantumultX = 'qx';
     case V2rayN = 'v2rayn';
+    case Shadowrocket = 'shadowrocket';
 
-    private const array MINIMUM_VERSIONS = ['mihomo' => '1.19.32', 'sing-box' => '1.14.3', 'qx' => '1.9.0', 'v2rayn' => '7.14.0'];
+    private const array MINIMUM_VERSIONS = [
+        'mihomo' => '1.19.32', 'sing-box' => '1.14.3', 'qx' => '1.9.0',
+        'v2rayn' => '7.14.0', 'shadowrocket' => '2.2.81',
+    ];
 
     public const int QUANTUMULT_X_MINIMUM_BUILD = 965;
 
@@ -22,6 +26,7 @@ enum SubscriptionFormat: string
             self::SingBox => 'sing-box',
             self::QuantumultX => 'Quantumult X',
             self::V2rayN => 'v2rayN',
+            self::Shadowrocket => 'Shadowrocket',
         };
     }
 
@@ -43,7 +48,7 @@ enum SubscriptionFormat: string
             self::Mihomo => 'yaml',
             self::SingBox => 'json',
             self::QuantumultX => 'conf',
-            self::V2rayN => 'txt',
+            self::V2rayN, self::Shadowrocket => 'txt',
         };
     }
 
@@ -52,7 +57,7 @@ enum SubscriptionFormat: string
         return match ($this) {
             self::Mihomo => 'application/yaml',
             self::SingBox => 'application/json',
-            self::QuantumultX, self::V2rayN => 'text/plain',
+            self::QuantumultX, self::V2rayN, self::Shadowrocket => 'text/plain',
         };
     }
 
@@ -63,7 +68,7 @@ enum SubscriptionFormat: string
 
     public function supportsTemplate(): bool
     {
-        return $this !== self::V2rayN;
+        return ! in_array($this, [self::V2rayN, self::Shadowrocket], true);
     }
 
     /**
@@ -90,6 +95,7 @@ enum SubscriptionFormat: string
             self::SingBox => (new SingBox())->render($nodes, $uuid, $template),
             self::QuantumultX => (new QuantumultX())->render($nodes, $uuid, $template),
             self::V2rayN => (new V2rayN())->render($nodes, $uuid),
+            self::Shadowrocket => (new Shadowrocket())->render($nodes, $uuid),
         };
     }
 }

@@ -129,7 +129,7 @@
                 <p class="muted">属于熟悉的人，一个安静的共享空间。</p>
                 <ul class="login-features" aria-label="服务特点">
                     <li>四种协议</li>
-                    <li>双客户端</li>
+                    <li>多客户端</li>
                     <li>独立额度</li>
                 </ul>
             </div>

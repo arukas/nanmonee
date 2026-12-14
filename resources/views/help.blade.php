@@ -16,7 +16,7 @@
             <h2 id="before-start">开始之前</h2>
             <p class="usage-description muted">以下步骤已在 Debian 13 amd64 命令行验收：Mihomo v1.19.32 使用 YAML，sing-box v1.14.3 使用 JSON。客户端版本分别固定；其他版本、系统和图形客户端需要另行确认兼容性。</p>
             <p class="usage-description muted">先确认账号、套餐、剩余额度和有效期正常。订阅链接与下载文件包含个人访问凭证，请只保存在自己可读取的目录，不要分享、公开截图或提交给第三方转换服务。</p>
-            <p class="usage-description muted">在「我的订阅」复制「通用订阅链接」，粘贴到需要自动更新的客户端。Mihomo / Clash 获取 YAML，sing-box 获取 JSON，Quantumult X 获取节点资源，v2rayN 获取 Base64 节点列表。age 加密订阅请使用各自的专属链接。</p>
+            <p class="usage-description muted">在「我的订阅」复制「通用订阅链接」，粘贴到需要自动更新的客户端。Mihomo / Clash 获取 YAML，sing-box 获取 JSON，Quantumult X 获取节点资源，v2rayN 和 Shadowrocket（小火箭）各自获取对应的 Base64 节点列表。age 加密订阅请使用各自的专属链接。</p>
             <p class="usage-description muted">浏览器和未识别的客户端默认获取 v2rayN Base64。未开启 v2rayN 时，这两类请求会被拒绝。如需其他格式，请展开「手动下载配置」并选择对应文件。</p>
             @if (auth()->user()->is_admin)
                 <p class="page-note">管理员可阅读本说明；订阅由成员在自己的「我的订阅」页获取，需要协助时请从成员管理查看权益与凭证状态。</p>
@@ -31,6 +31,7 @@
                 <a class="button button-secondary" href="#sing-box">sing-box 导入</a>
                 <a class="button button-secondary" href="#qx">Quantumult X 导入</a>
                 <a class="button button-secondary" href="#v2rayn">v2rayN 导入</a>
+                <a class="button button-secondary" href="#shadowrocket">Shadowrocket（小火箭）导入</a>
                 <a class="button button-secondary" href="#quota">额度与重置</a>
                 <a class="button button-secondary" href="#faq">常见问题</a>
             </nav>
@@ -119,6 +120,18 @@
             </ol>
             @unless (auth()->user()->is_admin)
                 <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取 v2rayN 订阅</a>
+            @endunless
+        </section>
+
+        <section id="shadowrocket" class="panel" aria-labelledby="shadowrocket-title">
+            <h2 id="shadowrocket-title">Shadowrocket（小火箭） · {{ \App\Subscriptions\SubscriptionFormat::Shadowrocket->versionLabel() }} · TXT</h2>
+            <p class="usage-description muted">订阅仅包含授权节点，不含分流规则。请在小火箭中管理规则，无需配置订阅模板。</p>
+            <ol class="guide-steps">
+                <li><strong>添加订阅</strong><p class="muted">在「我的订阅」确认已开启 Shadowrocket，复制「通用订阅链接」。打开小火箭，点右上角「＋」，类型选择「Subscribe」（订阅），在 URL 栏粘贴通用订阅链接并保存。</p></li>
+                <li><strong>更新节点</strong><p class="muted">保留默认 User-Agent（UA），以便面板识别 Shadowrocket。需要离线文件时，在「我的订阅」展开「手动下载配置」，下载 nanmonee-shadowrocket.txt。</p></li>
+            </ol>
+            @unless (auth()->user()->is_admin)
+                <a class="button button-primary" href="{{ route('subscription.show') }}#subscription-link">获取 Shadowrocket 订阅</a>
             @endunless
         </section>
 

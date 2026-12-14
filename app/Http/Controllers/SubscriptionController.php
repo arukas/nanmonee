@@ -139,7 +139,9 @@ class SubscriptionController extends Controller
             }
             $nodes = $this->access->nodes($credential);
 
-            return $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList, $channel);
+            $response = $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList, $channel);
+
+            return $format === SubscriptionFormat::Shadowrocket ? $this->profileHeaders($response, $credential) : $response;
         });
     }
 
@@ -155,11 +157,12 @@ class SubscriptionController extends Controller
     private function legacyFormat(string $client): SubscriptionFormat
     {
         $client = strtolower(rawurldecode($client));
-        abort_if(preg_match('/shadowrocket|loon|surge|stash|surfboard|shadowsocks|passwall|ssrplus|sagernet/', $client), 406);
+        abort_if(preg_match('/loon|surge|stash|surfboard|shadowsocks|passwall|ssrplus|sagernet/', $client), 406);
 
         return match (true) {
             preg_match('/(?:quantumult[ -]?x|quanx|\bqx\b)/', $client) === 1 => SubscriptionFormat::QuantumultX,
             preg_match('/sing-?box|hiddify|\bsfm\b/', $client) === 1 => SubscriptionFormat::SingBox,
+            str_contains($client, 'shadowrocket') => SubscriptionFormat::Shadowrocket,
             str_contains($client, 'v2rayn') => SubscriptionFormat::V2rayN,
             default => SubscriptionFormat::Mihomo,
         };

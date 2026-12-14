@@ -24,7 +24,7 @@ GET 在同一数据库快照读取凭证版本、当前权益、节点和订阅�
 
 ## 格式开关与 age 公钥
 
-成员在「我的订阅 → 订阅开关与 age 公钥」独立管理 Clash 明文、Clash age 加密、sing-box、Quantumult X、v2rayN 和 Sub-Store。未自定义开关时默认开启 Clash 明文、sing-box、Quantumult X 和 v2rayN。开关同时约束新旧订阅地址与手动下载。关闭 v2rayN 后未知客户端会被拒绝。关闭下载后，已导入的节点仍可使用已有连接凭证。
+成员在「我的订阅 → 订阅开关与 age 公钥」独立管理 Clash 明文、Clash age 加密、sing-box、Quantumult X、v2rayN、Shadowrocket（小火箭）和 Sub-Store。未自定义开关时默认开启 Clash 明文、sing-box、Quantumult X、v2rayN 和 Shadowrocket。已保存的格式列表保持原样，需手动勾选新增格式。开关同时约束新旧订阅地址与手动下载。关闭 v2rayN 后未知客户端会被拒绝。关闭下载后，已导入的节点仍可使用已有连接凭证。
 
 每名成员可导入一把 age X25519 公钥，或在浏览器生成密钥对。生成时复制私钥到客户端，关闭弹窗即清空，再保存公钥。遗失私钥时可生成新密钥对并换绑，客户端须同步更新。面板只保存公钥，加密下载使用 Debian 软件包 `age` 提供的 `/usr/bin/age`，应用和双库测试环境都需要安装。加密失败时返回错误。
 

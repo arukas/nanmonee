@@ -87,7 +87,7 @@
                                 <x-icon name="warning" class="self-signed-alert-icon" />
                                 <div>
                                     <strong>安全告警：已选择自签证书</strong>
-                                    <p>自签证书不受公共信任，客户端订阅（Mihomo、sing-box、Quantumult X、v2rayN）将自动跳过 TLS 证书校验，存在被中间人攻击（MITM）的危险。仅建议用于内部测试，公网生产节点请改用受信任的上传证书或 Cloudflare DNS-01 证书。</p>
+                                    <p>自签证书不受公共信任，客户端订阅（Mihomo、sing-box、Quantumult X、v2rayN、Shadowrocket）将自动跳过 TLS 证书校验，存在被中间人攻击（MITM）的危险。仅建议用于内部测试，公网生产节点请改用受信任的上传证书或 Cloudflare DNS-01 证书。</p>
                                 </div>
                             </div>
                         </div>

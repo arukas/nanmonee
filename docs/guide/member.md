@@ -18,10 +18,17 @@
 | Clash / Mihomo | YAML 完整配置 |
 | sing-box / Hiddify | JSON 完整配置 |
 | Quantumult X | 节点资源。需要完整 CONF 时用「手动下载配置」。不支持 TUIC。 |
+| Shadowrocket（小火箭） | Base64 节点列表，分流规则在客户端设置。 |
 | v2rayN 或无法识别的客户端 | Base64 节点列表。关闭 v2rayN 后，未知客户端也会被拒绝。 |
 | Sub-Store | 明文 YAML 节点列表，来源的 `User-Agent` 设为 `Sub-Store`。 |
 
 **通用链接能读取所有已开启的明文格式。** 不要转发链接、配置文件或包含它们的截图，也不要交给公共转换服务。
+
+## 用小火箭添加订阅
+
+1. 在「我的订阅」复制「通用订阅链接」。如果以前保存过格式设置，先展开「订阅开关与 age 公钥」，勾选「Shadowrocket（小火箭）」并保存。
+2. 在小火箭首页点右上角「＋」，类型选「Subscribe」（订阅）。把链接粘贴到 URL，保留默认 User-Agent，保存并更新订阅。
+3. 选择节点测试连接。手动下载的 `nanmonee-shadowrocket.txt` 是节点列表快照，自动更新请使用链接。
 
 ## 使用 age 加密订阅
 
