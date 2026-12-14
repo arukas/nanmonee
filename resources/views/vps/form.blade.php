@@ -16,6 +16,12 @@
                 @csrf
                 @if ($vps->exists) @method('put') @endif
                 <x-field name="name" label="VPS 名称" :value="$vps->name" maxlength="100" placeholder="例如：西雅图 01" hint="仅用于管理显示，不要求唯一。" required />
+                <x-field name="country_code" label="订阅地区（可选）" :value="$vps->country_code" list="vps-countries" maxlength="2" placeholder="例如：JP" hint="选择常用地区或输入 ISO 3166-1 两位代码。留空时自动识别机房，未知地区不显示旗帜。" />
+                <datalist id="vps-countries">
+                    @foreach (['HK' => '香港', 'TW' => '台湾', 'MO' => '澳门', 'CN' => '中国大陆', 'JP' => '日本', 'KR' => '韩国', 'SG' => '新加坡', 'US' => '美国', 'CA' => '加拿大', 'GB' => '英国', 'DE' => '德国', 'AU' => '澳大利亚'] as $code => $region)
+                        <option value="{{ $code }}">{{ $region }}</option>
+                    @endforeach
+                </datalist>
                 <x-field name="public_address" label="公网地址" :value="$vps->public_address" maxlength="253" placeholder="例如：node.example.com" hint="默认连接地址；域名或 IP，不含协议、端口、路径或尾随点。修改后继承该地址的节点订阅随之变化。" required />
                 <fieldset class="form-stack">
                     <legend>大陆三网线路与整机标称带宽</legend>

@@ -32,6 +32,24 @@ class VpsManagementTest extends TestCase
         return [...['name' => '西雅图 01', 'public_address' => 'NODE.EXAMPLE.COM', 'notes' => '  '], ...$overrides];
     }
 
+    public function test_optional_country_override_is_validated_and_only_cleared_explicitly(): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $this->get(route('vps.create'))->assertOk()->assertSee('list="vps-countries"', false)->assertSee('value="JP"', false);
+        $this->post(route('vps.store'), $this->payload(['country_code' => ' nz ']))->assertSessionHasNoErrors();
+        $vps = Vps::sole();
+        $this->assertSame('NZ', $vps->country_code);
+        $this->get(route('vps.edit', $vps))->assertOk()->assertSee('value="NZ"', false);
+        $url = route('vps.update', $vps);
+        foreach (['ZZ', 'UK', 'USA', '0', ['US']] as $invalid) {
+            $this->put($url, $this->payload(['country_code' => $invalid]))->assertSessionHasErrors('country_code');
+        }
+        $this->put($url, $this->payload(['name' => 'changed']))->assertSessionHasNoErrors();
+        $this->assertSame('NZ', $vps->fresh()->country_code);
+        $this->put($url, $this->payload(['country_code' => '']))->assertSessionHasNoErrors();
+        $this->assertNull($vps->fresh()->country_code);
+    }
+
     public function test_an_admin_creates_and_updates_vps_with_normalized_unique_address_and_audit(): void
     {
         $admin = User::factory()->admin()->create();
@@ -49,7 +67,7 @@ class VpsManagementTest extends TestCase
         $created = VpsOperation::sole();
         $this->assertSame('created', $created->action);
         $this->assertSame($admin->id, $created->actor_id);
-        $this->assertSame(['name' => '西雅图 01', 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
+        $this->assertSame(['name' => '西雅图 01', 'country_code' => null, 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
             'telecom_route' => null, 'unicom_route' => null, 'mobile_route' => null, 'ingress_mbps' => null, 'egress_mbps' => null], $created->values_after);
 
         $this->post(route('vps.store'), $this->payload(['name' => '重复地址']))->assertSessionHasErrors('public_address');
@@ -64,7 +82,7 @@ class VpsManagementTest extends TestCase
         $this->assertSame('仅管理员可见', $vps->notes);
         $updated = VpsOperation::orderByDesc('id')->first();
         $this->assertSame('updated', $updated->action);
-        $this->assertSame(['name' => '西雅图 01', 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
+        $this->assertSame(['name' => '西雅图 01', 'country_code' => null, 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
             'telecom_route' => null, 'unicom_route' => null, 'mobile_route' => null, 'ingress_mbps' => null, 'egress_mbps' => null], $updated->values_before);
 
         $this->put(route('vps.update', $vps), $this->payload([

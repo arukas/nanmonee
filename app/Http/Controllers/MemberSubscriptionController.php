@@ -9,6 +9,7 @@ use App\Services\MemberUsageService;
 use App\Services\MemberCredentialService;
 use App\Services\NodeAccess;
 use App\Subscriptions\AgeEncryption;
+use App\Subscriptions\SubscriptionDomains;
 use App\Subscriptions\SubscriptionFormat;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,12 @@ class MemberSubscriptionController extends Controller
                 $credential->subscription_formats === [] => ['订阅下载已关闭', '在下方订阅开关中选择需要开放的格式。'],
                 default => ['订阅可用', '请将加密链接和配对的私钥分别填入客户端。'],
             };
+            $domains = SubscriptionDomains::choices($summary['settings']);
+            $selectedDomain = $request->query('domain');
+            if (! in_array($selectedDomain, $domains, true)) {
+                $selectedDomain = $domains[0];
+            }
+            $origin = 'https://'.$selectedDomain;
             $links = [];
             $downloads = [];
             $qxUnavailable = false;
@@ -59,7 +66,7 @@ class MemberSubscriptionController extends Controller
                 $qxUnavailable = $credential->allowsFormat('qx') && ! isset($downloads['qx']);
                 $plainSubstore = $credential->allowsFormat('sub-store') && ! $credential->substore_encrypted;
                 if ($downloads !== [] || $plainSubstore) {
-                    $links['auto'] = route('subscriptions.auto', ['token' => $credential->subscription_token]);
+                    $links['auto'] = $origin.route('subscriptions.auto', ['token' => $credential->subscription_token], false);
                     $description = isset($downloads['v2rayn'])
                         ? '复制到客户端即可自动匹配格式。无法识别时返回 v2rayN 节点列表。'
                         : '复制到客户端即可自动匹配格式。v2rayN 已关闭，无法识别的客户端将被拒绝。';
@@ -67,7 +74,7 @@ class MemberSubscriptionController extends Controller
                 $encryptedChannels = $credential->substore_encrypted ? ['mihomo-age', 'sub-store'] : ['mihomo-age'];
                 foreach ($encryptedChannels as $channel) {
                     if ($credential->allowsFormat($channel)) {
-                        $links[$channel] = route('subscriptions.scoped', ['channel' => $channel, 'credentialId' => $credential->id, 'token' => $credential->channelToken($channel)]);
+                        $links[$channel] = $origin.route('subscriptions.scoped', ['channel' => $channel, 'credentialId' => $credential->id, 'token' => $credential->channelToken($channel)], false);
                     }
                 }
                 if ($qxUnavailable && $links === []) {
@@ -77,7 +84,7 @@ class MemberSubscriptionController extends Controller
 
             $businessTimezone = $summary['settings']->business_timezone;
 
-            return response()->view('subscriptions.show', compact('credential', 'nodes', 'status', 'description', 'downloads', 'links', 'qxUnavailable', 'plainSubstore', 'businessTimezone'))
+            return response()->view('subscriptions.show', compact('credential', 'nodes', 'status', 'description', 'downloads', 'links', 'domains', 'selectedDomain', 'qxUnavailable', 'plainSubstore', 'businessTimezone'))
                 ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer')
                 ->header('X-Content-Type-Options', 'nosniff');
         });

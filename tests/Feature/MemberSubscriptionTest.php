@@ -9,6 +9,7 @@ use App\Models\MemberAssignment;
 use App\Models\MemberCredentialOperation;
 use App\Models\Node;
 use App\Models\Plan;
+use App\Models\SiteResetSetting;
 use App\Models\User;
 use App\Models\Vps;
 use App\Services\MemberCredentialService;
@@ -32,6 +33,7 @@ class MemberSubscriptionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.url' => 'https://localhost']);
         $this->admin = User::factory()->admin()->create();
         $this->member = User::factory()->create();
         app(MemberCredentialService::class)->create($this->admin, $this->member);
@@ -82,6 +84,38 @@ class MemberSubscriptionTest extends TestCase
         }
         $this->assertSame($before, $this->snapshot());
         $this->get('https://localhost/usage')->assertOk()->assertSee('https://localhost/subscription', false);
+    }
+
+    public function test_subscription_domains_only_change_the_origin_of_permitted_links(): void
+    {
+        $url = 'https://localhost/subscription';
+        $credential = $this->member->credential;
+        $credential->forceFill(['subscription_formats' => ['shadowrocket', 'mihomo-age', 'sub-store'], 'substore_encrypted' => true])->save();
+        $primary = $this->get($url)->assertOk()->assertDontSee('aria-label="订阅域名"', false)->viewData('links');
+        $this->assertSame(['auto', 'mihomo-age', 'sub-store'], array_keys($primary));
+        $setting = SiteResetSetting::findOrFail(1);
+        $setting->forceFill(['subscription_domains' => ['sub.example.org', 'backup.example.org']])->save();
+        $this->get($url)->assertOk()->assertViewHas('links', $primary)->assertSee('domain=backup.example.org');
+        $page = $this->get($url.'?domain=backup.example.org')->assertOk()
+            ->assertSee('href="https://localhost/subscription/download/shadowrocket"', false)
+            ->assertDontSee('https://backup.example.org/subscription/download/', false);
+        $alternate = $page->viewData('links');
+        foreach ($primary as $key => $link) {
+            $this->assertSame(str_replace('https://localhost/', 'https://backup.example.org/', $link), $alternate[$key]);
+        }
+        $this->get($alternate['auto'], ['User-Agent' => 'Shadowrocket'])->assertOk()->assertContent(
+            $this->get($primary['auto'], ['User-Agent' => 'Shadowrocket'])->assertOk()->getContent()
+        );
+        $this->get($alternate['auto'], ['User-Agent' => 'Clash'])->assertForbidden();
+        $setting->forceFill(['prefer_subscription_domain' => true])->save();
+        foreach (['', '?domain=evil.example', '?domain[]=evil.example'] as $query) {
+            $this->get($url.$query)->assertOk()->assertViewHas('selectedDomain', 'sub.example.org')
+                ->assertDontSee('evil.example')->assertSee('https://sub.example.org/api/subscriptions?token=', false);
+        }
+        $this->get($url.'?domain=localhost')->assertOk()->assertViewHas('links', $primary);
+        $setting->forceFill(['subscription_domains' => null, 'prefer_subscription_domain' => false])->save();
+        $this->get($url.'?domain=backup.example.org')->assertOk()->assertViewHas('links', $primary)->assertDontSee('backup.example.org');
+        $this->assertSame($credential->subscription_token, $credential->fresh()->subscription_token);
     }
 
     public function test_manual_downloads_are_session_scoped_and_match_the_original_complete_configurations(): void
@@ -166,6 +200,7 @@ class MemberSubscriptionTest extends TestCase
                 $body = $this->get($url)->assertOk()->assertSee('-----BEGIN AGE ENCRYPTED FILE-----', false)
                     ->assertDontSee($credential->connection_uuid, false)->getContent();
                 $decrypted = (new Process(['/usr/bin/age', '-d', '-i', $identity], input: $body))->mustRun()->getOutput();
+                $this->assertStringContainsString('"name":"本人节点 [1x]"', $decrypted);
                 if ($channel === 'mihomo-age') {
                     $this->assertSame($plain, $decrypted);
                 } else {
@@ -247,7 +282,7 @@ class MemberSubscriptionTest extends TestCase
         $other = $this->node(['name' => '另一组节点']);
         $other->accessGroups()->detach();
         $page = $this->get('https://localhost/subscription')->assertOk()
-            ->assertSee($first->name)->assertSee('在线（通信）')->assertSee('离线（超时）')
+            ->assertSee($first->name.' [1.25x]')->assertSee($this->node->name.' [0.5x]')->assertSee('在线（通信）')->assertSee('离线（超时）')
             ->assertSee('1.25 倍')->assertSee('0.50 倍')
             ->assertDontSee($first->name, false)->assertDontSee($disabled->name)->assertDontSee($other->name)
             ->assertDontSee('连接地址')->assertDontSee('2001:db8::1')->assertDontSee('node.example.com');

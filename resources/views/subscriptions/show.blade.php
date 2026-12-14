@@ -17,6 +17,18 @@
             <span @class(['badge', 'badge-active' => $links !== [], 'badge-inactive' => $links === []])>{{ $status }}</span>
         </div>
         <p class="usage-description muted">{{ $description }}</p>
+        @if ($links !== [] && count($domains) > 1)
+            <nav class="form-actions subscription-domains" aria-label="订阅域名">
+                <span class="field-hint">订阅域名</span>
+                @foreach ($domains as $domain)
+                    @if ($domain === $selectedDomain)
+                        <span class="badge badge-active" aria-current="true">{{ $domain }}</span>
+                    @else
+                        <a class="table-action" href="{{ route('subscription.show', ['domain' => $domain]) }}#subscription-link">{{ $domain }}</a>
+                    @endif
+                @endforeach
+            </nav>
+        @endif
         @if (isset($links['auto']))
             @include('subscriptions.link', ['key' => 'auto', 'label' => '通用订阅', 'url' => $links['auto']])
             @if ($plainSubstore)
@@ -74,7 +86,7 @@
                             @php($unlockSummary = \App\Services\VpsUnlock::memberSummary($node->vps))
                             @php($unlockTime = \App\Services\VpsUnlock::formatTime($unlockSummary['checked_at'], $businessTimezone))
                             <tr>
-                                <th scope="row"><span class="table-name">{{ $node->name }}</span>
+                                <th scope="row"><span class="table-name">{{ \App\Subscriptions\SubscriptionNodeName::format($node) }}</span>
                                     @if ($specs = $node->vps->networkSpecs())
                                         <span class="muted block">所属 VPS：{{ implode(' · ', $specs) }}</span>
                                     @endif

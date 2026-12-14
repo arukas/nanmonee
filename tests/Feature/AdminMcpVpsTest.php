@@ -58,9 +58,11 @@ class AdminMcpVpsTest extends TestCase
         foreach ([$first, $second, $third] as $node) {
             $this->assertFalse($node->fresh()->is_active);
         }
+        $vps->update(['country_code' => 'JP']);
         $this->mcpTool($write, 'vps_update', [
             ...$create, 'vps_id' => $vps->id, 'public_address' => 'Updated.Example', 'idempotency_key' => 'update',
         ])->assertOk()->assertJsonPath('result.structuredContent.affected_inherited_nodes', 2);
+        $this->assertSame('JP', $vps->fresh()->country_code);
         $this->assertSame('updated.example', $first->fresh()->connectionAddress());
         $this->assertSame('override.example', $second->fresh()->connectionAddress());
     }

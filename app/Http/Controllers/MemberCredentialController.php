@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RotateMemberCredentialRequest;
 use App\Models\User;
 use App\Services\MemberCredentialService;
+use App\View\Components\MemberNavigation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,13 +34,13 @@ class MemberCredentialController extends Controller
     {
         $credentials->create($request->user(), $member);
 
-        return redirect()->route('members.credentials.show', $member)->with('status', '成员访问凭证已准备。已有凭证保持不变。');
+        return redirect()->route('members.credentials.show', ['member' => $member, ...MemberNavigation::context($request)])->with('status', '成员访问凭证已准备。已有凭证保持不变。');
     }
 
     public function rotate(RotateMemberCredentialRequest $request, User $member, MemberCredentialService $credentials): RedirectResponse
     {
         $credentials->rotate($request->user(), $member, (int) $request->validated('subscription_version'), (int) $request->validated('connection_version'));
 
-        return redirect()->route('members.credentials.show', $member)->with('status', '订阅令牌和连接凭证已重置。旧链接立即失效，节点同步后撤销旧连接身份。成员需使用新链接重新导入订阅。');
+        return redirect()->route('members.credentials.show', ['member' => $member, ...MemberNavigation::context($request)])->with('status', '订阅令牌和连接凭证已重置。旧链接立即失效，节点同步后撤销旧连接身份。成员需使用新链接重新导入订阅。');
     }
 }

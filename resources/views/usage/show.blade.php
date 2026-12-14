@@ -11,15 +11,14 @@
         @if ($isSelf && ! auth()->user()->is_admin)
             <a class="button button-primary" href="{{ route('subscription.show') }}">我的订阅</a>
         @endif
-        <a class="button button-secondary" href="{{ route('traffic.history', $isSelf ? [] : ['user_id' => $member->id]) }}">历史流量</a>
-    @if (! $isSelf)
-            <a class="button button-primary" href="{{ route('members.assignment.edit', $member) }}">{{ $assignment ? '管理套餐与额度' : '分配套餐' }}</a>
-            <a class="button button-secondary" href="{{ route('members.edit', $member) }}">返回成员管理</a>
-    @endif
+        <a class="button button-secondary" href="{{ route('traffic.history', $isSelf ? [] : ['user_id' => $member->id]) }}" @unless ($isSelf) target="_blank" rel="noopener noreferrer" @endunless>历史流量@unless ($isSelf)（新标签页）@endunless</a>
     </div>
 @endsection
 
 @section('content')
+    @unless ($isSelf)
+        <x-member-navigation :member="$member" />
+    @endunless
     <section class="panel usage-hero" aria-label="剩余额度与分配状态">
         <div class="section-heading">
             <h2>{{ $summary['weekly'] ? '周期额度' : '剩余额度' }}</h2>

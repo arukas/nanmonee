@@ -10,6 +10,7 @@ use App\Subscriptions\AgeEncryption;
 use App\Subscriptions\AutoSubscription;
 use App\Subscriptions\QuantumultX;
 use App\Subscriptions\SubscriptionFormat;
+use App\Subscriptions\SubscriptionNodeName;
 use App\Subscriptions\SubscriptionTemplates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -196,7 +197,8 @@ class SubscriptionController extends Controller
                 continue;
             }
             $publicNodes[] = [
-                'name' => $node->name,
+                'name' => SubscriptionNodeName::format($node, $format === SubscriptionFormat::QuantumultX ? QuantumultX::sanitizeName($node->name) : null),
+                'original_name' => $node->name,
                 'protocol' => $protocol->value,
                 'server' => $node->connectionAddress(), 'port' => $node->connectionPort(), 'server_name' => $node->server_name,
                 'public_key' => $node->reality_public_key, 'short_id' => $node->reality_short_id,

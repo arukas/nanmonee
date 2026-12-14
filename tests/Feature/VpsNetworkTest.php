@@ -35,7 +35,7 @@ class VpsNetworkTest extends TestCase
                     'data' => ['asns' => ['36352'], 'prefix' => '8.8.8.0/24'],
                 ]),
                 'https://api.ipquery.io/'.$ip => Http::response([
-                    'ip' => $ip, 'isp' => ['org' => '<script>VPS</script>'],
+                    'ip' => $ip, 'isp' => ['org' => '<script>VPS</script>'], 'location' => ['country_code' => 'us'],
                     'risk' => ['risk_score' => 0, 'is_datacenter' => true, 'assessment' => ['level' => 'none', 'coverage' => 'fresh']],
                 ]),
                 'https://stat.ripe.net/data/looking-glass/data.json' => Http::response([
@@ -61,6 +61,7 @@ class VpsNetworkTest extends TestCase
         $lookup = app(VpsNetworkLookup::class);
         $job->handle($lookup);
         $snapshot = $vps->fresh()->network_snapshot;
+        $this->assertSame('US', $snapshot['profile']['data']['country_code']);
         $this->assertSame([36352], $snapshot['asn']['data']['asns']);
         $this->assertSame([174, 3356], array_column($snapshot['tier1']['data'], 'asn'));
         $this->assertSame([true, false], array_column($snapshot['tier1']['data'], 'adjacent'));

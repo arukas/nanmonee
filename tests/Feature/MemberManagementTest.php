@@ -15,6 +15,68 @@ class MemberManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_member_navigation_keeps_only_list_filters_across_sections(): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $member = User::factory()->create(['name' => '分组 & 0']);
+        User::factory()->count(15)->create(['name' => $member->name]);
+        $context = ['q' => $member->name, 'page' => 2];
+        $params = ['member' => $member, ...$context];
+        $extra = ['return_url' => 'https://outside.invalid/', 'token' => 'unexpected-key'];
+        $this->get(route('members.index', $context + $extra))->assertOk()
+            ->assertSee(route('members.edit', $params))->assertSee(route('members.create', $context))
+            ->assertDontSee('outside.invalid')->assertDontSee('unexpected-key');
+        $routes = ['members.edit', 'members.assignment.edit', 'members.usage', 'members.credentials.show'];
+        foreach ($routes as $current) {
+            $response = $this->get(route($current, $params + $extra))->assertOk()
+                ->assertSee(route('members.index', $context))->assertDontSee('outside.invalid')->assertDontSee('unexpected-key');
+            foreach ($routes as $route) {
+                $response->assertSee(route($route, $params));
+            }
+            $this->assertMatchesRegularExpression('/href="'.preg_quote(e(route($current, $params)), '/').'"\s+aria-current="page"/', $response->getContent());
+        }
+        $this->get(route('members.edit', ['member' => $member, 'q' => ['invalid'], 'page' => -1]))
+            ->assertOk()->assertSee('href="'.route('members.usage', $member).'"', false)->assertDontSee('q%5B')->assertDontSee('page=-1');
+    }
+
+    public function test_member_actions_return_to_local_sections_and_overview_omits_secrets(): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $member = User::factory()->create();
+        $params = ['member' => $member, 'q' => '0', 'page' => 3];
+        $plan = Plan::create(['name' => '月度测试', 'quota_gib' => 20, 'reset_mode' => ResetMode::MonthlyFirstDay, 'is_active' => true]);
+        $this->get(route('members.assignment.edit', $params))->assertOk()->assertSee(route('members.assignment.update', $params));
+        $this->put(route('members.assignment.update', $params), [
+            'plan_id' => $plan->id, 'business_timezone' => SiteResetSetting::findOrFail(1)->business_timezone,
+        ])->assertRedirect(route('members.assignment.edit', $params));
+        $this->post(route('members.credentials.store', $params))->assertRedirect(route('members.credentials.show', $params));
+        $this->get(route('members.edit', $params))->assertOk()->assertSee('月度测试')->assertSee('20.00')->assertSee('已生成')
+            ->assertDontSee($member->credential->subscription_token)->assertDontSee($member->credential->connection_uuid)
+            ->assertSee(route('members.status', $params))->assertSee(route('members.password', $params));
+        $page = $this->followingRedirects()->from(route('members.edit', $params))->put(route('members.password', $params), ['password' => 'short'])
+            ->assertOk()->assertViewHas('errors', fn ($errors) => $errors->has('password'));
+        $this->followRedirects = false;
+        $this->assertMatchesRegularExpression('/<details[^>]+member-sensitive"\s+open\b/', $page->getContent());
+        $this->from('https://outside.invalid/')->patch(route('members.status', $params), ['is_active' => false])
+            ->assertRedirect(route('members.edit', $params));
+        $this->put(route('members.password', $params), ['password' => 'temporary-password-123', 'password_confirmation' => 'temporary-password-123'])
+            ->assertRedirect(route('members.edit', $params))->assertSessionHasNoErrors();
+    }
+
+    public function test_token_view_returns_to_masked_credentials_without_replaying_post(): void
+    {
+        $this->signIn(User::factory()->admin()->create());
+        $member = User::factory()->create();
+        $params = ['member' => $member, 'q' => 'demo', 'page' => 2];
+        $this->post(route('members.credentials.store', $params))->assertRedirect(route('members.credentials.show', $params));
+        $this->post('https://localhost'.route('members.credentials.tokens', $params, false))
+            ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertSee('隐藏订阅令牌')
+            ->assertSee(route('members.credentials.show', $params, false))->assertSee(route('members.edit', $params, false))
+            ->assertDontSee('confirm_rotation')->assertDontSee($member->credential->connection_uuid);
+        $this->get(route('members.credentials.show', $params))->assertOk()->assertSee('confirm_rotation')
+            ->assertDontSee($member->credential->subscription_token)->assertSee(route('members.credentials.reset', $params));
+    }
+
     public function test_member_table_has_mobile_card_labels_and_actions(): void
     {
         $member = User::factory()->create(['name' => '移动成员']);

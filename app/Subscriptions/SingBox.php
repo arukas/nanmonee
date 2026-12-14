@@ -43,11 +43,11 @@ class SingBox
         ]);
 
         return preg_match('/"(?:include|exclude|fallback)"\s*:/', $template)
-            ? $this->applyGroupFilters($body, $names)
+            ? $this->applyGroupFilters($body, $nodes)
             : $body;
     }
 
-    private function applyGroupFilters(string $body, array $names): string
+    private function applyGroupFilters(string $body, array $nodes): string
     {
         $config = json_decode($body, flags: JSON_THROW_ON_ERROR);
         $tags = array_map(static fn ($outbound) => $outbound->tag ?? null, $config->outbounds);
@@ -60,15 +60,14 @@ class SingBox
 
             $include = is_string($group->include ?? null) ? $group->include : '';
             $exclude = is_string($group->exclude ?? null) ? $group->exclude : '';
-            $selected = array_filter($names, fn (string $name) => ($include === '' || $this->matches($include, $name))
-                && ($exclude === '' || ! $this->matches($exclude, $name)));
+            $selected = $this->matchingNames($nodes, $include, $exclude);
 
             foreach ((array) ($group->fallback ?? []) as $fallback) {
                 if ($selected !== []) {
                     break;
                 }
                 if (is_string($fallback) && $fallback !== '') {
-                    $selected = in_array($fallback, $tags, true) ? [$fallback] : array_filter($names, fn (string $name) => $this->matches($fallback, $name));
+                    $selected = in_array($fallback, $tags, true) ? [$fallback] : $this->matchingNames($nodes, $fallback);
                 }
             }
 
@@ -79,6 +78,18 @@ class SingBox
         }
 
         return $changed ? json_encode($config, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n" : $body;
+    }
+
+    private function matchingNames(array $nodes, string $include, string $exclude = ''): array
+    {
+        $selected = array_filter($nodes, function (array $node) use ($include, $exclude): bool {
+            $name = $node['original_name'] ?? $node['name'];
+
+            return ($include === '' || $this->matches($include, $name))
+                && ($exclude === '' || ! $this->matches($exclude, $name));
+        });
+
+        return array_column($selected, 'name');
     }
 
     private function matches(string $pattern, string $name): bool

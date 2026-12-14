@@ -4,6 +4,6 @@ bind-address: "127.0.0.1"
 mode: "rule"
 log-level: "warning"
 ipv6: false
-proxies: [{"name":"验收节点","type":"vless","server":"node.example.com","port":31443,"uuid":"11111111-1111-4111-8111-111111111111","flow":"xtls-rprx-vision","network":"tcp","udp":true,"packet-encoding":"xudp","tls":true,"servername":"www.apple.com","client-fingerprint":"chrome","reality-opts":{"public-key":"EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE","short-id":"0123456789abcdef"}}]
-proxy-groups: [{"name":"PROXY","type":"select","proxies":["验收节点"]}]
+proxies: [{"name":"🇯🇵 验收节点 [0.5x]","type":"vless","server":"node.example.com","port":31443,"uuid":"11111111-1111-4111-8111-111111111111","flow":"xtls-rprx-vision","network":"tcp","udp":true,"packet-encoding":"xudp","tls":true,"servername":"www.apple.com","client-fingerprint":"chrome","reality-opts":{"public-key":"EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE","short-id":"0123456789abcdef"}}]
+proxy-groups: [{"name":"PROXY","type":"select","proxies":["🇯🇵 验收节点 [0.5x]"]}]
 rules: ["MATCH,PROXY"]

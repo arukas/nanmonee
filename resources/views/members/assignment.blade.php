@@ -1,22 +1,17 @@
 @extends('layouts.app')
+@php($context = \App\View\Components\MemberNavigation::context(request()))
 @section('title', '成员套餐绑定')
 @section('description', $member->name.' · '.$member->username)
 
-@section('header-action')
-    <div class="form-actions">
-        <a class="button button-secondary" href="{{ route('members.usage', $member) }}">查看权益与用量</a>
-        <a class="button button-secondary" href="{{ route('members.edit', $member) }}">返回成员管理</a>
-    </div>
-@endsection
-
 @section('content')
+    <x-member-navigation :member="$member" />
     <div class="content-grid">
         <section class="panel form-panel">
             <h2>{{ $assignment ? '绑定与调整套餐' : '绑定套餐' }}</h2>
             @if ($selectablePlans->isEmpty())
-                <p class="page-note">没有启用的套餐，请先<a href="{{ route('plans.create') }}">新建套餐</a>或启用已有套餐。</p>
+                <p class="page-note">没有启用的套餐，请先<a href="{{ route('plans.create') }}" target="_blank" rel="noopener noreferrer">新建套餐（新标签页）</a>或启用已有套餐。</p>
             @else
-                <form class="form-stack" method="post" action="{{ route('members.assignment.update', $member) }}">
+                <form class="form-stack" method="post" action="{{ route('members.assignment.update', ['member' => $member, ...$context]) }}">
                     @csrf
                     @method('put')
                     <input type="hidden" name="business_timezone" value="{{ $settings->business_timezone }}">
@@ -90,14 +85,17 @@
                     <p class="field-hint">按 {{ $settings->business_timezone }} 的日期重置，每小时检查，实际清零可能稍晚；手动清零不移动分配日期锚点。</p>
                 @endunless
                 @if (! $assignment->revoked_at)
-                    <form method="post" action="{{ route('members.assignment.revoke', $member) }}">
-                        @csrf
-                        @method('delete')
-                        <button class="button button-danger" type="submit">撤销当前分配</button>
-                    </form>
-                    <p class="field-hint">撤销保留已用量、分配锚点和变更记录；重新绑定也不会自动清零。</p>
+                    <details class="member-sensitive">
+                        <summary>撤销分配</summary>
+                        <p class="field-hint">撤销保留已用量、分配锚点和变更记录；重新绑定也不会自动清零。</p>
+                        <form method="post" action="{{ route('members.assignment.revoke', ['member' => $member, ...$context]) }}">
+                            @csrf
+                            @method('delete')
+                            <button class="button button-danger" type="submit">撤销当前分配</button>
+                        </form>
+                    </details>
                 @endif
-                <form class="form-stack" method="post" action="{{ route('members.assignment.usage.reset', $member) }}">
+                <form class="form-stack" method="post" action="{{ route('members.assignment.usage.reset', ['member' => $member, ...$context]) }}">
                     @csrf
                     <h2>手动重置当前用量</h2>
                     @if ($summary['five_hour'] !== null)

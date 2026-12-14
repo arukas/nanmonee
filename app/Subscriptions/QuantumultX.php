@@ -8,7 +8,7 @@ class QuantumultX
     {
         return strtr($template, [
             '{{nodes}}' => rtrim($this->nodeList($nodes, $uuid), "\n"),
-            '{{node_names}}' => implode(', ', array_map($this->tag(...), $nodes)),
+            '{{node_names}}' => implode(', ', array_column($nodes, 'name')),
         ]);
     }
 
@@ -36,15 +36,15 @@ class QuantumultX
             };
             $lines[] = implode(', ', [
                 $node['protocol'].'='.$address, 'password='.$uuid, ...$options,
-                'udp-relay=true', 'tag='.$this->tag($node),
+                'udp-relay=true', 'tag='.$node['name'],
             ]);
         }
 
         return implode("\n", $lines)."\n";
     }
 
-    private function tag(array $node): string
+    public static function sanitizeName(string $name): string
     {
-        return trim(preg_replace('/[\p{C}\p{Z},=#;\[\]]+/u', ' ', $node['name']));
+        return trim(preg_replace('/[\p{C}\p{Z},=#;\[\]]+/u', ' ', $name));
     }
 }

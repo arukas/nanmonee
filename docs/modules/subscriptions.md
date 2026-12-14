@@ -6,6 +6,10 @@
 
 Mihomo 和 sing-box 导出 VLESS（Reality + Vision）、[Hysteria2](hysteria2.md)、[AnyTLS](anytls.md) 与 [TUIC v5](tuic.md)。N6 新增 Quantumult X 的完整配置和节点资源，覆盖其中的 VLESS、Hysteria2 和 AnyTLS。v2rayN 和 Shadowrocket 分别导出上述全部四种协议的标准 Base64 节点 URI 列表，不含分流规则且不提供模板编辑。
 
+## 节点显示名称
+
+各格式及成员预览统一显示「地区旗帜 原节点名 [倍率x]」。地区依次取 VPS 的 `country_code`、已有 IP 查询的地区、VPS 名称最后一段的已知机房代号（tyo、hkg、sea、sjc、lax、oregon）。无法判断时省略旗帜。倍率取节点的 `traffic_multiplier`，保留有效小数。仅调整显示名称，计费和节点原名不变。旧接口的关键词和 sing-box 模板的组过滤仍匹配原名，组成员指向输出名称。客户端中手写的精确名称引用需要同步更新。
+
 ## 通用订阅链接
 
 成员页提供一条明文链接 `GET /api/subscriptions?token=<订阅令牌>`（`subscriptions.auto`）。客户端每次刷新时，服务端根据请求的 `User-Agent` 选择格式，匹配时忽略大小写并解码 URL 转义。UA 只决定输出格式，成员身份、节点授权、格式开关和 IP 限流照常校验。

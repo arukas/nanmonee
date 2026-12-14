@@ -1,9 +1,10 @@
 @extends('layouts.app')
+@php($context = \App\View\Components\MemberNavigation::context(request()))
 @section('title', '成员管理')
 @section('description', '配发账号，管理成员的访问权限。')
 
 @section('header-action')
-    <a class="button button-primary" href="{{ route('members.create') }}">＋ 配发账号</a>
+    <a class="button button-primary" href="{{ route('members.create', $context) }}">＋ 配发账号</a>
 @endsection
 
 @section('content')
@@ -57,14 +58,14 @@
                             <td data-label="账号状态"><span class="table-cell-value"><span @class(['badge', 'badge-active' => $member->is_active, 'badge-inactive' => ! $member->is_active])>{{ $member->is_active ? '正常' : '已停用' }}</span></span></td>
                             <td data-label="密码状态"><span @class(['table-cell-value', 'muted' => ! $member->must_change_password, 'accent' => $member->must_change_password])>{{ $member->must_change_password ? '使用初始密码' : '已自行修改' }}</span></td>
                             <td data-label="配发日期（UTC）" class="muted tabular"><span class="table-cell-value">{{ $member->created_at->format('Y-m-d') }}</span></td>
-                            <td class="table-actions-cell"><a class="table-action" href="{{ route('members.edit', $member) }}" aria-label="管理 {{ $member->name }}">管理 →</a></td>
+                            <td class="table-actions-cell"><a class="table-action" href="{{ route('members.edit', ['member' => $member, ...$context]) }}" aria-label="管理 {{ $member->name }}">管理 →</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="empty-state">
                             <span class="empty-symbol" aria-hidden="true">＋</span>
                             <h3>{{ $query !== '' ? '没有找到匹配的成员' : '还没有成员' }}</h3>
                             <p class="muted">{{ $query !== '' ? '试试其他账号或名称。' : '配发第一个账号，邀请熟悉的人加入。' }}</p>
-                            @if ($query === '')<a class="button button-secondary" href="{{ route('members.create') }}">配发第一个账号</a>@endif
+                            @if ($query === '')<a class="button button-secondary" href="{{ route('members.create', $context) }}">配发第一个账号</a>@endif
                         </td></tr>
                     @endforelse
                 </tbody>

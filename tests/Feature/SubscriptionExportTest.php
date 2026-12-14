@@ -47,6 +47,8 @@ class SubscriptionExportTest extends TestCase
     #[DataProvider('formats')]
     public function test_export_matches_the_pinned_client_contract_without_a_login_session(string $format, string $extension, string $type, string $version): void
     {
+        $this->node->vps->update(['name' => 'gc-tyo']);
+        $this->node->update(['traffic_multiplier' => '0.50']);
         $this->member->credential->forceFill(['connection_uuid' => '11111111-1111-4111-8111-111111111111'])->save();
         $before = $this->snapshot();
         $response = $this->export($format)->assertOk()
@@ -60,6 +62,19 @@ class SubscriptionExportTest extends TestCase
         $this->assertFalse($response->headers->has('ETag'));
         $this->export($format, null, ['If-None-Match' => '*'])->assertOk();
         $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_display_name_is_shared_with_preview_and_does_not_change_legacy_filtering(): void
+    {
+        $this->node->vps->update(['name' => 'gc-tyo', 'country_code' => 'HK']);
+        $this->node->update(['traffic_multiplier' => 0]);
+        $name = '🇭🇰 验收节点 [0x]';
+        $this->assertSame($name, $this->config('mihomo')['proxies'][0]['name']);
+        $url = 'https://localhost/s/'.$this->member->credential->subscription_token.'?filter=';
+        $this->get($url.rawurlencode('[0x]'))->assertForbidden();
+        $this->get($url.rawurlencode('验收'))->assertOk()->assertSee($name);
+        $this->signIn($this->member)->get('https://localhost/subscription')->assertOk()->assertSee($name);
+        $this->assertSame('验收节点', $this->node->fresh()->name);
     }
 
     public function test_auto_matches_fixed_exports_and_logs_the_selected_format(): void
@@ -296,7 +311,7 @@ class SubscriptionExportTest extends TestCase
                 ),
             };
             $hostileName = $format === 'qx' ? '重复名: "x" proxies: DIRECT 测试' : $second->name;
-            $this->assertSame([$hostileName, $this->node->name, $hostileName], $names);
+            $this->assertSame([$hostileName.' [1x]', $this->node->name.' [1x]', $hostileName.' [1x]'], $names);
             foreach ([$denied, $disabled, $inactive] as $node) {
                 $this->assertStringNotContainsString($node->name, $body);
                 $this->assertStringNotContainsString(rawurlencode($node->name), $body);
@@ -511,10 +526,10 @@ class SubscriptionExportTest extends TestCase
             ->getContent();
         $lines = explode("\r\n", base64_decode($raw, true));
         $this->assertSame([
-            'vless://'.base64_encode('auto:'.$uuid.'@node.example.com:443').'?tls=1&xtls=2&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&remark='.rawurlencode('验收节点'),
-            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?peer=www.apple.com&insecure=0&mport=50001-54999&upmbps=100&downmbps=500&obfs=salamander&obfs-password=example%2B%26%23%3D%3F#'.rawurlencode($hy2->name),
-            'anytls://'.$uuid.'@node.example.com:'.$any->port.'?sni=www.apple.com&insecure=0#'.rawurlencode($any->name),
-            'tuic://node.example.com:'.$tuic->port.'?uuid='.$uuid.'&password='.$uuid.'&sni=www.apple.com&insecure=0&alpn=h3&congestion_control=cubic#'.rawurlencode($tuic->name),
+            'vless://'.base64_encode('auto:'.$uuid.'@node.example.com:443').'?tls=1&xtls=2&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&remark='.rawurlencode('验收节点 [1x]'),
+            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?peer=www.apple.com&insecure=0&mport=50001-54999&upmbps=100&downmbps=500&obfs=salamander&obfs-password=example%2B%26%23%3D%3F#'.rawurlencode($hy2->name.' [1x]'),
+            'anytls://'.$uuid.'@node.example.com:'.$any->port.'?sni=www.apple.com&insecure=0#'.rawurlencode($any->name.' [1x]'),
+            'tuic://node.example.com:'.$tuic->port.'?uuid='.$uuid.'&password='.$uuid.'&sni=www.apple.com&insecure=0&alpn=h3&congestion_control=cubic#'.rawurlencode($tuic->name.' [1x]'),
         ], $lines);
         $this->auto('Shadowrocket/2.2.81')->assertOk()->assertContent($raw);
         $this->get('https://localhost/s/'.$this->member->credential->subscription_token.'?flag=shadowrocket&types=hy2&filter='.rawurlencode('西雅图'), ['User-Agent' => 'Clash'])
@@ -548,19 +563,19 @@ class SubscriptionExportTest extends TestCase
         $this->assertCount(4, $lines);
 
         $this->assertSame(
-            'vless://'.$uuid.'@node.example.com:31443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&type=tcp#'.rawurlencode('验收节点'),
+            'vless://'.$uuid.'@node.example.com:31443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.apple.com&fp=chrome&pbk='.str_repeat('E', 43).'&sid=0123456789abcdef&type=tcp#'.rawurlencode('验收节点 [1x]'),
             $lines[0]
         );
         $this->assertSame(
-            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?sni=www.apple.com&insecure=0&mport=50001-54999&obfs=salamander&obfs-password=salamander-secret#'.rawurlencode("HY2 #1\nline2"),
+            'hysteria2://'.$uuid.'@[2001:db8::1]:'.$hy2->port.'?sni=www.apple.com&insecure=0&mport=50001-54999&obfs=salamander&obfs-password=salamander-secret#'.rawurlencode("HY2 #1\nline2 [1x]"),
             $lines[1]
         );
         $this->assertSame(
-            'anytls://'.$uuid.'@node.example.com:'.$anytls->port.'?sni=www.apple.com&insecure=0#'.rawurlencode('AnyTLS 节点'),
+            'anytls://'.$uuid.'@node.example.com:'.$anytls->port.'?sni=www.apple.com&insecure=0#'.rawurlencode('AnyTLS 节点 [1x]'),
             $lines[2]
         );
         $this->assertSame(
-            'tuic://'.$uuid.':'.$uuid.'@node.example.com:'.$tuic->port.'?sni=www.apple.com&alpn=h3&congestion_control=cubic&udp_relay_mode=native&allow_insecure=0#'.rawurlencode('TUIC 节点'),
+            'tuic://'.$uuid.':'.$uuid.'@node.example.com:'.$tuic->port.'?sni=www.apple.com&alpn=h3&congestion_control=cubic&udp_relay_mode=native&allow_insecure=0#'.rawurlencode('TUIC 节点 [1x]'),
             $lines[3]
         );
 
@@ -585,7 +600,7 @@ class SubscriptionExportTest extends TestCase
         $this->assertStringNotContainsString($tuic->name, $raw);
         $this->assertStringNotContainsString($this->member->credential->subscription_token, $raw);
         $this->export('qx')->assertOk()->assertSee("[server_local]\n".$raw, false)
-            ->assertSee('static = Nanmonee, 验收节点, HY2 tls-verification false filter_local final, AnyTLS 节点', false);
+            ->assertSee('static = Nanmonee, 验收节点 [1x], HY2 tls-verification false filter_local final [1x], AnyTLS 节点 [1x]', false);
         $this->export('mihomo')->assertOk()->assertSee($tuic->name, false);
 
         $this->get('https://localhost/api/subscriptions/qx/nodes')->assertUnauthorized();
@@ -651,6 +666,7 @@ class SubscriptionExportTest extends TestCase
 
     public function test_sing_box_template_preserves_static_group_members_and_filters_authorized_nodes(): void
     {
+        $this->node->vps->update(['name' => 'gcp-oregon']);
         $us = $this->node(['name' => 'US Seattle']);
         $this->node(['name' => 'US excluded']);
         $jp = $this->node(['name' => 'JP Tokyo']);
@@ -659,8 +675,8 @@ class SubscriptionExportTest extends TestCase
         $template = <<<'JSON'
             {"outbounds":[
                 {"tag":"direct","type":"direct"},
-                {"tag":"US","type":"selector","outbounds":["direct"],"include":"US","exclude":"excluded"},
-                {"tag":"SG","type":"urltest","outbounds":[],"include":"SG","fallback":["AU","JP","direct"],"interval":"5m"},
+                {"tag":"US","type":"selector","outbounds":["direct"],"include":"^US","exclude":"excluded$"},
+                {"tag":"SG","type":"urltest","outbounds":[],"include":"SG","fallback":["AU","^JP Tokyo$","direct"],"interval":"5m"},
                 {"tag":"KR","type":"selector","outbounds":["direct"],"include":"KR","fallback":"direct"},
                 {{nodes}}
             ]}
@@ -668,8 +684,8 @@ class SubscriptionExportTest extends TestCase
         $this->signIn($this->member)->put('https://localhost/subscription/templates/sing-box', ['body' => $template])->assertRedirect();
 
         $outbounds = array_column($this->config('sing-box')['outbounds'], null, 'tag');
-        $this->assertSame(['tag' => 'US', 'type' => 'selector', 'outbounds' => ['direct', $us->name]], $outbounds['US']);
-        $this->assertSame(['tag' => 'SG', 'type' => 'urltest', 'outbounds' => [$jp->name], 'interval' => '5m'], $outbounds['SG']);
+        $this->assertSame(['tag' => 'US', 'type' => 'selector', 'outbounds' => ['direct', '🇺🇸 '.$us->name.' [1x]']], $outbounds['US']);
+        $this->assertSame(['tag' => 'SG', 'type' => 'urltest', 'outbounds' => ['🇺🇸 '.$jp->name.' [1x]'], 'interval' => '5m'], $outbounds['SG']);
         $this->assertSame(['direct'], $outbounds['KR']['outbounds']);
     }
 

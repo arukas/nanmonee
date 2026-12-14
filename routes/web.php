@@ -16,6 +16,7 @@ use App\Http\Controllers\ProbeTargetController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SiteResetSettingController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SubscriptionDomainController;
 use App\Http\Controllers\SubscriptionTemplateController;
 use App\Http\Controllers\TelegramBindingController;
 use App\Http\Controllers\TelegramSettingController;
@@ -82,6 +83,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings/reset', [SiteResetSettingController::class, 'edit'])->can('update', SiteResetSetting::class)->name('settings.reset.edit');
     Route::put('/settings/reset', [SiteResetSettingController::class, 'update'])->can('update', SiteResetSetting::class)->name('settings.reset.update');
+    Route::prefix('settings/subscription-domains')->name('settings.subscription-domains.')->can('update', SiteResetSetting::class)->group(function () {
+        Route::get('/', [SubscriptionDomainController::class, 'edit'])->name('edit');
+        Route::put('/', [SubscriptionDomainController::class, 'update'])->name('update');
+    });
     Route::prefix('settings/subscription-templates')->name('settings.subscription-templates.')->can('viewAny', User::class)->group(function () {
         $templateFormats = array_column(SubscriptionFormat::templateCases(), 'value');
         Route::get('/{format}', [SubscriptionTemplateController::class, 'edit'])->whereIn('format', $templateFormats)->name('edit');

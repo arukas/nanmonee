@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $mobile_route
  * @property int|null $ingress_mbps
  * @property int|null $egress_mbps
+ * @property string|null $country_code
  * @property-read \App\Models\NodeRelease|null $nodeRelease
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Node> $nodes
  * @property-read int|null $nodes_count
@@ -46,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereCountryCode($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereEgressMbps($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereId($value)
@@ -78,7 +80,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUpgradeRequestedBy($value)
  * @mixin \Eloquent
  */
-#[Fillable(['name', 'public_address', 'notes', 'telecom_route', 'unicom_route', 'mobile_route', 'ingress_mbps', 'egress_mbps'])]
+#[Fillable(['name', 'country_code', 'public_address', 'notes', 'telecom_route', 'unicom_route', 'mobile_route', 'ingress_mbps', 'egress_mbps'])]
 class Vps extends Model
 {
     public const array CARRIERS = ['telecom_route' => '电信', 'unicom_route' => '联通', 'mobile_route' => '移动'];

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\CountryCode;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -88,8 +89,10 @@ class VpsNetworkLookup
 
         $risk = $data['risk'] ?? [];
         $score = $risk['risk_score'] ?? null;
+        $country = $data['location']['country_code'] ?? null;
 
         return [
+            'country_code' => is_string($country) && in_array(strtoupper($country), CountryCode::ALL, true) ? strtoupper($country) : null,
             'organization' => $this->label($data['isp']['org'] ?? null),
             'score' => is_int($score) && $score >= 0 && $score <= 100 ? $score : null,
             'level' => $this->label($risk['assessment']['level'] ?? null),

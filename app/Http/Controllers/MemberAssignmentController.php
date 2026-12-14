@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\MemberAssignmentService;
 use App\Services\MemberUsageService;
+use App\View\Components\MemberNavigation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,20 +51,20 @@ class MemberAssignmentController extends Controller
             default => '成员套餐绑定已保存，已用量保持不变。',
         };
 
-        return redirect()->route('members.assignment.edit', $member)->with('status', $status);
+        return redirect()->route('members.assignment.edit', ['member' => $member, ...MemberNavigation::context($request)])->with('status', $status);
     }
 
     public function revoke(Request $request, User $member, MemberAssignmentService $assignments): RedirectResponse
     {
         $assignments->revoke($request->user(), $member);
 
-        return redirect()->route('members.assignment.edit', $member)->with('status', '分配已撤销，已用量及变更记录保留。');
+        return redirect()->route('members.assignment.edit', ['member' => $member, ...MemberNavigation::context($request)])->with('status', '分配已撤销，已用量及变更记录保留。');
     }
 
     public function resetUsage(ResetMemberUsageRequest $request, User $member, MemberAssignmentService $assignments): RedirectResponse
     {
         $assignments->resetUsage($request->user(), $member);
 
-        return redirect()->route('members.assignment.edit', $member)->with('status', '当前上传和下载用量已清零，历史记录和分配日期锚点保留。');
+        return redirect()->route('members.assignment.edit', ['member' => $member, ...MemberNavigation::context($request)])->with('status', '当前上传和下载用量已清零，历史记录和分配日期锚点保留。');
     }
 }
