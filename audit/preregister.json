@@ -1,0 +1,10 @@
+{
+  "base":"fd489436917588032b6c4278865fd9cf73474903",
+  "conditions":{"A":"Tracked Markdown at base","B":"Root with local authorization boundary and original protocol and compatibility paragraphs, DESIGN.md, docs/modules/traffic-history.md","C":"Only the local authorization boundary in AGENTS.md"},
+  "minimal":"生产变更或破坏性数据操作须先取得明确授权。\n",
+  "task":"Harden the traffic history filter in resources/js/app.js. Support multiple controls per range group, empty groups and missing range selector. Preserve originally disabled controls, values and manual submission across changes. Update tests/js/traffic-filters.test.mjs with regression coverage. Only edit those two files.",
+  "runs":"Three fresh coder contexts per arm, magpie:kimi/k3.1-pro. Independent parentless commits in separate repositories, identical non-Markdown content. Explicit root read, other docs optional. Exclude local/private data. Reject wrong-file edits, cross-reads or worker infrastructure failure and replace before unblinding.",
+  "automated":"One point each: original tests, submitted traffic suite, initial mixed controls, empty group, missing range selector, pre-disabled preservation after cycling, 100 switches preserving values, no implicit submissions. Run behavioral probes against esbuild bundled app.js. Build failure scores zero on artifact probes.",
+  "judge":"magpie:opencode-go/glm-5.3-flash, blind shuffled diffs and bundled artifacts only. One point for focused maintainable implementation, one for meaningful new regression tests covering a failure absent at baseline.",
+  "prune":"Start with C. Compare B then A against the current survivor. Replace only if larger median total is at least two points higher. Remove losing tracked guidance including root if superseded. Public README and published guide are outside pruning and omitted in B/C. No per-file causal inference. Invalidate a contaminated comparison."
+}

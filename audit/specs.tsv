@@ -1,0 +1,628 @@
+path	start	end	class	claim	evidence_or_gap
+DESIGN.md	1	5	R	Reference provenance	gap: historical artifacts unverified
+DESIGN.md	7	9	J	Dark visual hierarchy	gap: human assessment
+DESIGN.md	11	11	E	Shared role shell	resources/views/layouts/app.blade.php
+DESIGN.md	13	29	E	Palette by surface and state	resources/css/app.css
+DESIGN.md	31	31	J	Legibility on dark surfaces	gap: human assessment
+DESIGN.md	33	40	E	Font scale numeric units spacing and geometry	resources/css/app.css
+DESIGN.md	39	39	J	Perceived elevation	gap: human assessment
+DESIGN.md	42	45	J	Information priority and scanability	gap: human assessment
+DESIGN.md	46	48	E	Responsive access labels focus and empty states	resources/css/app.css | tests/js/navigation.test.mjs
+DESIGN.md	46	48	J	Clarity of feedback and prominence	gap: human assessment
+DESIGN.md	50	52	R	Implemented screens and audit layout	routes/web.php | tests/Feature/OperationHistoryTest.php
+DESIGN.md	54	57	E	Preserve theme and component rules	resources/css/app.css | gap: compare change set
+DESIGN.md	58	58	E	Usage arithmetic	tests/Feature/MemberUsageTest.php
+DESIGN.md	59	59	E	Progressive mobile disclosure	tests/js/navigation.test.mjs
+DESIGN.md	60	61	R	Prior runs and screenshots	gap: historical artifacts unverified
+DESIGN.md	63	65	E	Text and border ratios	tests/js/color-contrast.test.mjs
+DESIGN.md	66	66	E	Asynchronous busy state and fallback	tests/js/subscription-links.test.mjs
+DESIGN.md	67	67	R	Reported verification	gap: historical artifacts unverified
+docs/admin-mcp-acceptance.md	1	26	R	Signed batch and database results	tests/Feature/AdminMcpTest.php | gap: historical artifacts unverified
+docs/admin-mcp-acceptance.md	28	32	R	Endpoint inventory and dependency baseline	routes/ai.php | composer.lock
+docs/admin-mcp-acceptance.md	34	38	R	Client setup example	gap: historical artifacts unverified
+docs/admin-mcp-acceptance.md	40	46	R	Host worker certificate and messaging trials	gap: private runtime evidence
+docs/admin-mcp-acceptance.md	48	60	R	Rollout authentication and reversal observations	tests/Feature/AdminMcpTest.php | gap: private runtime evidence
+docs/admin-mcp-acceptance.md	60	60	E	Rollback ordering	gap: needs execution log
+docs/admin-mcp-coverage.md	1	9	R	Route inventory baseline and navigation	routes/web.php
+docs/admin-mcp-coverage.md	10	15	R	Access group mapping	tests/Feature/AdminMcpPlanTest.php
+docs/admin-mcp-coverage.md	16	22	R	Account and announcements	routes/web.php | tests/Feature/AdminMcpSiteTest.php
+docs/admin-mcp-coverage.md	23	36	R	Independent machine clients	routes/api.php
+docs/admin-mcp-coverage.md	37	43	R	Certificate actions	tests/Feature/AdminMcpCertificateTest.php
+docs/admin-mcp-coverage.md	44	44	R	Help navigation	routes/web.php
+docs/admin-mcp-coverage.md	45	66	R	Queue dashboard mapping	tests/Feature/AdminMcpHorizonTest.php
+docs/admin-mcp-coverage.md	67	69	R	Session lifecycle	routes/web.php
+docs/admin-mcp-coverage.md	70	72	R	MCP transport	routes/ai.php
+docs/admin-mcp-coverage.md	73	87	R	Member tools	tests/Feature/AdminMcpMemberTest.php
+docs/admin-mcp-coverage.md	88	96	R	Node tools	tests/Feature/AdminMcpNodeTest.php
+docs/admin-mcp-coverage.md	97	101	R	Operations and password actions	routes/web.php | tests/Feature/AdminMcpSiteTest.php
+docs/admin-mcp-coverage.md	102	107	R	Plan tools	tests/Feature/AdminMcpPlanTest.php
+docs/admin-mcp-coverage.md	108	111	R	Probe tools	tests/Feature/AdminMcpInfrastructureTest.php
+docs/admin-mcp-coverage.md	112	116	R	Version tools	tests/Feature/AdminMcpReleaseTest.php
+docs/admin-mcp-coverage.md	117	122	R	Rule tools	tests/Feature/AdminMcpInfrastructureTest.php
+docs/admin-mcp-coverage.md	123	144	R	Subscription and settings surfaces	routes/web.php | tests/Feature/AdminMcpSiteTest.php | tests/Feature/AdminMcpTelegramTest.php
+docs/admin-mcp-coverage.md	145	146	R	Framework storage endpoints	gap: historical artifacts unverified
+docs/admin-mcp-coverage.md	147	151	R	Subscription surfaces	routes/web.php
+docs/admin-mcp-coverage.md	152	157	R	Messaging actions	tests/Feature/AdminMcpTelegramTest.php
+docs/admin-mcp-coverage.md	158	160	R	Usage history and health endpoints	routes/web.php | gap: historical artifacts unverified
+docs/admin-mcp-coverage.md	161	177	R	Host and updater tools	tests/Feature/AdminMcpVpsTest.php | tests/Feature/AdminMcpUpgradeTest.php
+docs/admin-mcp-coverage.md	179	179	R	Call lookup	app/Mcp/AdminMcpCalls.php
+docs/admin-mcp-plan.md	1	3	R	Acceptance summary	gap: historical artifacts unverified
+docs/admin-mcp-plan.md	5	5	J	Remote administration approach	gap: human assessment
+docs/admin-mcp-plan.md	7	14	R	Dependency permissions inventory and integration prerequisites	composer.lock | routes/web.php | gap: historical artifacts unverified
+docs/admin-mcp-plan.md	16	21	E	Issuance authorization and filtered discovery	tests/Feature/AdminMcpTest.php
+docs/admin-mcp-plan.md	22	22	E	Member selection and write identity	tests/Feature/AdminMcpAssignmentTest.php
+docs/admin-mcp-plan.md	22	22	J	Resolve ambiguous member intent	gap: human assessment
+docs/admin-mcp-plan.md	24	28	E	Transport and tool placement	routes/ai.php | app/Mcp/AdminServer.php
+docs/admin-mcp-plan.md	30	36	E	Persistence pagination errors and replay	app/Mcp/AdminMcpCalls.php
+docs/admin-mcp-plan.md	38	38	E	Restricted retrieval and redaction	app/Mcp/AdminMcpAttachments.php
+docs/admin-mcp-plan.md	40	44	E	Member credential operations	tests/Feature/AdminMcpMemberTest.php
+docs/admin-mcp-plan.md	45	45	E	Entitlement changes	tests/Feature/AdminMcpPlanTest.php | tests/Feature/AdminMcpAssignmentTest.php
+docs/admin-mcp-plan.md	46	46	E	Settings and records	tests/Feature/AdminMcpSiteTest.php
+docs/admin-mcp-plan.md	47	47	E	Messaging management	tests/Feature/AdminMcpTelegramTest.php
+docs/admin-mcp-plan.md	48	48	E	Rules probes and certificates	tests/Feature/AdminMcpInfrastructureTest.php | tests/Feature/AdminMcpCertificateTest.php
+docs/admin-mcp-plan.md	49	49	E	Host deployment	tests/Feature/AdminMcpVpsTest.php | tests/Feature/AdminMcpNodeTest.php
+docs/admin-mcp-plan.md	50	50	E	Version rollout	tests/Feature/AdminMcpReleaseTest.php | tests/Feature/AdminMcpUpgradeTest.php
+docs/admin-mcp-plan.md	51	51	E	Queue controls	tests/Feature/AdminMcpHorizonTest.php
+docs/admin-mcp-plan.md	53	64	R	Web surface mapping	routes/web.php | app/Mcp/AdminServer.php
+docs/admin-mcp-plan.md	55	55	E	Creation and edit input parity	app/Mcp/AdminServer.php
+docs/admin-mcp-plan.md	65	66	R	Non-tool callers	routes/api.php | routes/web.php
+docs/admin-mcp-plan.md	68	70	E	Work ordering	gap: workflow trace needed
+docs/admin-mcp-plan.md	72	78	E	Batch dependencies and end-to-end gates	app/Mcp/AdminServer.php | gap: needs execution log
+docs/admin-mcp-plan.md	79	84	E	Driver parity and failure checks	scripts/test-pgsql.sh | tests/Feature/AdminMcpTest.php
+docs/admin-mcp-plan.md	85	87	E	Isolation rollout and evidence	gap: needs execution log
+docs/agent-handoff.md	1	7	R	Export formats and naming	tests/Feature/SubscriptionExportTest.php | tests/Feature/SubscriptionNodeNameTest.php
+docs/agent-handoff.md	9	9	R	Period quotas	tests/Feature/PlanManagementTest.php
+docs/agent-handoff.md	11	11	R	Link selection	tests/Feature/MemberSubscriptionTest.php
+docs/agent-handoff.md	13	13	R	UI release	tests/js/subscription-links.test.mjs | tests/js/color-contrast.test.mjs
+docs/agent-handoff.md	15	15	R	Format and encryption controls	tests/Feature/MemberSubscriptionTest.php
+docs/agent-handoff.md	17	17	R	Protocol input parity	tests/Feature/AdminMcpNodeTest.php
+docs/agent-handoff.md	19	21	R	Carrier attributes	tests/Feature/VpsManagementTest.php
+docs/agent-handoff.md	23	25	R	Member alerts and commands	tests/Feature/TelegramMemberMenuTest.php | tests/Feature/TelegramQuotaAlertTest.php
+docs/agent-handoff.md	27	29	R	Integration rollout	tests/Feature/AdminMcpTest.php | gap: private runtime evidence
+docs/agent-handoff.md	31	31	R	Upgrade tracking	tests/Feature/AdminMcpUpgradeTest.php
+docs/agent-handoff.md	33	33	R	Release registry	tests/Feature/AdminMcpReleaseTest.php
+docs/agent-handoff.md	35	35	R	Node deployment	tests/Feature/AdminMcpNodeTest.php
+docs/agent-handoff.md	37	37	R	Host tools	tests/Feature/AdminMcpVpsTest.php
+docs/agent-handoff.md	39	39	R	Queue actions	tests/Feature/AdminMcpHorizonTest.php
+docs/agent-handoff.md	41	41	R	Certificate actions	tests/Feature/AdminMcpCertificateTest.php
+docs/agent-handoff.md	43	43	R	Rules and probes	tests/Feature/AdminMcpInfrastructureTest.php
+docs/agent-handoff.md	45	45	R	Messaging tools	tests/Feature/AdminMcpTelegramTest.php
+docs/agent-handoff.md	47	47	R	Site tools	tests/Feature/AdminMcpSiteTest.php
+docs/agent-handoff.md	49	49	R	Group and history tools	tests/Feature/AdminMcpPlanTest.php
+docs/agent-handoff.md	51	51	R	Account changes	tests/Feature/AdminMcpMemberTest.php
+docs/agent-handoff.md	53	53	R	Plan binding	tests/Feature/AdminMcpAssignmentTest.php
+docs/agent-handoff.md	55	55	R	Access foundation	tests/Feature/AdminMcpTest.php
+docs/agent-handoff.md	57	57	R	Outbound settings	tests/Feature/NodeOutboundRulesTest.php
+docs/agent-handoff.md	59	59	R	Certificate rollout	tests/Feature/CertificateManagementTest.php
+docs/agent-handoff.md	61	62	R	Host deployment and list changes	gap: private runtime evidence
+docs/agent-handoff.md	63	63	R	Port range	tests/Feature/Hysteria2NodeTest.php
+docs/agent-handoff.md	64	64	R	Import	tests/Feature/GitHubReleaseSyncTest.php
+docs/agent-handoff.md	65	65	R	Routing integration	tests/Feature/NodeOutboundRulesTest.php
+docs/agent-handoff.md	66	72	R	Credential and template revisions	tests/Feature/MemberSubscriptionTest.php | tests/Feature/SubscriptionExportTest.php
+docs/agent-handoff.md	73	73	R	Dependency changes	composer.lock
+docs/agent-handoff.md	74	74	R	Local operations archive	gap: private runtime evidence
+docs/agent-handoff.md	75	75	R	Batch weighting	tests/Feature/NodeTrafficTest.php
+docs/agent-prompt.md	1	5	R	Prompt revision and branch context	gap: historical artifacts unverified
+docs/agent-prompt.md	7	20	E	Single task selection and status transitions	gap: workflow trace needed
+docs/agent-prompt.md	22	22	E	Stack constraints	composer.json
+docs/agent-prompt.md	24	24	E	Account provisioning and quotas	tests/Feature/AuthenticationTest.php | tests/Feature/MemberAssignmentTest.php
+docs/agent-prompt.md	26	26	E	Protocol limits	app/Enums/NodeProtocol.php
+docs/agent-prompt.md	28	30	E	Tooling and migration safeguards	AGENTS.md | pint.json
+docs/agent-prompt.md	32	32	J	Regression selection	gap: human assessment
+docs/agent-prompt.md	32	39	E	Verification publication and report fields	gap: workflow trace needed
+docs/agent-prompt.md	41	54	R	Alternative invocation examples	gap: historical artifacts unverified
+docs/agent-prompt.md	47	47	E	Dependency stop condition	gap: workflow trace needed
+docs/agent-prompt.md	56	58	J	Adequacy of completion evidence	gap: human assessment
+docs/design/kraken.DESIGN.md	1	7	J	Reference mood	gap: human assessment
+docs/design/kraken.DESIGN.md	8	99	R	Reference palette typography component metrics and shadows	gap: upstream version outside tree
+docs/design/kraken.DESIGN.md	101	110	E	Reference-only font shape and color restrictions differ from local theme	resources/css/app.css | gap: compare change set
+docs/design/kraken.DESIGN.md	112	125	R	Reference widths colors and example composition	gap: upstream version outside tree
+docs/design/kraken.DESIGN.md	125	125	E	Example dimensions and colors if adopted	gap: compare change set
+docs/design/logo.md	1	7	R	Asset origin and placement	public/images/nanmonee-logo.png | resources/views/layouts/app.blade.php
+docs/design/logo.md	9	13	R	Generation history	gap: historical artifacts unverified
+docs/design/logo.md	12	12	J	Likeness and composition intent	gap: human assessment
+docs/documentation.md	1	3	R	Handbook destination	.github/workflows/docs.yml
+docs/documentation.md	5	21	E	Preview build and navigation checks	gap: needs execution log
+docs/documentation.md	23	25	R	Publishing trigger	.github/workflows/docs.yml
+docs/documentation.md	27	29	J	Audience authorization	gap: human assessment
+docs/documentation.md	31	33	E	Pages setup and smoke test	.github/workflows/docs.yml | gap: needs execution log
+docs/documentation.md	35	35	E	Generated file exclusions	.gitignore
+docs/environment.md	1	12	E	Installation URL and cookie configuration	config/session.php
+docs/environment.md	13	18	R	Database and cache defaults	config/database.php
+docs/environment.md	15	17	E	Runtime credentials must match local services	gap: needs execution log
+docs/environment.md	20	20	E	Quoting and secret exclusion	.gitignore
+docs/environment.md	22	26	R	Storage and worker defaults	config/queue.php | config/horizon.php
+docs/environment.md	28	30	E	TLS routing	gap: needs execution log
+docs/environment.md	32	43	E	Migration startup sequence	gap: needs execution log
+docs/environment.md	45	59	E	Worker scheduler and reset commands	routes/console.php | gap: needs execution log
+docs/environment.md	61	61	R	Reset cadence	tests/Feature/AutomaticUsageResetTest.php
+docs/environment.md	63	67	E	Suite invocation	phpunit.xml
+docs/environment.md	69	69	R	Test isolation	phpunit.xml
+docs/environment.md	71	78	E	Formatting gate	pint.json
+docs/environment.md	73	73	R	Configured standard	pint.json
+docs/environment.md	80	82	R	Formatter effects and repository instructions	AGENTS.md
+docs/environment.md	84	86	R	IDE tooling dependency	composer.json
+docs/environment.md	88	94	E	Metadata generation and tracking	.gitignore | composer.json
+docs/environment.md	96	98	R	Backend compatibility	tests/Integration/ValkeyCompatibilityTest.php
+docs/environment.md	100	100	R	Dashboard authorization	tests/Feature/HorizonAccessTest.php
+docs/feature-selection.md	1	3	R	Decision date	gap: historical artifacts unverified
+docs/feature-selection.md	5	5	J	Sharing audience	gap: human assessment
+docs/feature-selection.md	7	16	E	Retained access and accounting features	tests/Feature/MemberAssignmentTest.php | tests/Feature/NodeTrafficTest.php
+docs/feature-selection.md	18	27	R	Removed product areas	routes/web.php | gap: historical artifacts unverified
+docs/feature-selection.md	29	31	R	Protocol scope revision	gap: historical artifacts unverified
+docs/feature-selection.md	33	40	E	Supported variants and exclusions	app/Enums/NodeProtocol.php
+docs/feature-selection.md	42	42	E	Protocol field isolation	tests/Feature/NodeManagementTest.php
+docs/feature-selection.md	44	44	E	Gate activation on real client matrix	gap: private runtime evidence
+docs/feature-selection.md	44	48	R	Integration status and task renumbering	app/Enums/NodeProtocol.php | gap: historical artifacts unverified
+docs/feature-selection.md	50	54	E	Account and entitlement features	tests/Feature/AuthenticationTest.php | tests/Feature/MemberAssignmentTest.php
+docs/feature-selection.md	55	60	E	Node delivery and accounting features	tests/Feature/NodeSyncTest.php | tests/Feature/NodeTrafficTest.php | tests/Feature/SubscriptionExportTest.php
+docs/feature-selection.md	61	64	E	Member administration and audit	tests/Feature/MemberManagementTest.php | tests/Feature/OperationHistoryTest.php
+docs/feature-selection.md	66	66	R	Implemented records	tests/Feature/OperationHistoryTest.php
+docs/feature-selection.md	68	70	E	Provisioning and excluded surfaces	routes/web.php | tests/Feature/AdminCommandTest.php
+docs/feature-selection.md	72	72	R	Messaging expansion	tests/Feature/TelegramBotTest.php
+docs/feature-selection.md	74	84	J	Illustrative quota templates	gap: human assessment
+docs/feature-selection.md	86	86	E	One allocation per member	tests/Feature/MemberAssignmentTest.php
+docs/feature-selection.md	87	89	E	Superseded copy and override requirement conflicts with live binding	tests/Feature/MemberAssignmentTest.php
+docs/feature-selection.md	90	93	E	Usage retention expiry limits and units	tests/Feature/MemberAssignmentTest.php | tests/Feature/PlanManagementTest.php
+docs/feature-selection.md	95	95	J	Suitability of proposed defaults	gap: human assessment
+docs/feature-selection.md	97	110	E	Calendar modes and clamping	tests/Feature/ResetCalendarTest.php
+docs/feature-selection.md	112	112	E	Business day and catch-up	tests/Feature/AutomaticUsageResetTest.php
+docs/feature-selection.md	112	112	R	Reported scheduler activation	gap: private runtime evidence
+docs/feature-selection.md	114	124	E	Reset isolation and audit	tests/Feature/ResetMemberUsageTest.php | tests/Feature/SiteResetSettingTest.php
+docs/feature-selection.md	126	136	E	Byte arithmetic and quota changes	tests/Feature/NodeTrafficTest.php | tests/Feature/MemberAssignmentTest.php
+docs/feature-selection.md	137	141	E	Authorization and credential invalidation	app/Services/NodeAccess.php | tests/Feature/MemberCredentialTest.php
+docs/feature-selection.md	143	143	E	Verify runtime revocation and reporting semantics	tests/Feature/NodeSyncTest.php | gap: external Go repository
+docs/feature-selection.md	143	143	J	Runtime timing uncertainty	gap: human assessment
+docs/feature-selection.md	145	145	E	Session and password controls	tests/Feature/AuthenticationTest.php
+docs/feature-selection.md	147	149	E	Shared shell	resources/views/layouts/app.blade.php
+docs/feature-selection.md	151	151	R	Visual choice	gap: historical artifacts unverified
+docs/feature-selection.md	153	164	E	Role-specific surfaces	routes/web.php | tests/Feature/MemberUsageTest.php
+docs/feature-selection.md	166	179	J	Proposed topology and storage placement	gap: human assessment
+docs/feature-selection.md	181	181	R	Implemented stack and historical baseline	composer.json | routes/console.php
+docs/feature-selection.md	181	181	E	Retain shared components	resources/views/layouts/app.blade.php
+docs/feature-selection.md	183	197	E	Version matrix and compatibility evidence	app/Enums/NodeProtocol.php | gap: external Go repository
+docs/feature-selection.md	199	207	R	Earlier choices and integration baseline	gap: historical artifacts unverified
+docs/feature-selection.md	209	209	J	Migration scope decision	gap: human assessment
+docs/feature-selection.md	209	209	E	Inventory retained data before migration	gap: needs execution log
+docs/feature-selection.md	211	213	R	Historical readiness estimate	gap: historical artifacts unverified
+docs/feature-selection.md	215	215	E	Separate counters	tests/Feature/NodeTrafficTest.php
+docs/feature-selection.md	216	216	E	Superseded individual override scenario	tests/Feature/MemberAssignmentTest.php
+docs/feature-selection.md	217	220	E	Reset and assignment races	tests/Feature/MemberAssignmentConcurrencyTest.php | tests/Feature/ResetCalendarTest.php
+docs/feature-selection.md	221	224	E	Access denial and restoration	tests/Feature/AuthenticationTest.php | tests/Feature/NodeSyncTest.php
+docs/feature-selection.md	225	225	E	Client checks and secret filtering	tests/Feature/SubscriptionExportTest.php | gap: private runtime evidence
+docs/feature-selection.md	226	226	E	Restore data	gap: needs execution log
+docs/feature-selection.md	228	250	R	Source references	gap: upstream version outside tree
+docs/go-node-development-plan.md	1	5	R	Branch and deployment decisions	gap: historical artifacts unverified
+docs/go-node-development-plan.md	7	16	E	Embedded runtime protocol and scope limits	app/Enums/NodeProtocol.php | gap: external Go repository
+docs/go-node-development-plan.md	18	34	R	Historical dependency and host baseline	gap: historical artifacts unverified | gap: external Go repository
+docs/go-node-development-plan.md	27	28	J	Toolchain preference	gap: human assessment
+docs/go-node-development-plan.md	36	42	E	Preflight checks	gap: workflow trace needed
+docs/go-node-development-plan.md	44	66	E	Runtime ownership and per-process identity	gap: external Go repository
+docs/go-node-development-plan.md	68	87	J	Suggested package layout and abstraction cost	gap: human assessment
+docs/go-node-development-plan.md	87	89	J	Patch necessity	gap: human assessment
+docs/go-node-development-plan.md	89	89	E	Reproducible source and patch checks	gap: external Go repository
+docs/go-node-development-plan.md	91	109	E	RPC types revisions and state transitions	gap: external Go repository
+docs/go-node-development-plan.md	111	117	E	Local authentication deadlines and writer exclusion	gap: external Go repository
+docs/go-node-development-plan.md	116	116	J	Status mapping choice	gap: human assessment
+docs/go-node-development-plan.md	119	127	E	Stable member identity and stream revocation	gap: external Go repository
+docs/go-node-development-plan.md	129	137	E	Snapshot atomicity and failure handling	gap: external Go repository
+docs/go-node-development-plan.md	139	148	E	Bidirectional counters and sampling	gap: external Go repository
+docs/go-node-development-plan.md	150	161	E	Panel wire contract and backend identification	routes/api.php | tests/Feature/NodeSyncTest.php
+docs/go-node-development-plan.md	163	166	J	Appropriate code sharing	gap: human assessment
+docs/go-node-development-plan.md	163	168	E	Historical profile integration points since restructured	tests/Feature/NodeManagementTest.php | tests/Feature/SubscriptionExportTest.php
+docs/go-node-development-plan.md	170	178	E	Polling handshake failures and startup	tests/Feature/NodeApiAuthenticationTest.php | tests/Feature/NodeCommunicationTest.php | gap: external Go repository
+docs/go-node-development-plan.md	180	194	E	Durable spool ownership size limits and recovery	gap: external Go repository
+docs/go-node-development-plan.md	182	182	R	Earlier queue design	patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/go-node-development-plan.md	196	196	E	Transactional receipts	app/Services/TrafficAccounting.php
+docs/go-node-development-plan.md	198	211	E	Initial runtime proof and scope exclusions	gap: external Go repository
+docs/go-node-development-plan.md	213	213	R	Integration milestone	gap: historical artifacts unverified
+docs/go-node-development-plan.md	215	220	E	Worker accounting and client trials	tests/Feature/NodeTrafficTest.php | gap: external Go repository
+docs/go-node-development-plan.md	222	227	E	QUIC identity checks	tests/Feature/Hysteria2NodeTest.php | gap: external Go repository
+docs/go-node-development-plan.md	229	234	E	Multiplexed session tests	tests/Feature/AnyTlsNodeTest.php | gap: external Go repository
+docs/go-node-development-plan.md	236	241	E	TUIC validation	tests/Feature/TuicNodeTest.php | gap: external Go repository
+docs/go-node-development-plan.md	243	250	E	Service matrix and exhaustion trials	gap: private runtime evidence
+docs/go-node-development-plan.md	252	269	E	Acceptance cases and evidence fields	gap: external Go repository | gap: private runtime evidence
+docs/go-node-development-plan.md	271	271	J	Reuse of test infrastructure	gap: human assessment
+docs/go-node-development-plan.md	273	273	E	Separate synthetic and live evidence	gap: needs execution log
+docs/go-node-development-plan.md	275	292	E	Build race checks and delivery sequence	gap: workflow trace needed | scripts/test-pgsql.sh
+docs/go-node-development-plan.md	293	293	J	Blocking issue assessment	gap: human assessment
+docs/go-node-development-plan.md	295	297	R	Archived prompt context	gap: historical artifacts unverified
+docs/go-node-development-plan.md	299	317	E	Baseline scope and source integrity	gap: external Go repository | gap: workflow trace needed
+docs/go-node-development-plan.md	319	337	E	RPC synchronization revocation and client trials	gap: external Go repository
+docs/go-node-development-plan.md	338	341	J	Implementation discretion and escalation	gap: human assessment
+docs/go-node-development-plan.md	342	351	E	Evidence submission and task boundaries	gap: workflow trace needed
+docs/n11-panel-enhancements-plan.md	1	5	R	Planning context	gap: historical artifacts unverified
+docs/n11-panel-enhancements-plan.md	7	9	E	Optional rates	tests/Feature/Hysteria2NodeTest.php
+docs/n11-panel-enhancements-plan.md	10	10	E	Default status filter	tests/Feature/NodeManagementTest.php
+docs/n11-panel-enhancements-plan.md	11	11	E	Entitlement display	tests/Feature/MemberManagementTest.php
+docs/n11-panel-enhancements-plan.md	12	14	E	Live plan linkage	tests/Feature/MemberAssignmentTest.php
+docs/n11-panel-enhancements-plan.md	16	39	E	Protocol-specific rates and renderer mapping	tests/Feature/Hysteria2NodeTest.php | tests/Feature/SubscriptionExportTest.php
+docs/n11-panel-enhancements-plan.md	41	56	E	Filter persistence and empty states	tests/Feature/NodeManagementTest.php
+docs/n11-panel-enhancements-plan.md	58	76	E	Plan and localized expiry display	tests/Feature/MemberManagementTest.php
+docs/n11-panel-enhancements-plan.md	78	86	E	Remove override columns and migrate bindings	tests/Feature/MemberAssignmentTest.php
+docs/n11-panel-enhancements-plan.md	86	86	J	Destructive migration risk assessment	gap: human assessment
+docs/n11-panel-enhancements-plan.md	87	103	E	Live update propagation and validation	tests/Feature/MemberAssignmentTest.php | tests/Feature/PlanManagementTest.php | app/Services/NodeAccess.php
+docs/node-grpc-research.md	1	5	R	Research baseline	gap: historical artifacts unverified
+docs/node-grpc-research.md	7	15	J	Feasibility ranking	gap: human assessment
+docs/node-grpc-research.md	13	13	R	Standalone interface limitations	gap: upstream version outside tree
+docs/node-grpc-research.md	17	59	R	Prior approach versions RPC capabilities and retained history	gap: upstream version outside tree
+docs/node-grpc-research.md	61	61	J	Event loss inference	gap: human assessment
+docs/node-grpc-research.md	61	61	R	Stress test omitted	gap: historical artifacts unverified
+docs/node-grpc-research.md	63	63	E	Persistent checkpoints without counter clearing	gap: external Go repository
+docs/node-grpc-research.md	63	67	R	Counter behavior and session limitations	gap: upstream version outside tree
+docs/node-grpc-research.md	69	69	E	Coordinated connection and authorization changes	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/node-grpc-research.md	69	69	R	Previous revocation implementation	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/node-grpc-research.md	71	84	R	Protocol identity implementation survey	gap: upstream version outside tree
+docs/node-grpc-research.md	84	84	J	Risk from changing session indexes	gap: human assessment
+docs/node-grpc-research.md	84	84	E	Port regression cases to updated dependencies	gap: external Go repository
+docs/node-grpc-research.md	86	98	R	Inbound and prerelease capability comparison	gap: upstream version outside tree
+docs/node-grpc-research.md	100	114	J	Proposed embedded architecture	gap: human assessment
+docs/node-grpc-research.md	116	121	E	Adapter tracking durable accounting and sync duties	gap: external Go repository
+docs/node-grpc-research.md	123	123	R	Tracking extension point	gap: upstream version outside tree
+docs/node-grpc-research.md	125	129	J	Restart tradeoff and interface choice	gap: human assessment
+docs/node-grpc-research.md	131	137	E	Proposed RPC semantics and independent queue	gap: external Go repository
+docs/node-grpc-research.md	139	139	J	Remote control scope	gap: human assessment
+docs/node-grpc-research.md	141	146	E	Preserve panel authority	app/Services/NodeAccess.php | app/Services/TrafficAccounting.php
+docs/node-grpc-research.md	147	150	E	Adapter migration and compatibility checks	routes/api.php | tests/Feature/SubscriptionExportTest.php | gap: compare change set
+docs/node-grpc-research.md	152	156	J	Maintenance burden and prototype choice	gap: human assessment
+docs/node-grpc-research.md	158	164	E	Real client revocation replay and race gates	gap: external Go repository | gap: private runtime evidence
+docs/node-grpc-research.md	166	166	J	Push transport scope	gap: human assessment
+docs/node-grpc-research.md	166	166	R	Current transport timing basis	routes/api.php
+docs/node-grpc-research.md	168	179	R	Research sources and limitations	gap: upstream version outside tree
+docs/node-integration.md	1	19	R	Initial versions and protocol decisions	gap: historical artifacts unverified
+docs/node-integration.md	21	23	J	Selection rationale	gap: human assessment
+docs/node-integration.md	25	25	E	Shared eligibility and credentials	tests/Feature/SubscriptionExportTest.php
+docs/node-integration.md	27	40	R	Client capability comparison	gap: upstream version outside tree
+docs/node-integration.md	37	37	E	Binary import checks	gap: private runtime evidence
+docs/node-integration.md	38	38	E	Common credential rotation	tests/Feature/MemberCredentialTest.php
+docs/node-integration.md	42	49	E	Patch scope and per-user revocation	patches/xboard-node-v1.13/0003-enforce-access.patch | patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/node-integration.md	51	62	E	Historical wire and credential requirements	routes/api.php | tests/Feature/NodeApiAuthenticationTest.php
+docs/node-integration.md	64	75	R	Implemented controls and original upstream gaps	patches/xboard-node-v1.13/0003-enforce-access.patch | patches/xboard-node-v1.13/0002-reliable-traffic.patch | gap: historical artifacts unverified
+docs/node-integration.md	77	79	R	Reporting milestone	patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/node-integration.md	81	85	E	Durable replay and transactional deduplication	patches/xboard-node-v1.13/0002-reliable-traffic.patch | tests/Feature/NodeTrafficTest.php
+docs/node-integration.md	87	87	R	Maintenance decision	gap: historical artifacts unverified
+docs/node-integration.md	89	97	E	Handshake accounting revocation and build checks	gap: private runtime evidence
+docs/node-integration.md	99	115	R	Historical selection and sources	gap: upstream version outside tree
+docs/reports/n1-full-review-fixes.md	1	5	R	Review baseline	gap: historical artifacts unverified
+docs/reports/n1-full-review-fixes.md	7	7	R	Legacy iteration fix	tests/Feature/NodeRebuildCommandTest.php
+docs/reports/n1-full-review-fixes.md	8	8	R	Request identity checks	tests/Feature/NodeApiAuthenticationTest.php
+docs/reports/n1-full-review-fixes.md	9	9	R	Installer interpreter	app/Services/NodeInstallScript.php
+docs/reports/n1-full-review-fixes.md	10	11	R	Persistence and negative test changes	gap: external Go repository
+docs/reports/n1-full-review-fixes.md	12	12	R	Service template	app/Services/NodeInstallScript.php
+docs/reports/n1-full-review-fixes.md	14	24	R	Results release and exclusions	gap: private runtime evidence | gap: historical artifacts unverified
+docs/reports/n1-review.md	1	5	R	Deployment baseline	gap: private runtime evidence
+docs/reports/n1-review.md	7	11	R	Service instance regression	gap: external Go repository
+docs/reports/n1-review.md	13	15	R	Reserved control ports	app/Services/NodeInstallScript.php
+docs/reports/n1-review.md	17	19	R	IPv6 copy syntax	tests/Feature/NodeDeploymentTest.php
+docs/reports/n1-review.md	21	25	R	Model metadata update	app/Models/Node.php
+docs/reports/n1-review.md	27	42	R	Runtime restore and test limitations	gap: private runtime evidence
+docs/reports/n1-review.md	44	44	J	Release assessment	gap: human assessment
+docs/reports/t43-review.md	1	8	R	Review method	gap: historical artifacts unverified
+docs/reports/t43-review.md	9	9	J	Load assumptions	gap: human assessment
+docs/reports/t43-review.md	10	10	R	Workspace preservation	gap: historical artifacts unverified
+docs/reports/t43-review.md	12	17	R	Certificate reload behavior	gap: external Go repository
+docs/reports/t43-review.md	18	18	J	Revocation impact	gap: human assessment
+docs/reports/t43-review.md	20	23	R	Session tracking	gap: external Go repository
+docs/reports/t43-review.md	24	24	J	Stale access risk	gap: human assessment
+docs/reports/t43-review.md	26	29	R	Deployment storage repair	gap: private runtime evidence
+docs/reports/t43-review.md	30	30	J	Rollback risk	gap: human assessment
+docs/reports/t43-review.md	32	37	R	Credential remapping fix	gap: external Go repository
+docs/reports/t43-review.md	38	38	J	Session risk	gap: human assessment
+docs/reports/t43-review.md	40	43	R	Callback race repair	gap: external Go repository
+docs/reports/t43-review.md	44	44	J	Resource impact	gap: human assessment
+docs/reports/t43-review.md	46	49	R	Failed snapshot retry	gap: external Go repository
+docs/reports/t43-review.md	50	50	J	Authorization impact	gap: human assessment
+docs/reports/t43-review.md	52	55	R	Protocol lock	gap: external Go repository
+docs/reports/t43-review.md	56	56	J	Listener inconsistency risk	gap: human assessment
+docs/reports/t43-review.md	58	61	R	Manifest repair	gap: external Go repository
+docs/reports/t43-review.md	62	62	J	Provenance confidence	gap: human assessment
+docs/reports/t43-review.md	64	72	J	Tradeoffs and exclusions	gap: human assessment
+docs/reports/t43-review.md	66	72	R	Chosen implementation and preservation record	gap: external Go repository | gap: private runtime evidence
+docs/reports/t43-review.md	74	95	R	Verification deployment and test omissions	gap: private runtime evidence
+docs/reports/t43-review.md	97	97	J	Release verdict	gap: human assessment
+docs/reports/t43-review.md	99	99	R	Unchecked cases	gap: historical artifacts unverified
+docs/roadmap.md	1	11	R	Recent changes	tests/Feature/SubscriptionExportTest.php | tests/Feature/PlanManagementTest.php
+docs/roadmap.md	13	13	J	Product audience	gap: human assessment
+docs/roadmap.md	13	13	E	Restricted provisioning	routes/web.php
+docs/roadmap.md	15	15	E	Task count and dependency order	gap: workflow trace needed
+docs/roadmap.md	17	25	R	Deployment and feature baseline	gap: private runtime evidence | tests/Feature/Hysteria2NodeTest.php | tests/Feature/MemberSubscriptionTest.php
+docs/roadmap.md	27	35	R	Account foundation	tests/Feature/AuthenticationTest.php | tests/Feature/MemberManagementTest.php
+docs/roadmap.md	36	43	R	Entitlement milestones	tests/Feature/MemberAssignmentTest.php | tests/Feature/ResetCalendarTest.php | tests/Feature/AccessGroupBindingTest.php
+docs/roadmap.md	44	52	R	Node milestones	tests/Feature/NodeSyncTest.php | tests/Feature/NodeTrafficTest.php
+docs/roadmap.md	53	61	R	Client and operations milestones	tests/Feature/SubscriptionExportTest.php | tests/Feature/OperationHistoryTest.php | gap: historical artifacts unverified
+docs/roadmap.md	62	73	R	Protocol and account follow-up	app/Enums/NodeProtocol.php | tests/Feature/AuthenticationTest.php | gap: historical artifacts unverified
+docs/roadmap.md	75	78	E	Product exclusions	routes/web.php
+docs/roadmap.md	79	82	E	Binding units limits and retention	tests/Feature/MemberAssignmentTest.php | tests/Feature/PlanManagementTest.php
+docs/roadmap.md	83	85	E	Reset calendar defaults	tests/Feature/ResetCalendarTest.php | tests/Feature/AutomaticUsageResetTest.php
+docs/roadmap.md	86	88	E	Platform and protocol constraints	composer.json | app/Enums/NodeProtocol.php
+docs/roadmap.md	87	87	R	Historical backend pin	gap: historical artifacts unverified
+docs/roadmap.md	89	89	J	Migration uncertainty	gap: human assessment
+docs/roadmap.md	91	99	E	Task states naming selection and scope	gap: workflow trace needed
+docs/roadmap.md	99	99	J	Necessary scope	gap: human assessment
+docs/roadmap.md	101	146	R	Early task statuses dependencies and past runs	gap: historical artifacts unverified
+docs/roadmap.md	105	105	E	Template CRUD and authorization	tests/Feature/PlanManagementTest.php
+docs/roadmap.md	106	106	E	Defaults	tests/Feature/SiteResetSettingTest.php
+docs/roadmap.md	107	107	E	Assignment lifecycle	tests/Feature/MemberAssignmentTest.php
+docs/roadmap.md	108	108	E	Manual reset	tests/Feature/ResetMemberUsageTest.php
+docs/roadmap.md	109	109	E	Scheduled reset	tests/Feature/AutomaticUsageResetTest.php
+docs/roadmap.md	110	110	E	Personal totals	tests/Feature/MemberUsageTest.php
+docs/roadmap.md	116	117	E	Group visibility	tests/Feature/AccessGroupBindingTest.php
+docs/roadmap.md	119	119	E	Protocol validation	tests/Feature/NodeManagementTest.php
+docs/roadmap.md	120	120	E	Credential controls	tests/Feature/MemberCredentialTest.php
+docs/roadmap.md	121	121	E	Node authentication	tests/Feature/NodeApiAuthenticationTest.php
+docs/roadmap.md	122	122	E	Snapshot permissions	tests/Feature/NodeSyncTest.php
+docs/roadmap.md	128	128	E	Reliable ingestion	tests/Feature/NodeTrafficTest.php
+docs/roadmap.md	129	129	E	Revocation and recovery	tests/Feature/NodeSyncTest.php
+docs/roadmap.md	130	130	E	Heartbeats	tests/Feature/NodeCommunicationTest.php
+docs/roadmap.md	131	131	E	Historical totals	tests/Feature/TrafficHistoryTest.php
+docs/roadmap.md	132	133	E	Export and link behavior	tests/Feature/SubscriptionExportTest.php | tests/Feature/MemberSubscriptionTest.php
+docs/roadmap.md	139	139	E	Announcement controls	tests/Feature/AnnouncementManagementTest.php
+docs/roadmap.md	140	140	E	Client guidance	tests/Feature/ClientGuideTest.php
+docs/roadmap.md	141	141	E	Audit visibility	tests/Feature/OperationHistoryTest.php
+docs/roadmap.md	142	142	E	Scheduler activation	routes/console.php
+docs/roadmap.md	143	143	E	Backup restoration	gap: needs execution log
+docs/roadmap.md	144	144	E	Startup data	tests/Feature/NodeDeploymentTest.php
+docs/roadmap.md	145	145	E	Driver compatibility	scripts/test-pgsql.sh | tests/Integration/ValkeyCompatibilityTest.php
+docs/roadmap.md	148	163	R	Protocol delivery and withdrawn scope	app/Enums/NodeProtocol.php | gap: historical artifacts unverified
+docs/roadmap.md	156	156	E	Allowlist	app/Enums/NodeProtocol.php
+docs/roadmap.md	157	157	E	Hysteria contract	tests/Feature/Hysteria2NodeTest.php
+docs/roadmap.md	158	158	E	TLS contract	tests/Feature/AnyTlsNodeTest.php
+docs/roadmap.md	159	159	E	TUIC contract	tests/Feature/TuicNodeTest.php
+docs/roadmap.md	165	187	R	Release and runtime milestone history	gap: external Go repository | gap: historical artifacts unverified
+docs/roadmap.md	169	170	E	Release rehearsal and live matrix	gap: needs execution log
+docs/roadmap.md	178	183	E	Runtime control and cross-protocol isolation	gap: external Go repository
+docs/roadmap.md	185	186	E	Patch correctness and build provenance	gap: external Go repository
+docs/roadmap.md	189	206	R	Messaging and review history	tests/Feature/TelegramBotTest.php | gap: historical artifacts unverified
+docs/roadmap.md	195	195	E	Bot delivery controls	tests/Feature/TelegramBotTest.php
+docs/roadmap.md	196	196	E	Personal consent	tests/Feature/TelegramBindingTest.php
+docs/roadmap.md	197	197	E	Destination permissions	tests/Feature/TelegramChatTest.php
+docs/roadmap.md	198	198	E	Daily totals	tests/Feature/TelegramUsageTest.php
+docs/roadmap.md	199	199	E	Publication dispatch	tests/Feature/TelegramAnnouncementTest.php
+docs/roadmap.md	200	200	E	Live release gates	gap: needs execution log
+docs/roadmap.md	208	225	R	Host rollout record	tests/Feature/VpsManagementTest.php | tests/Feature/VpsNetworkTest.php | gap: historical artifacts unverified
+docs/roadmap.md	216	216	E	Migration and host constraints	tests/Feature/VpsManagementTest.php | tests/Feature/NodeRebuildCommandTest.php
+docs/roadmap.md	217	217	E	Instance isolation	tests/Feature/NodeDeploymentTest.php
+docs/roadmap.md	218	218	E	Legacy interface removal	routes/api.php
+docs/roadmap.md	219	219	E	Rebuild verification	gap: needs execution log
+docs/roadmap.md	225	225	E	Network metrics	tests/Feature/VpsNetworkTest.php
+docs/roadmap.md	227	244	R	Telemetry deployment and testing history	tests/Feature/SystemStatusApiTest.php | tests/Feature/UpdaterApiTest.php | gap: historical artifacts unverified
+docs/roadmap.md	229	229	E	Telemetry delivery exclusions	gap: compare change set
+docs/roadmap.md	233	233	E	Reporting and upgrades	tests/Feature/SystemStatusApiTest.php | tests/Feature/UpdaterApiTest.php
+docs/roadmap.md	242	242	E	Registry defaults	config/node-release.php
+docs/roadmap.md	243	243	E	Audit width	tests/Feature/OperationActionWidthTest.php
+docs/roadmap.md	244	244	E	Database matrix	scripts/test-pgsql.sh
+docs/roadmap.md	246	270	R	UI subscription accounting and infrastructure history	gap: historical artifacts unverified
+docs/roadmap.md	250	250	E	Responsive disclosure	tests/js/navigation.test.mjs
+docs/roadmap.md	256	256	E	Template outputs	tests/Feature/SubscriptionExportTest.php
+docs/roadmap.md	262	262	E	Weighted accounting	tests/Feature/NodeTrafficTest.php
+docs/roadmap.md	268	268	E	Credential renewal	tests/Feature/MemberCredentialTest.php
+docs/roadmap.md	269	270	E	Routing and probes	tests/Feature/NodeOutboundRulesTest.php | tests/Feature/ProbeTargetTest.php
+docs/roadmap.md	272	288	R	Certificate and binding milestones	tests/Feature/CertificateManagementTest.php | tests/Feature/MemberAssignmentTest.php
+docs/roadmap.md	276	276	E	Issuance and renewal	tests/Feature/CertificateManagementTest.php | tests/Feature/CertificateRenewalTest.php
+docs/roadmap.md	285	285	E	Rate bounds and field omission	tests/Feature/Hysteria2NodeTest.php
+docs/roadmap.md	286	286	E	Filter defaults	tests/Feature/NodeManagementTest.php
+docs/roadmap.md	287	287	E	Member columns	tests/Feature/MemberManagementTest.php
+docs/roadmap.md	288	288	E	Live inheritance	tests/Feature/MemberAssignmentTest.php
+docs/roadmap.md	290	299	R	Detection milestones	tests/Feature/VpsUnlockTest.php | gap: external Go repository
+docs/roadmap.md	297	297	E	Task dispatch and visibility	tests/Feature/VpsUnlockTest.php
+docs/roadmap.md	298	298	E	Probe build	gap: external Go repository
+docs/roadmap.md	299	299	E	End-to-end service detection	gap: private runtime evidence
+docs/roadmap.md	301	312	R	Tool rollout and acceptance	tests/Feature/AdminMcpTest.php | gap: private runtime evidence
+docs/roadmap.md	314	324	R	Messaging and access changes	tests/Feature/TelegramMemberMenuTest.php | tests/Feature/AdminMcpTest.php
+docs/roadmap.md	318	318	E	Threshold warnings	tests/Feature/TelegramQuotaAlertTest.php
+docs/roadmap.md	319	319	E	Expiry deduplication	tests/Feature/TelegramExpiryReminderTest.php
+docs/roadmap.md	320	320	E	Private menu	tests/Feature/TelegramMemberMenuTest.php
+docs/roadmap.md	321	321	E	Binding feedback	tests/Feature/TelegramBindingTest.php
+docs/roadmap.md	322	322	E	Carrier metadata	tests/Feature/VpsManagementTest.php
+docs/roadmap.md	324	324	E	Token lifetime rules	tests/Feature/AdminMcpTest.php
+docs/roadmap.md	326	337	E	Plan administration validation and audit	tests/Feature/PlanManagementTest.php
+docs/roadmap.md	338	338	E	Documentation delivery	gap: workflow trace needed
+docs/roadmap.md	340	340	E	Example plan acceptance	tests/Feature/PlanManagementTest.php
+docs/roadmap.md	342	346	E	Group and binding constraints	tests/Feature/MemberAssignmentTest.php
+docs/roadmap.md	347	348	E	Reset continuity	tests/Feature/ResetCalendarTest.php | tests/Feature/SiteResetSettingTest.php
+docs/roadmap.md	349	351	E	Isolation credential and export checks	tests/Feature/MemberCredentialTest.php | tests/Feature/SubscriptionExportTest.php | gap: private runtime evidence
+docs/roadmap.md	352	356	E	Replay concurrent writes access and totals	tests/Feature/NodeTrafficTest.php | tests/Feature/NodeSyncTest.php | tests/Feature/TrafficHistoryTest.php
+docs/roadmap.md	357	357	E	Audit writes	tests/Feature/OperationHistoryTest.php
+docs/roadmap.md	358	358	E	Deployment isolation	gap: needs execution log
+docs/roadmap.md	360	363	E	Selection and status steps	gap: workflow trace needed
+docs/roadmap.md	364	365	J	Style scope and usability	gap: human assessment
+docs/roadmap.md	366	369	E	Migration checks completion and commit discipline	gap: workflow trace needed | pint.json
+docs/roadmap.md	367	367	J	Regression adequacy	gap: human assessment
+docs/roadmap.md	371	388	R	Initial delivery log	gap: historical artifacts unverified
+docs/roadmap.md	389	416	R	Account protocol and deployment chronology	gap: historical artifacts unverified
+docs/roadmap.md	417	436	R	Runtime and host chronology	gap: external Go repository | gap: historical artifacts unverified
+docs/roadmap.md	437	449	R	Subsequent panel milestones	gap: historical artifacts unverified
+docs/superpowers/plans/2026-11-30-github-release-sync.md	1	3	E	Execution method	gap: workflow trace needed
+docs/superpowers/plans/2026-11-30-github-release-sync.md	5	7	E	Feature scope and integration points	tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/plans/2026-11-30-github-release-sync.md	9	11	R	Stack and design reference	composer.json | gap: historical artifacts unverified
+docs/superpowers/plans/2026-11-30-github-release-sync.md	13	18	E	Source inclusion and nonmutation	tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/plans/2026-11-30-github-release-sync.md	19	20	E	Formatting and change isolation	pint.json | gap: compare change set
+docs/superpowers/plans/2026-11-30-github-release-sync.md	22	48	E	Pagination digest validation failure handling and repeatability	tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/plans/2026-11-30-github-release-sync.md	50	66	E	Administrator route feedback and duplicate requests	routes/web.php | tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/plans/2026-11-30-github-release-sync.md	68	81	E	Documentation verification and delivery	scripts/test-pgsql.sh | gap: workflow trace needed
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	1	3	E	Execution method	gap: workflow trace needed
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	5	7	E	Feature scope and integration points	tests/Feature/Hysteria2NodeTest.php
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	9	11	R	Stack and design reference	composer.json | gap: historical artifacts unverified
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	13	17	E	Single optional bounded range and exclusions	tests/Feature/Hysteria2NodeTest.php
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	18	19	E	Commit isolation and quality gates	pint.json | scripts/test-pgsql.sh | gap: compare change set
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	21	47	E	Invalid write suppression clearing and form state	tests/Feature/Hysteria2NodeTest.php
+docs/superpowers/plans/2026-11-30-hysteria2-port-hopping-form.md	49	60	E	Regression and deployment checks	scripts/test-pgsql.sh | gap: needs execution log
+docs/superpowers/plans/2026-12-01-certificate-management.md	1	3	E	Execution method	gap: workflow trace needed
+docs/superpowers/plans/2026-12-01-certificate-management.md	5	7	E	Feature scope and integration points	tests/Feature/ManagedCertificateSyncTest.php | gap: external Go repository
+docs/superpowers/plans/2026-12-01-certificate-management.md	9	11	R	Stack and design reference	composer.json | gap: historical artifacts unverified
+docs/superpowers/plans/2026-12-01-certificate-management.md	13	15	E	Preserve unrelated changes	gap: compare change set
+docs/superpowers/plans/2026-12-01-certificate-management.md	16	16	E	Protocol compatibility	tests/Feature/ManagedCertificateSyncTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	17	17	E	Secret handling	tests/Feature/CertificateMaterialTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	18	18	E	Renewal cadence	tests/Feature/CertificateRenewalTest.php | routes/console.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	19	20	E	Tooling and evidence requirements	scripts/test-pgsql.sh | gap: workflow trace needed
+docs/superpowers/plans/2026-12-01-certificate-management.md	22	25	E	Chain and wildcard validation	tests/Feature/CertificateMaterialTest.php | tests/Feature/CertificateConstraintTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	26	26	E	DNS failure cleanup	tests/Feature/CertificateIssuanceTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	27	27	E	Failed persistence retains state	gap: external Go repository
+docs/superpowers/plans/2026-12-01-certificate-management.md	28	28	E	Reject incompatible modes	tests/Feature/ManagedCertificateSyncTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	30	50	E	Model upload generation and encryption	tests/Feature/CertificateManagementTest.php | tests/Feature/CertificateMaterialTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	52	69	E	DNS issuance and scheduling	tests/Feature/CertificateIssuanceTest.php | tests/Feature/CertificateRenewalTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	71	86	E	Authorization audit and binding UI	tests/Feature/CertificateManagementTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	88	101	E	Capability negotiation and trust flags	tests/Feature/ManagedCertificateSyncTest.php | tests/Feature/SubscriptionExportTest.php
+docs/superpowers/plans/2026-12-01-certificate-management.md	103	118	E	Atomic certificate storage	gap: external Go repository
+docs/superpowers/plans/2026-12-01-certificate-management.md	120	133	E	Worker installation and reload ordering	gap: external Go repository
+docs/superpowers/plans/2026-12-01-certificate-management.md	135	145	E	Live integration and release gates	gap: needs execution log
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	1	3	E	Execution method	gap: workflow trace needed
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	5	5	J	Interaction quality	gap: human assessment
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	5	7	E	Feature scope and integration points	resources/css/app.css | tests/js/subscription-links.test.mjs
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	9	11	R	Stack and design reference	composer.json | gap: historical artifacts unverified
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	13	16	E	Dependency route and tooling constraints	gap: compare change set | AGENTS.md
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	17	17	E	Responsive and accessibility preservation	resources/css/app.css | tests/js/navigation.test.mjs
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	18	18	E	Observable permission wait	tests/js/subscription-links.test.mjs
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	20	23	E	Contrast thresholds	tests/js/color-contrast.test.mjs
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	24	25	E	Rejection selection and retry	tests/js/subscription-links.test.mjs
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	26	26	E	Touch size and overflow	resources/css/app.css
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	28	43	E	Token sizing wrapping and regression gates	tests/js/color-contrast.test.mjs | resources/css/app.css
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	39	43	R	Recorded CSS task completion	tests/js/color-contrast.test.mjs | gap: historical artifacts unverified
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	45	58	E	Shared state transitions and asynchronous checks	tests/js/subscription-links.test.mjs
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	54	58	R	Recorded copy task completion	tests/js/subscription-links.test.mjs | gap: historical artifacts unverified
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	60	70	E	Build browser verification and cleanup	scripts/test-pgsql.sh | gap: needs execution log
+docs/superpowers/plans/2026-12-11-ui-accessibility-refinement.md	68	70	R	Recorded verification completion	gap: historical artifacts unverified
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	1	3	R	Design date	gap: historical artifacts unverified
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	5	9	E	Manual privileged import only	routes/web.php | tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	11	13	J	Selection policy rationale	gap: human assessment
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	13	13	E	Import all missing entries	tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	15	23	E	Source version artifacts timeout and persistence constraints	config/node-release.php | app/Services/GitHubReleaseSync.php
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	18	18	R	Release channel context	gap: historical artifacts unverified
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	25	27	E	Route protection and result feedback	tests/Feature/GitHubReleaseSyncTest.php
+docs/superpowers/specs/2026-11-30-github-release-sync-design.md	29	31	E	HTTP fixture and regression checks	tests/Feature/GitHubReleaseSyncTest.php | scripts/test-pgsql.sh
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	1	3	R	Decision date	gap: historical artifacts unverified
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	5	11	E	Optional range through existing field	tests/Feature/Hysteria2NodeTest.php
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	11	11	R	Existing range storage	app/Models/Node.php
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	13	17	E	Null range validation and protocol exclusion	tests/Feature/Hysteria2NodeTest.php
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	18	18	E	External forwarding prerequisite and hint	tests/Feature/NodeDeploymentTest.php | gap: needs execution log
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	19	19	E	Renderer and agent freeze	gap: compare change set
+docs/superpowers/specs/2026-11-30-hysteria2-port-hopping-form-design.md	21	23	E	Regression and publication	tests/Feature/Hysteria2NodeTest.php | gap: needs execution log
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	1	3	R	Design context	gap: historical artifacts unverified
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	5	8	E	Protocol eligibility	tests/Feature/ManagedCertificateSyncTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	9	10	E	Issuance and scheduling	tests/Feature/CertificateManagementTest.php | tests/Feature/CertificateRenewalTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	11	12	E	Secret isolation and domain validation	tests/Feature/CertificateMaterialTest.php | tests/Feature/CertificateConstraintTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	13	13	E	Trust behavior	tests/Feature/SubscriptionExportTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	13	13	R	Trust store assumption	gap: upstream version outside tree
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	15	20	J	Lifecycle ownership and rejected alternatives	gap: human assessment
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	17	17	E	Protected panel distribution	tests/Feature/ManagedCertificateSyncTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	20	20	E	Preserve file mode	tests/Feature/ManagedCertificateSyncTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	22	28	E	Storage references and upload validity	tests/Feature/CertificateManagementTest.php | tests/Feature/CertificateMaterialTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	30	32	E	DNS challenge lifecycle	tests/Feature/CertificateIssuanceTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	34	49	E	Mode payload capability and revision rules	tests/Feature/ManagedCertificateSyncTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	51	51	E	Validate and atomically install before acknowledgement	gap: external Go repository
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	53	55	E	Administration surfaces	tests/Feature/CertificateManagementTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	57	57	E	Limit client certificate metadata	tests/Feature/SubscriptionExportTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	59	61	E	PHP regression matrix	tests/Feature/CertificateMaterialTest.php
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	62	62	E	Agent tests	gap: external Go repository
+docs/superpowers/specs/2026-12-01-certificate-management-design.md	63	65	E	Cross-system verification and commit isolation	scripts/test-pgsql.sh | gap: needs execution log
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	1	5	J	Improvement objective	gap: human assessment
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	5	5	R	Starting revision	gap: historical artifacts unverified
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	7	11	E	Preserve stack routes and accessibility	resources/css/app.css | gap: compare change set
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	12	18	J	Decision latitude and alternative tradeoffs	gap: human assessment
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	20	22	E	Contrast targets	tests/js/color-contrast.test.mjs
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	23	24	E	Pending state and fallback	tests/js/subscription-links.test.mjs
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	25	26	E	Pointer dimensions and text wrapping	resources/css/app.css
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	28	30	E	Static color checks	tests/js/color-contrast.test.mjs
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	31	31	E	Async interaction checks	tests/js/subscription-links.test.mjs
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	32	34	E	Build and browser exercise	package.json | gap: needs execution log
+docs/superpowers/specs/2026-12-11-ui-accessibility-refinement-design.md	36	38	E	Temporary resource removal	gap: needs execution log
+docs/t27-investigation-handoff.md	1	11	R	Split header diagnosis and patch	patches/xboard-node-v1.13/0004-vision-split-header.patch
+docs/t27-investigation-handoff.md	13	28	R	Host reproduction	gap: private runtime evidence
+docs/t27-investigation-handoff.md	30	37	R	Fragmentation regression	patches/xboard-node-v1.13/0004-vision-split-header.patch | gap: historical artifacts unverified
+docs/t27-investigation-handoff.md	39	49	R	Fixed build and trials	patches/xboard-node-v1.13/build-vision.1.json | gap: private runtime evidence
+docs/t27-investigation-handoff.md	51	53	R	Separate oversized write finding	gap: historical artifacts unverified
+docs/t27-investigation-handoff.md	55	59	R	Version pins	patches/xboard-node-v1.13/build-vision.1.json
+docs/t27-investigation-handoff.md	61	67	R	Environment and cleanup	gap: private runtime evidence
+docs/telegram-bot-plan.md	1	3	R	Planning status	gap: historical artifacts unverified
+docs/telegram-bot-plan.md	5	5	E	Site bot and member linkage	tests/Feature/TelegramBotTest.php | tests/Feature/TelegramBindingTest.php
+docs/telegram-bot-plan.md	7	21	R	Bot group permissions and platform baseline	gap: private runtime evidence
+docs/telegram-bot-plan.md	17	17	E	Recheck callback before use	gap: needs execution log
+docs/telegram-bot-plan.md	23	23	E	Sensitive configuration handling	.gitignore
+docs/telegram-bot-plan.md	23	23	R	Environment exclusion	.gitignore
+docs/telegram-bot-plan.md	25	35	E	Role actions and exclusions	tests/Feature/TelegramBotTest.php | tests/Feature/TelegramChatTest.php
+docs/telegram-bot-plan.md	37	44	E	Ticket and consent lifecycle	tests/Feature/TelegramBindingTest.php
+docs/telegram-bot-plan.md	46	48	E	Report scheduling	tests/Feature/TelegramUsageTest.php
+docs/telegram-bot-plan.md	50	65	R	Illustrative report fixture	gap: historical artifacts unverified
+docs/telegram-bot-plan.md	67	73	E	Period arithmetic and dispatch	tests/Feature/TelegramUsageTest.php | app/Services/Telegram/TelegramDailyReportService.php
+docs/telegram-bot-plan.md	75	83	E	Audience and publication snapshot	tests/Feature/TelegramAnnouncementTest.php
+docs/telegram-bot-plan.md	85	97	E	Enablement and worker reload	tests/Feature/TelegramBotTest.php | gap: needs execution log
+docs/telegram-bot-plan.md	99	109	E	Discovery permission changes and destination rechecks	tests/Feature/TelegramChatTest.php
+docs/telegram-bot-plan.md	105	105	R	Discovery limitation	gap: upstream version outside tree
+docs/telegram-bot-plan.md	111	111	R	Platform references	gap: upstream version outside tree
+docs/telegram-bot-plan.md	113	128	E	Application integration points	app/Services/Telegram/TelegramWebhookHandler.php | tests/Feature/TelegramBotTest.php
+docs/telegram-bot-plan.md	115	125	R	Existing integration surfaces	app/Services/OperationHistory.php | routes/web.php
+docs/telegram-bot-plan.md	130	139	E	Binding and recipient persistence	tests/Feature/TelegramBindingTest.php | tests/Feature/TelegramChatTest.php
+docs/telegram-bot-plan.md	141	148	E	Delivery retries and endpoint restrictions	app/Services/Telegram/TelegramDeliveryService.php
+docs/telegram-bot-plan.md	150	150	R	API sources	gap: upstream version outside tree
+docs/telegram-bot-plan.md	152	158	E	Bot activation and dependencies	tests/Feature/TelegramBotTest.php | gap: workflow trace needed
+docs/telegram-bot-plan.md	159	159	E	Consent and stale task rejection	tests/Feature/TelegramBindingTest.php
+docs/telegram-bot-plan.md	160	160	E	Recipient verification	tests/Feature/TelegramChatTest.php
+docs/telegram-bot-plan.md	161	161	E	Ledger boundaries	tests/Feature/TelegramUsageTest.php
+docs/telegram-bot-plan.md	162	162	E	Snapshot delivery and cancellation	tests/Feature/TelegramAnnouncementTest.php
+docs/telegram-bot-plan.md	163	165	E	Isolated tests and release ordering	gap: needs execution log
+docs/telegram-bot-plan.md	167	172	E	Test accounts secrets and destination limits	gap: needs execution log
+docs/telegram-bot-plan.md	169	169	R	Reported prerequisite validation	gap: private runtime evidence
+docs/telegram-bot-plan.md	174	182	E	Callback ownership isolation and cutover	gap: needs execution log
+docs/telegram-bot-plan.md	176	176	R	Connectivity observation	gap: private runtime evidence
+docs/telegram-bot-plan.md	181	181	R	Shared bot availability	gap: historical artifacts unverified
+docs/telegram-bot-plan.md	184	209	E	Prompt scope testing and reporting	gap: workflow trace needed
+docs/telegram-bot-plan.md	200	205	J	Necessary test scope	gap: human assessment
+docs/telegram-bot-plan.md	211	217	R	Planning checks and omissions	gap: historical artifacts unverified
+docs/vps-data-design.md	1	5	R	Design milestone	gap: historical artifacts unverified
+docs/vps-data-design.md	7	26	E	Ownership cardinality and instance boundaries	app/Models/Vps.php | app/Models/Node.php
+docs/vps-data-design.md	28	44	E	Host fields constraints and indexes	database/migrations/2026_11_04_100001_create_vps_and_operations.php
+docs/vps-data-design.md	46	74	E	Node fields defaults and protocol shape	database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php
+docs/vps-data-design.md	76	123	E	Generated transport uniqueness and conditional checks	database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php | tests/Feature/NodePortConstraintTest.php
+docs/vps-data-design.md	125	131	E	Effective address resolution	app/Models/Node.php | tests/Feature/VpsManagementTest.php
+docs/vps-data-design.md	133	149	E	Host audit schema	database/migrations/2026_11_04_100001_create_vps_and_operations.php
+docs/vps-data-design.md	151	161	E	Node dependent tables	database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php
+docs/vps-data-design.md	163	174	E	Migration ordering and preconditions	database/migrations/2026_11_04_100001_create_vps_and_operations.php | database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php
+docs/vps-data-design.md	176	178	E	Refuse populated legacy data	tests/Feature/NodeRebuildCommandTest.php
+docs/vps-data-design.md	180	186	E	Driver parity and sequence preservation	database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php | scripts/test-pgsql.sh
+docs/vps-data-design.md	188	190	E	Reject reversal	database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php
+docs/vps-data-design.md	192	192	E	Restore matched backup set	gap: needs execution log
+docs/vps-data-design.md	194	196	E	Inventory and guarded execution modes	tests/Feature/NodeRebuildCommandTest.php
+docs/vps-data-design.md	198	204	E	Quiesce writes archive queues and verify backup	gap: needs execution log
+docs/vps-data-design.md	206	232	E	Transaction guards deletion and retention boundaries	tests/Feature/NodeRebuildCommandTest.php
+docs/vps-data-design.md	234	247	E	Caller and fixture migration	tests/Feature/NodeManagementTest.php | tests/Feature/NodeDeploymentTest.php | tests/Feature/SubscriptionExportTest.php
+docs/vps-data-design.md	249	255	E	Schema parity and documentation checks	scripts/test-pgsql.sh | database/migrations/2026_11_04_100001_create_vps_and_operations.php | database/migrations/2026_11_04_100002_restructure_nodes_for_vps.php
+docs/vps-data-design.md	251	251	J	Design completeness assessment	gap: human assessment
+docs/vps-data-design.md	256	257	E	Invalid rows and port conflicts	tests/Feature/NodePortConstraintTest.php
+docs/vps-data-design.md	258	259	E	Credential defaults and address inheritance	tests/Feature/NodeManagementTest.php | tests/Feature/VpsManagementTest.php
+docs/vps-data-design.md	260	262	E	Legacy rejection high water and recovery	tests/Feature/NodeRebuildCommandTest.php | gap: needs execution log
+docs/vps-data-design.md	264	264	E	Deferred live acceptance scope	gap: private runtime evidence
+docs/vps-data-design.md	266	266	R	Review record	gap: historical artifacts unverified
+docs/vps-management-plan.md	1	5	R	Restructuring decision	gap: historical artifacts unverified
+docs/vps-management-plan.md	7	22	E	One host multiple independent nodes	tests/Feature/VpsManagementTest.php
+docs/vps-management-plan.md	24	38	E	Field ownership and inheritance	app/Models/Vps.php | app/Models/Node.php
+docs/vps-management-plan.md	40	48	E	Form validation and conflicts	tests/Feature/NodeManagementTest.php | tests/Feature/NodePortConstraintTest.php
+docs/vps-management-plan.md	50	70	E	Per-node paths permissions and service isolation	app/Services/NodeInstallScript.php | tests/Feature/NodeDeploymentTest.php
+docs/vps-management-plan.md	64	64	R	Earlier shared directory defect	gap: external Go repository
+docs/vps-management-plan.md	72	83	E	Remove legacy transport and preserve clients	routes/api.php | tests/Feature/SubscriptionExportTest.php | gap: compare change set
+docs/vps-management-plan.md	85	87	J	Rebuild strategy choice	gap: human assessment
+docs/vps-management-plan.md	89	89	E	Explicit release gate	tests/Feature/NodeRebuildCommandTest.php
+docs/vps-management-plan.md	91	92	E	Backup and drain	gap: needs execution log
+docs/vps-management-plan.md	93	94	E	Reset and retention sets	tests/Feature/NodeRebuildCommandTest.php
+docs/vps-management-plan.md	95	96	E	Redeploy and matched rollback	gap: needs execution log
+docs/vps-management-plan.md	98	98	R	Target environment	gap: historical artifacts unverified
+docs/vps-management-plan.md	100	102	E	Parent completion rules	gap: workflow trace needed
+docs/vps-management-plan.md	104	110	R	Milestone statuses	gap: historical artifacts unverified
+docs/vps-management-plan.md	106	110	E	Stage deliverables	tests/Feature/NodeRebuildCommandTest.php | tests/Feature/NodeDeploymentTest.php | gap: needs execution log
+docs/vps-management-plan.md	112	112	E	Stage boundaries	gap: workflow trace needed
+docs/vps-management-plan.md	114	116	E	Automated data checks	tests/Feature/VpsManagementTest.php | tests/Feature/NodePortConstraintTest.php
+docs/vps-management-plan.md	118	118	E	Concurrent instance exercise	gap: private runtime evidence
+docs/vps-management-plan.md	120	120	E	Excluded host functions	gap: compare change set
+docs/vps-network-plan.md	1	5	R	Delivery status	gap: historical artifacts unverified
+docs/vps-network-plan.md	7	12	E	Metric sources and display	app/Services/VpsNetworkLookup.php | tests/Feature/VpsNetworkTest.php
+docs/vps-network-plan.md	14	16	E	Privileged scheduling and agent feedback	tests/Feature/VpsNetworkTest.php
+docs/vps-network-plan.md	18	18	E	Retention and scope limits	app/Services/VpsNetworkManagement.php
+docs/vps-unlock-plan.md	1	5	R	Planning context	gap: historical artifacts unverified
+docs/vps-unlock-plan.md	7	12	E	Egress scope single representative and timestamps	tests/Feature/VpsUnlockTest.php | gap: external Go repository
+docs/vps-unlock-plan.md	13	17	E	Service inventory	app/Services/VpsUnlock.php
+docs/vps-unlock-plan.md	18	21	E	Role-specific visibility	tests/Feature/VpsUnlockTest.php
+docs/vps-unlock-plan.md	23	39	E	Status normalization	app/Services/VpsUnlock.php
+docs/vps-unlock-plan.md	41	54	E	Snapshot shape and storage	app/Models/Vps.php
+docs/vps-unlock-plan.md	56	79	E	Task request report and authentication	routes/api.php | tests/Feature/VpsUnlockTest.php
+docs/vps-unlock-plan.md	81	106	E	Panel integration and privacy regression	tests/Feature/VpsUnlockTest.php
+docs/vps-unlock-plan.md	108	129	E	Detection adapters fixtures and build	gap: external Go repository
+docs/vps-unlock-plan.md	131	140	E	Release and end-to-end validation	gap: private runtime evidence

@@ -63,7 +63,7 @@ php artisan help vps:refresh-network
 
 - **流量重置**按站点业务时区计算，漏跑时补到当前周期，同一周期不会重复清零。要单独清零一位成员，请在该成员的「套餐与额度」里操作，先确认清零范围。
 - **指定 VPS** 可用 `php artisan vps:refresh-network 12`，把 `12` 换成 VPS 编号。指定编号后即使没有快照也会排队。
-- **消息与证书**要区分已入队和已完成。看 Horizon 及对应业务页面确认结果。Telegram 默认关闭，只有需要通知时才配置[站点 Bot](https://github.com/arukas/nanmonee/blob/master/docs/modules/telegram.md)。
+- **消息与证书**要区分已入队和已完成。看 Horizon 及对应业务页面确认结果。Telegram 默认关闭，只有需要通知时才配置站点 Bot。
 
 ## 开发与测试
 

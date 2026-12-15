@@ -1,0 +1,70 @@
+name: Checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/check-repository.mjs
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test
+
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, pgsql]
+    services:
+      postgres:
+        image: ${{ matrix.database == 'pgsql' && 'postgres:18' || '' }}
+        env:
+          POSTGRES_DB: nanmonee_test
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nanmonee_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      DB_URL: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, pdo_pgsql, sodium, pcntl, redis
+          tools: composer:v2
+          coverage: none
+      # The mocked delivery tests need the switch enabled and mutate it via Dotenv.
+      - run: sed 's/^TELEGRAM_SERVICE_ENABLE=false$/TELEGRAM_SERVICE_ENABLE=true/' .env.example > .env
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: php artisan key:generate
+      - if: matrix.database == 'sqlite'
+        run: composer format:check
+      - if: matrix.database == 'sqlite'
+        run: composer test
+      - if: matrix.database == 'pgsql'
+        run: composer test:pgsql
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: nanmonee_test
+          PGUSER: postgres
+          PGPASSWORD: ci-only

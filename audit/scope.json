@@ -1,0 +1,13 @@
+{
+  "baseline": "fd489436917588032b6c4278865fd9cf73474903",
+  "claims": {"R":"restatement, index or historical observation", "E":"mechanically checkable", "J":"judgment or operator decision"},
+  "coverage": "Ranges overlap for mixed claims. Coverage counts source lines. Evidence references are leads, not proofs. Some local splits are heuristic. OPEN and gap rows include unresolved enforcement and missing external evidence.",
+  "population": "Tracked project Markdown. Local-only material was inventoried separately and left untouched. Dependency trees, generated caches, historical backup copies and external skills were excluded. No repository skills or Cursor rules were found.",
+  "inventory": "node audit/verify.mjs --local resolves private identifiers by unique byte size on the original machine. Use --opens for per-file counts. README and docs/guide were preserved for readers.",
+  "trials": ["4b7b0db6-b687-4b27-a348-9e41503f297d","96b3afd6-2fc2-44b1-b3fb-16b496a9d220","4181ab7e-b2c9-4287-aa1f-2c8633ca23d2","4deae1e9-1976-4465-9e93-229ff191c3ab","0d06e8fc-b0f6-4c60-87a6-76d7a4e0ad6c","bbbe1fbc-1d58-4310-8bf4-ba945c95e63a","85787724-f779-41ea-93b8-798d46861e5c","3627868f-bfe0-46e0-8cc9-abfb8527acec","99d74e30-386a-41ca-bb36-eaa23390d652"],
+  "exposure": "Fresh tasks in separate repositories on one host. Root and name listing required. The list entry is directory discovery. Viewer logs matched worker-reported document opens. No reported or logged cross-arm reads. No OS-level read isolation or independent hidden-context capture. Some combined outputs were compacted, including optional reads in trials 2, 5 and 6.",
+  "judge": "Independent review of sorted random labels, stripped diffs and corresponding filter sections of built bundles. Every submission handled absent selectors, empty groups and disabled controls and added regression cases. All received both points.",
+  "failure": "The frozen fixture implements only querySelector. Every candidate needs querySelectorAll. All six stress probes and submitted tests passed. The corrected fixture passed on 9/9 in a separate replay. Frozen scores stand. Trial application patches were not shipped.",
+  "inference": "One frontend task with a ceiling effect. No observed score difference. The two-point rule selected C at the set level. It cannot establish effects on backend, deployment or individual files. No zero-root arm tested the retained authorization sentence.",
+  "replay": "node audit/replay.mjs rebuilds stored patches with esbuild 0.25.12 and rechecks automated scores. Requires Git history at baseline, Node, npm and tar. Judge ratings and read logs are recorded inputs."
+}

@@ -60,4 +60,4 @@ sudo ln -sT "$TARGET" /opt/nanmonee-node/current
 
 按[管理员开通流程](./admin.md)核对套餐与访问组，请成员[更新订阅](./member.md)后选中该节点实测。列表里没有节点时先查授权，节点可见但连不上时检查内核日志、公网端口、转发及握手参数。
 
-停用 VPS 会同时停用其下所有启用节点。重新启用 VPS 后，需要逐个启用所需节点。后续操作见[日常维护](./maintenance.md)和[节点通信说明](https://github.com/arukas/nanmonee/blob/master/docs/modules/node-communication.md)。
+停用 VPS 会同时停用其下所有启用节点。重新启用 VPS 后，需要逐个启用所需节点。后续操作见[日常维护](./maintenance.md)。

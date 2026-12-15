@@ -49,5 +49,3 @@
 | 忘记登录密码 | 在「管理成员 → 重置初始密码」重新配发。已有登录会失效，订阅令牌和连接凭证保持不变。 |
 | 订阅链接或配置泄露 | 在「访问凭证」执行「重置订阅及连接凭证」。旧链接立即失效，节点同步后撤销旧连接身份，通知成员重新导入。 |
 | 需要停止一人的访问 | 撤销该成员的套餐绑定，或「停用账号」同时阻止登录。停用模板仍保留已有绑定。 |
-
-参阅[套餐模板](https://github.com/arukas/nanmonee/blob/master/docs/modules/plans.md)和[成员套餐绑定](https://github.com/arukas/nanmonee/blob/master/docs/modules/member-assignments.md)。

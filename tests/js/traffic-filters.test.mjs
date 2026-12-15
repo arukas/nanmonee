@@ -17,7 +17,8 @@ function setup(range = 'recent7') {
             dataset: { trafficRangeField: kind },
             hidden: false,
             input,
-            querySelector() { return input; },
+            querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; },
+            querySelectorAll(selector) { return selector.split(/\s*,\s*/).includes('input') ? [input] : []; },
         };
     };
     const month = makeField('month', '2026-10');

@@ -49,7 +49,7 @@ npm run build
 
 - 保留 `DB_CONNECTION=sqlite`、`DB_DATABASE=database/database.sqlite`。确认 PHP 进程可写入 `database/`、`storage/` 和 `bootstrap/cache/`。若 CLI 和 FPM 使用不同用户，需让 FPM 也能读 `.env`，可按[生产部署](./deploy.md)设置专用组权限。
 - 按实例填写 `REDIS_PASSWORD`，使用 ACL 时也填写 `REDIS_USERNAME`。只能使用 DB 0 的实例还需设 `REDIS_CACHE_DB=0`。不要复用生产 Redis。
-- 模板已将 `SESSION_DRIVER`、`CACHE_STORE` 和 `QUEUE_CONNECTION` 设为 `redis`。其他字段的说明见[环境配置](https://github.com/arukas/nanmonee/blob/master/docs/environment.md)。
+- 模板已将 `SESSION_DRIVER`、`CACHE_STORE` 和 `QUEUE_CONNECTION` 设为 `redis`。其他字段见[环境变量示例](https://github.com/arukas/nanmonee/blob/master/.env.example)。
 
 确认 `.env` 里的 `APP_KEY` 仍为空、数据库指向本地新文件，再执行下列命令。`key:generate` 只在首次安装时执行一次。
 

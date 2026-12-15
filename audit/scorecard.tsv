@@ -1,0 +1,4 @@
+arm	root_bytes	scores	median	opened_root	opened_traffic_history	opened_design	decision
+A	3687	9,9,9	9	3	1	0	prune
+B	731	9,9,9	9	3	3	1	prune
+C	64	9,9,9	9	3	0	0	keep

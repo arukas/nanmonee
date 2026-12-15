@@ -10,7 +10,7 @@
 # Usage, from the repository root inside the workspace container:
 #   composer test:pgsql
 # The connection is described by the PG* variables below; they match the
-# tamadock postgres service and can be overridden from the environment.
+# tamadock postgres service. Only the dedicated database may be reset.
 set -eu
 
 : "${PGHOST:=postgres}"
@@ -19,6 +19,14 @@ set -eu
 : "${PGUSER:=default}"
 : "${PGPASSWORD:=secret}"
 
+# Fail before booting Artisan. Pin the cache path so dotenv cannot redirect it.
+export APP_CONFIG_CACHE="$PWD/bootstrap/cache/config.php"
+if [ "$PGDATABASE" != nanmonee_test ] || [ -f "$APP_CONFIG_CACHE" ]; then
+    printf '%s\n' 'Refusing migrate:fresh without nanmonee_test and uncached configuration.' >&2
+    exit 1
+fi
+
+export APP_ENV=testing
 export DB_CONNECTION=pgsql
 export DB_HOST="$PGHOST"
 export DB_PORT="$PGPORT"

@@ -1,0 +1,1076 @@
+source	start	end	class	claim_scope	evidence_or_gap
+docs/modules/access-group-bindings.md	1	3	E	Plan selection preserves usage	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	3	9	E	Independent member groups replaced by live plan links	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php | tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	9	9	E	Missing plan selection preserves bindings	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	10	11	E	Empty, invalid and disabled choices	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	11	12	E	Independent member groups replaced by live plan links	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php | tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	12	12	E	Stable IDs and current labels	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	13	13	E	Reset retains groups	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	13	13	E	Node filtering exists	OPEN reconcile with HEAD | tests/Feature/NodeSyncTest.php
+docs/modules/access-group-bindings.md	15	15	E	Binding permissions	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	17	19	R	Plan pivot	app/Models/Plan.php
+docs/modules/access-group-bindings.md	19	21	E	Independent member groups replaced by live plan links	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php | tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	21	21	E	No-op ordering and rollback	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	23	23	R	Transactional recheck	app/Services/AccessGroupSelection.php
+docs/modules/access-group-bindings.md	23	23	J	Interleaving run	OPEN dated run or release records required
+docs/modules/access-group-bindings.md	25	28	R	access group bindings implementation map	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	29	29	R	access group bindings implementation map	database/migrations/2026_10_16_000003_bind_access_groups_to_plans_and_assignments.php
+docs/modules/access-group-bindings.md	30	30	R	access group bindings implementation map	app/Models/Plan.php
+docs/modules/access-group-bindings.md	31	31	R	access group bindings implementation map	app/Services/AccessGroupSelection.php
+docs/modules/access-group-bindings.md	32	32	R	access group bindings implementation map	app/Http/Controllers/PlanController.php
+docs/modules/access-group-bindings.md	33	33	R	access group bindings implementation map	app/Services/MemberAssignmentService.php
+docs/modules/access-group-bindings.md	34	34	R	access group bindings implementation map	app/Http/Controllers/MemberAssignmentController.php
+docs/modules/access-group-bindings.md	35	35	R	access group bindings implementation map	app/Http/Requests/SavePlanRequest.php
+docs/modules/access-group-bindings.md	36	36	R	access group bindings implementation map	resources/views/components/access-group-selection.blade.php
+docs/modules/access-group-bindings.md	37	37	R	access group bindings implementation map	resources/views/components/access-group-summary.blade.php
+docs/modules/access-group-bindings.md	38	38	R	access group bindings implementation map	resources/views/plans/form.blade.php
+docs/modules/access-group-bindings.md	39	39	R	access group bindings implementation map	tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-group-bindings.md	40	40	R	access group bindings implementation map	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/access-group-bindings.md	42	42	J	Dependency history	OPEN dated run or release records required
+docs/modules/access-group-bindings.md	44	59	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/access-group-bindings.md	61	61	E	Later integrations exist	OPEN reconcile with HEAD | tests/Feature/NodeSyncTest.php | tests/Feature/SubscriptionExportTest.php
+docs/modules/access-group-bindings.md	61	61	J	Roadmap	OPEN human review or operator decision
+docs/modules/access-groups.md	1	3	R	Administration routes	routes/web.php
+docs/modules/access-groups.md	3	3	E	Later node integration and changed binding model	OPEN reconcile with HEAD | tests/Feature/NodeSyncTest.php | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/access-groups.md	5	8	E	Naming, defaults and isolated updates	app/Services/AccessGroupManagement.php | tests/Feature/AccessGroupManagementTest.php
+docs/modules/access-groups.md	9	10	E	Pagination and authorization	app/Services/AccessGroupManagement.php | tests/Feature/AccessGroupManagementTest.php
+docs/modules/access-groups.md	10	10	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/access-groups.md	12	14	E	Retention and deletion constraints	app/Services/AccessGroupManagement.php | tests/Feature/AccessGroupManagementTest.php
+docs/modules/access-groups.md	14	14	E	Independent member groups replaced by live plan links	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php | tests/Feature/AccessGroupBindingTest.php
+docs/modules/access-groups.md	16	16	E	Atomic audit and no-op behavior	app/Services/AccessGroupManagement.php | tests/Feature/AccessGroupManagementTest.php
+docs/modules/access-groups.md	18	18	R	Audit storage	app/Services/AccessGroupManagement.php
+docs/modules/access-groups.md	18	18	E	Later query and eligibility integration	OPEN reconcile with HEAD | app/Services/OperationHistory.php | tests/Feature/NodeSyncTest.php | tests/Feature/OperationHistoryTest.php
+docs/modules/access-groups.md	18	18	J	Disconnect assurance	OPEN human review or operator decision
+docs/modules/access-groups.md	20	23	R	access groups implementation map	app/Services/AccessGroupManagement.php
+docs/modules/access-groups.md	24	24	R	access groups implementation map	database/migrations/2026_10_16_000002_create_access_groups_and_operations.php
+docs/modules/access-groups.md	25	25	R	access groups implementation map	app/Models/AccessGroup.php
+docs/modules/access-groups.md	26	26	R	access groups implementation map	app/Models/AccessGroupOperation.php
+docs/modules/access-groups.md	27	27	R	access groups implementation map	app/Policies/AccessGroupPolicy.php
+docs/modules/access-groups.md	28	28	R	access groups implementation map	app/Http/Requests/SaveAccessGroupRequest.php
+docs/modules/access-groups.md	29	29	R	access groups implementation map	app/Http/Requests/UpdateAccessGroupStatusRequest.php
+docs/modules/access-groups.md	30	30	R	access groups implementation map	app/Http/Controllers/AccessGroupController.php
+docs/modules/access-groups.md	31	31	R	access groups implementation map	routes/web.php
+docs/modules/access-groups.md	32	32	R	access groups implementation map	resources/views/access-groups/form.blade.php
+docs/modules/access-groups.md	33	33	R	access groups implementation map	resources/views/layouts/app.blade.php
+docs/modules/access-groups.md	34	34	R	access groups implementation map	tests/Feature/AccessGroupManagementTest.php
+docs/modules/access-groups.md	36	36	J	Dependency and generation history	OPEN dated run or release records required
+docs/modules/access-groups.md	38	53	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/access-groups.md	43	43	E	Management regression scope	app/Services/AccessGroupManagement.php | tests/Feature/AccessGroupManagementTest.php
+docs/modules/access-groups.md	55	55	E	Later integration status	OPEN reconcile with HEAD | app/Services/OperationHistory.php | tests/Feature/NodeSyncTest.php | tests/Feature/OperationHistoryTest.php
+docs/modules/access-groups.md	55	55	J	Roadmap and runtime limitations	OPEN human review or operator decision
+docs/modules/accounts.md	1	3	R	Framework and session settings	composer.json | config/session.php
+docs/modules/accounts.md	3	3	J	Example role and local environment	OPEN human review or operator decision
+docs/modules/accounts.md	5	7	E	Session lifecycle	tests/Feature/AuthenticationTest.php
+docs/modules/accounts.md	8	9	E	Provision, search and status	app/Services/MemberManagement.php | tests/Feature/MemberManagementTest.php
+docs/modules/accounts.md	10	12	E	Initial and current password rules	tests/Feature/AuthenticationTest.php
+docs/modules/accounts.md	11	11	E	Browser visibility toggle	OPEN external fixture or environment check required
+docs/modules/accounts.md	13	13	E	Local administrator recovery	tests/Feature/AdminCommandTest.php
+docs/modules/accounts.md	14	14	E	Dashboard restrictions	tests/Feature/HorizonAccessTest.php
+docs/modules/accounts.md	15	15	E	Audit exclusions and rollback	tests/Feature/AccountAuditTest.php
+docs/modules/accounts.md	17	17	R	Account and related routes	routes/web.php
+docs/modules/accounts.md	19	19	E	Landing and optional change	tests/Feature/MemberUsageTest.php | tests/Feature/AuthenticationTest.php
+docs/modules/accounts.md	21	24	R	accounts implementation map	tests/Feature/AuthenticationTest.php
+docs/modules/accounts.md	25	25	R	accounts implementation map	routes/web.php
+docs/modules/accounts.md	26	26	R	accounts implementation map	app/Http/Requests/StoreMemberRequest.php
+docs/modules/accounts.md	27	27	R	accounts implementation map	app/Policies/UserPolicy.php
+docs/modules/accounts.md	28	28	R	accounts implementation map	app/Http/Controllers/MemberController.php
+docs/modules/accounts.md	29	29	R	accounts implementation map	resources/views/components/field.blade.php
+docs/modules/accounts.md	30	30	R	accounts implementation map	app/Models/User.php
+docs/modules/accounts.md	31	31	R	accounts implementation map	app/Models/UserOperation.php
+docs/modules/accounts.md	32	32	R	accounts implementation map	app/Http/Middleware/EnsureAccountIsActive.php
+docs/modules/accounts.md	33	33	R	accounts implementation map	tests/Feature/MemberManagementTest.php
+docs/modules/accounts.md	34	34	R	accounts implementation map	resources/views/members/index.blade.php
+docs/modules/accounts.md	36	38	R	Controller and view organization	routes/web.php | app/Services/MemberManagement.php
+docs/modules/accounts.md	40	48	E	Version invalidation and password boundaries	tests/Feature/AuthenticationTest.php | app/Services/MemberManagement.php | tests/Feature/MemberManagementTest.php
+docs/modules/accounts.md	50	50	J	Revocation scope	OPEN human review or operator decision
+docs/modules/accounts.md	52	60	R	Creation command	app/Console/Commands/CreateAdmin.php
+docs/modules/accounts.md	62	68	E	Recovery restrictions	tests/Feature/AdminCommandTest.php
+docs/modules/accounts.md	70	70	J	Serving choice	OPEN human review or operator decision
+docs/modules/accounts.md	72	81	R	Test commands and defaults	composer.json | phpunit.xml
+docs/modules/accounts.md	83	87	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/announcements.md	1	3	J	Acceptance limits	OPEN dated run or release records required
+docs/modules/announcements.md	5	5	E	Role visibility	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	7	10	E	Text validation and escaping	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	10	10	E	Narrow layout wrapping	OPEN external fixture or environment check required
+docs/modules/announcements.md	11	14	E	Draft, ordering, republication and no-ops	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	15	15	E	Withdrawal and deletion restrictions	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	15	15	E	Offsite delivery exists	OPEN reconcile with HEAD | tests/Feature/TelegramAnnouncementTest.php
+docs/modules/announcements.md	17	19	E	Route protection	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	19	19	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/announcements.md	21	21	R	Audit fields	app/Services/AnnouncementManagement.php
+docs/modules/announcements.md	23	23	E	Atomic updates and retention	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	25	28	R	announcements implementation map	app/Services/AnnouncementManagement.php
+docs/modules/announcements.md	29	29	R	announcements implementation map	database/migrations/2026_10_17_000001_create_announcements_and_operations.php
+docs/modules/announcements.md	30	30	R	announcements implementation map	app/Models/Announcement.php
+docs/modules/announcements.md	31	31	R	announcements implementation map	app/Models/AnnouncementOperation.php
+docs/modules/announcements.md	32	32	R	announcements implementation map	app/Policies/AnnouncementPolicy.php
+docs/modules/announcements.md	33	33	R	announcements implementation map	app/Http/Requests/SaveAnnouncementRequest.php
+docs/modules/announcements.md	34	34	R	announcements implementation map	app/Http/Requests/UpdateAnnouncementPublicationRequest.php
+docs/modules/announcements.md	35	35	R	announcements implementation map	app/Http/Controllers/AnnouncementController.php
+docs/modules/announcements.md	36	36	R	announcements implementation map	routes/web.php
+docs/modules/announcements.md	37	37	R	announcements implementation map	resources/views/announcements/form.blade.php
+docs/modules/announcements.md	38	38	R	announcements implementation map	resources/views/layouts/app.blade.php
+docs/modules/announcements.md	39	39	R	announcements implementation map	resources/css/app.css
+docs/modules/announcements.md	40	40	R	announcements implementation map	tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	42	42	J	Dependency history	OPEN dated run or release records required
+docs/modules/announcements.md	44	54	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/announcements.md	51	51	E	Regression scope	app/Services/AnnouncementManagement.php | tests/Feature/AnnouncementManagementTest.php
+docs/modules/announcements.md	56	56	J	Acceptance waiver	OPEN human review or operator decision
+docs/modules/anytls.md	1	3	E	Source selection, renewal and trust flags	tests/Feature/ManagedCertificateSyncTest.php | tests/Feature/CertificateRenewalTest.php | tests/Feature/SubscriptionExportTest.php
+docs/modules/anytls.md	3	3	E	Atomic installation	OPEN external Go source and pinned runtime required
+docs/modules/anytls.md	5	5	J	Release and field trial	OPEN dated run or release records required
+docs/modules/anytls.md	7	12	E	Transport, identity and TLS field isolation	tests/Feature/AnyTlsNodeTest.php | app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/anytls.md	9	9	E	Old profile selector	OPEN reconcile with HEAD | app/Enums/NodeProtocol.php
+docs/modules/anytls.md	11	11	E	Datagram encapsulation	OPEN external Go source and pinned runtime required
+docs/modules/anytls.md	12	12	E	Renewal scope changed	OPEN reconcile with HEAD | tests/Feature/CertificateRenewalTest.php
+docs/modules/anytls.md	14	19	R	Legacy pins	patches/xboard-node-v1.13/anytls/build-anytls.1.json
+docs/modules/anytls.md	21	23	R	Authentication synchronization patch	patches/xboard-node-v1.13/anytls/0001-synchronized-authentication.patch
+docs/modules/anytls.md	25	25	E	Capability agreement	app/NodeApi/HandshakeController.php
+docs/modules/anytls.md	27	27	R	Build provenance	patches/xboard-node-v1.13/anytls/build-anytls.1.json
+docs/modules/anytls.md	29	29	E	Reproduction	OPEN external fixture or environment check required | patches/xboard-node-v1.13/anytls/build-anytls.1.json
+docs/modules/anytls.md	31	55	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/anytls.md	50	50	E	Form isolation	tests/Feature/AnyTlsNodeTest.php
+docs/modules/anytls.md	57	61	J	Release scope	OPEN human review or operator decision
+docs/modules/automatic-resets.md	1	3	E	Hourly catch-up and expiry	tests/Feature/AutomaticUsageResetTest.php | routes/console.php
+docs/modules/automatic-resets.md	3	3	E	Weekly billing can settle before schedule	OPEN reconcile with HEAD | tests/Feature/NodeTrafficTest.php
+docs/modules/automatic-resets.md	5	16	E	Month ends, leap years and DST	app/Services/ResetCalendar.php | tests/Feature/ResetCalendarTest.php
+docs/modules/automatic-resets.md	9	9	E	Inheritance now plan based	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/automatic-resets.md	18	20	E	Rescheduling, revocation and inactivity	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/automatic-resets.md	22	24	E	Internal dates and initialization	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/automatic-resets.md	26	26	R	Lock and snapshot sequence	app/Services/MemberAssignmentService.php
+docs/modules/automatic-resets.md	28	32	E	Catch-up, replay, manual overlap and rollback	tests/Feature/AutomaticUsageResetTest.php | tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/automatic-resets.md	34	34	E	System actor rollback guard	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/automatic-resets.md	36	42	R	Cadence and overlap	routes/console.php
+docs/modules/automatic-resets.md	44	51	E	Local invocation	OPEN external fixture or environment check required | app/Console/Commands/ResetDueUsage.php
+docs/modules/automatic-resets.md	53	53	J	Trigger provisioning	OPEN human review or operator decision
+docs/modules/automatic-resets.md	55	58	R	automatic resets implementation map	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/automatic-resets.md	59	59	R	automatic resets implementation map	app/Services/ResetCalendar.php
+docs/modules/automatic-resets.md	60	60	R	automatic resets implementation map	app/Services/MemberAssignmentService.php
+docs/modules/automatic-resets.md	61	61	R	automatic resets implementation map	app/Console/Commands/ResetDueUsage.php
+docs/modules/automatic-resets.md	62	62	R	automatic resets implementation map	routes/console.php
+docs/modules/automatic-resets.md	63	63	R	automatic resets implementation map	app/Http/Controllers/SiteResetSettingController.php
+docs/modules/automatic-resets.md	64	64	R	automatic resets implementation map	database/migrations/2026_10_16_000001_add_automatic_usage_resets.php
+docs/modules/automatic-resets.md	65	65	R	automatic resets implementation map	resources/views/members/assignment.blade.php
+docs/modules/automatic-resets.md	66	66	R	automatic resets implementation map	tests/Feature/ResetCalendarTest.php
+docs/modules/automatic-resets.md	67	67	R	automatic resets implementation map	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/automatic-resets.md	68	68	R	automatic resets implementation map	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/automatic-resets.md	70	88	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/automatic-resets.md	76	76	E	Reset interleavings	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/automatic-resets.md	88	88	J	Follow-up ownership and scope	OPEN human review or operator decision
+docs/modules/certificates.md	1	5	E	Eligible protocols and certificates	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/certificates.md	7	13	E	Source and renewal criteria	app/Services/Certificates/CertificateMaterial.php | tests/Feature/CertificateRenewalTest.php | tests/Feature/CertificateMaterialTest.php
+docs/modules/certificates.md	15	15	E	Chain, SAN, key and binding checks	app/Services/Certificates/CertificateMaterial.php | app/Services/NodeManagement.php | tests/Feature/CertificateMaterialTest.php | tests/Feature/NodeManagementTest.php
+docs/modules/certificates.md	17	19	R	Encrypted storage	app/Models/Certificate.php
+docs/modules/certificates.md	20	22	E	Secret handling, replacement and retention	app/Services/Certificates/CertificateManagement.php | tests/Feature/CertificateManagementTest.php
+docs/modules/certificates.md	23	23	E	Exclusive TLS sources	tests/Feature/CertificateConstraintTest.php
+docs/modules/certificates.md	25	27	R	Order and key lifecycle	app/Services/Certificates/AcmeCertificateIssuer.php
+docs/modules/certificates.md	29	29	R	Challenge cleanup	app/Services/Certificates/CloudflareDns.php
+docs/modules/certificates.md	29	29	E	DNS propagation and CA response	OPEN external fixture or environment check required
+docs/modules/certificates.md	31	31	E	Retry, concurrency and failure preservation	tests/Feature/CertificateRenewalTest.php | tests/Feature/CertificateIssuanceTest.php
+docs/modules/certificates.md	33	41	E	Capability, payload and validators	tests/Feature/ManagedCertificateSyncTest.php
+docs/modules/certificates.md	43	49	E	Persistence and reload	OPEN external Go source and pinned runtime required
+docs/modules/certificates.md	51	53	E	Client trust flags	tests/Feature/SubscriptionExportTest.php
+docs/modules/certificates.md	55	55	J	Local verification scope	OPEN dated run or release records required
+docs/modules/client-guide.md	1	3	J	Milestone	OPEN dated run or release records required
+docs/modules/client-guide.md	5	11	E	Navigation, roles and credential isolation	tests/Feature/ClientGuideTest.php
+docs/modules/client-guide.md	13	23	E	Client format selection	tests/Feature/ClientGuideTest.php | tests/Feature/SubscriptionExportTest.php
+docs/modules/client-guide.md	25	25	E	Client refresh	OPEN external fixture or environment check required
+docs/modules/client-guide.md	27	38	R	Tutorial contents and versions	tests/Feature/ClientGuideTest.php
+docs/modules/client-guide.md	31	36	E	CLI compatibility	OPEN external fixture or environment check required
+docs/modules/client-guide.md	40	43	R	Guide entry	routes/web.php | tests/Feature/ClientGuideTest.php
+docs/modules/client-guide.md	45	59	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/client-guide.md	55	55	E	Attachment regression	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/go-node.md	1	5	R	Panel integration surface	routes/api.php | app/Services/NodeInstallScript.php | resources/deploy/nanmonee-node@.service
+docs/modules/go-node.md	5	5	E	Relocation of sources	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	7	10	E	External source and releases	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	11	11	R	Panel assets	routes/api.php | resources/deploy/nanmonee-node@.service
+docs/modules/go-node.md	12	12	J	Manifest history	OPEN dated run or release records required
+docs/modules/go-node.md	14	14	E	Package layout and compatibility	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	14	14	J	Capability review	OPEN human review or operator decision
+docs/modules/go-node.md	16	16	J	Prior link interpretation	OPEN dated run or release records required
+docs/modules/go-node.md	18	22	E	Generation and build procedure	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	24	24	J	Archive availability	OPEN dated run or release records required
+docs/modules/go-node.md	26	28	E	Unlock contract	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/go-node.md	28	28	E	Detection runtime	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	30	32	E	Certificate negotiation	tests/Feature/ManagedCertificateSyncTest.php
+docs/modules/go-node.md	32	32	E	Atomic storage	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	34	38	J	Review deployment	OPEN dated run or release records required
+docs/modules/go-node.md	36	36	E	Identity rate limits and installer preservation	tests/Feature/NodeApiAuthenticationTest.php | app/Services/NodeInstallScript.php
+docs/modules/go-node.md	40	42	E	Telemetry payload	tests/Feature/SystemStatusApiTest.php
+docs/modules/go-node.md	42	42	E	Collection cadence	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	44	44	E	Upgrade authorization	tests/Feature/UpdaterApiTest.php | tests/Feature/VpsUpgradeTest.php
+docs/modules/go-node.md	44	44	E	Root updater behavior	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	46	46	J	Deployment cautions	OPEN human review or operator decision
+docs/modules/go-node.md	46	46	E	Permissions and service status handling	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	48	50	J	Rollout	OPEN dated run or release records required
+docs/modules/go-node.md	48	48	E	Prior version compatibility	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	52	56	R	Unified routes and authentication	routes/api.php | app/NodeApi/AuthenticateNode.php
+docs/modules/go-node.md	54	54	E	Agent adoption	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	56	56	E	Negotiation, caching, old route denial and replay	tests/Feature/NodeSyncTest.php | tests/Feature/NodeTrafficTest.php
+docs/modules/go-node.md	56	56	J	Historical release manifest	OPEN dated run or release records required
+docs/modules/go-node.md	58	60	E	Lookup complexity and benchmarks	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	62	62	J	Review scope	OPEN dated run or release records required
+docs/modules/go-node.md	64	66	J	Release review	OPEN dated run or release records required
+docs/modules/go-node.md	68	71	E	Live identity changes and recovery	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	72	72	E	Manifest contents	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	74	76	J	Artifacts and timed revocation	OPEN dated run or release records required
+docs/modules/go-node.md	78	80	J	Release severity	OPEN human review or operator decision
+docs/modules/go-node.md	82	82	E	Provenance generation	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	84	86	E	RPC protocol coverage	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	87	87	E	Minimum version gate	app/NodeApi/HandshakeController.php
+docs/modules/go-node.md	88	92	E	Rebuild, deduplication and identity safeguards	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	94	96	J	Regression and rollout	OPEN dated run or release records required
+docs/modules/go-node.md	98	100	J	Rebuild requirement	OPEN human review or operator decision
+docs/modules/go-node.md	102	107	E	Session registration and authentication races	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	108	109	E	Constructor compatibility and identity validation	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	111	111	E	Patched dependency harness	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	113	113	J	Original failure and rerun	OPEN dated run or release records required
+docs/modules/go-node.md	115	117	J	Trial scope	OPEN human review or operator decision
+docs/modules/go-node.md	119	126	E	Reproducible builds and inputs	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	128	138	J	Lifecycle and replay observations	OPEN dated run or release records required
+docs/modules/go-node.md	132	136	E	Restart, bad configuration and crash replay regressions	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	140	154	J	Protocol and client matrix	OPEN dated run or release records required
+docs/modules/go-node.md	156	159	E	Poll and crash windows	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	160	161	J	Integrity and retention caveats	OPEN human review or operator decision
+docs/modules/go-node.md	162	162	J	Production scope	OPEN dated run or release records required
+docs/modules/go-node.md	164	166	J	Review record	OPEN dated run or release records required
+docs/modules/go-node.md	168	173	E	Conflict handling, capabilities, RPC and patch setup	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	174	176	J	Deployment and record corrections	OPEN dated run or release records required
+docs/modules/go-node.md	178	180	J	Deferred severity	OPEN human review or operator decision
+docs/modules/go-node.md	182	187	E	Session and identity defects	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	189	189	J	Patch scope	OPEN dated run or release records required
+docs/modules/go-node.md	191	193	J	TUIC milestone	OPEN dated run or release records required
+docs/modules/go-node.md	195	204	E	TUIC dependency pins	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	206	213	E	TUIC session tracking, replay and revocation	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	215	220	E	Retired adapter and panel wiring	OPEN reconcile with HEAD | tests/Feature/TuicNodeTest.php | app/NodeApi/HandshakeController.php
+docs/modules/go-node.md	219	219	E	Capability gate	tests/Feature/TuicNodeTest.php
+docs/modules/go-node.md	222	234	J	TUIC field trials	OPEN dated run or release records required
+docs/modules/go-node.md	236	241	E	TUIC timing and connection limits	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	242	242	J	Load coverage	OPEN human review or operator decision
+docs/modules/go-node.md	244	246	J	AnyTLS milestone	OPEN dated run or release records required
+docs/modules/go-node.md	248	262	E	AnyTLS dependency pins	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	264	272	E	Session generations, concurrency and TLS loading	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	274	278	E	Old adapter and capability wiring	OPEN reconcile with HEAD | tests/Feature/AnyTlsNodeTest.php | app/NodeApi/HandshakeController.php
+docs/modules/go-node.md	279	280	E	Export and forms	tests/Feature/AnyTlsNodeTest.php
+docs/modules/go-node.md	282	302	J	AnyTLS field trials	OPEN dated run or release records required
+docs/modules/go-node.md	304	309	E	Closure, metering and empty snapshots	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	310	310	J	Load coverage	OPEN human review or operator decision
+docs/modules/go-node.md	311	311	E	Process scope	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	314	316	J	Hysteria milestone	OPEN dated run or release records required
+docs/modules/go-node.md	318	332	E	QUIC build flags and pins	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	334	341	E	Authentication, generations and reload	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	343	347	E	Legacy aliases and profile dispatch	OPEN reconcile with HEAD | tests/Feature/Hysteria2NodeTest.php | app/NodeApi/SyncController.php
+docs/modules/go-node.md	348	348	E	Form isolation	tests/Feature/Hysteria2NodeTest.php
+docs/modules/go-node.md	350	368	J	Hysteria field trials	OPEN dated run or release records required
+docs/modules/go-node.md	370	374	E	Session, timing and metering limits	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	375	375	J	Load coverage	OPEN human review or operator decision
+docs/modules/go-node.md	376	376	J	Legacy host state	OPEN dated run or release records required
+docs/modules/go-node.md	378	380	J	Review baseline	OPEN dated run or release records required
+docs/modules/go-node.md	382	387	E	Shutdown, snapshots, queue recovery and units	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	389	391	J	Regression scope	OPEN dated run or release records required
+docs/modules/go-node.md	393	395	J	Worker milestone	OPEN dated run or release records required
+docs/modules/go-node.md	397	409	E	Worker dependencies	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	411	420	E	Old profile dispatch replaced	OPEN reconcile with HEAD | routes/api.php | app/NodeApi/BootstrapConfig.php | app/Services/NodeDeployment.php | tests/Feature/NodeDeploymentTest.php
+docs/modules/go-node.md	422	429	E	Worker permissions and snapshot errors	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	431	442	E	Queue durability, acknowledgement, limits and locks	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	444	463	J	Worker trials and latency	OPEN dated run or release records required
+docs/modules/go-node.md	463	463	E	Session termination timing	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	465	470	E	Lock and target architecture fixes	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	470	470	J	Observed failure during isolated trial	OPEN dated run or release records required
+docs/modules/go-node.md	472	476	E	Startup, managed mode and data loss	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	477	477	J	Deployed build	OPEN dated run or release records required
+docs/modules/go-node.md	478	478	J	Untested cases	OPEN human review or operator decision
+docs/modules/go-node.md	480	482	J	Initial baseline	OPEN dated run or release records required
+docs/modules/go-node.md	484	485	E	Identifier validation and source preparation	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	486	486	J	Race results	OPEN dated run or release records required
+docs/modules/go-node.md	488	494	J	Isolation approval and scope	OPEN human review or operator decision
+docs/modules/go-node.md	496	509	E	Dependency and binary pins	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	511	521	E	Preparation and generation commands	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	523	533	E	RPC access restrictions	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	535	537	E	Identity mapping and traffic counters	OPEN external Go source and pinned runtime required
+docs/modules/go-node.md	539	551	J	Toolchain and regression runs	OPEN dated run or release records required
+docs/modules/go-node.md	548	549	R	Panel checks	composer.json
+docs/modules/go-node.md	553	566	J	Initial field trials	OPEN dated run or release records required
+docs/modules/go-node.md	568	570	E	Counter durability	OPEN external Go source and pinned runtime required
+docs/modules/hysteria2.md	1	3	E	Source selection, renewal and trust flags	tests/Feature/ManagedCertificateSyncTest.php | tests/Feature/CertificateRenewalTest.php | tests/Feature/SubscriptionExportTest.php
+docs/modules/hysteria2.md	3	3	E	Atomic installation	OPEN external Go source and pinned runtime required
+docs/modules/hysteria2.md	5	7	E	Obfuscation actions	tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	7	7	J	Refresh guidance	OPEN human review or operator decision
+docs/modules/hysteria2.md	9	9	E	Management actions and redaction	tests/Feature/AdminMcpNodeTest.php
+docs/modules/hysteria2.md	11	13	E	Storage, capability and export	tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	15	17	E	Port range and rendering	tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	15	17	E	Host forwarding and listener	OPEN external fixture or environment check required
+docs/modules/hysteria2.md	19	19	J	Release validation	OPEN dated run or release records required
+docs/modules/hysteria2.md	21	24	E	Old profile and file-only limits	OPEN reconcile with HEAD | tests/Feature/Hysteria2NodeTest.php | tests/Feature/ManagedCertificateSyncTest.php
+docs/modules/hysteria2.md	23	23	E	Immutable protocol	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/hysteria2.md	25	26	E	TLS separation and identity	tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	27	27	E	Retired alias	OPEN reconcile with HEAD | app/NodeApi/SyncController.php
+docs/modules/hysteria2.md	27	27	E	Client exclusions	tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	29	29	E	Retired adapter	OPEN reconcile with HEAD | tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	31	38	R	Build pins	patches/xboard-node-v1.13/hysteria2/build-hysteria2.1.json
+docs/modules/hysteria2.md	40	40	J	Metering discovery	OPEN dated run or release records required
+docs/modules/hysteria2.md	42	42	R	Session identity fix	patches/xboard-node-v1.13/hysteria2/0001-stable-session-identity.patch
+docs/modules/hysteria2.md	44	44	E	Negotiation	app/NodeApi/HandshakeController.php
+docs/modules/hysteria2.md	46	46	R	Manifest	patches/xboard-node-v1.13/hysteria2/build-hysteria2.1.json
+docs/modules/hysteria2.md	48	48	E	Reproduction	OPEN external fixture or environment check required | patches/xboard-node-v1.13/hysteria2/build-hysteria2.1.json
+docs/modules/hysteria2.md	50	74	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/hysteria2.md	71	71	E	Form isolation	tests/Feature/Hysteria2NodeTest.php
+docs/modules/hysteria2.md	76	82	J	Compatibility scope	OPEN human review or operator decision
+docs/modules/member-assignments.md	1	3	R	Live migration	database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/member-assignments.md	3	3	E	Immediate propagation and rescheduling	app/Models/MemberAssignment.php | tests/Feature/AutomaticUsageResetTest.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	5	5	E	Extension and revocation	app/Models/MemberAssignment.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	5	5	E	Individual overrides retired	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/member-assignments.md	7	7	E	Role and target checks	app/Models/MemberAssignment.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	7	7	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/member-assignments.md	7	7	E	Independent member groups replaced by live plan links	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php | tests/Feature/AccessGroupBindingTest.php
+docs/modules/member-assignments.md	9	13	E	Per-member snapshots retired	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/member-assignments.md	11	12	E	Integer and unlimited semantics	app/Services/PlanManagement.php | tests/Feature/PlanManagementTest.php
+docs/modules/member-assignments.md	14	14	E	Disabled plan binding rules	app/Models/MemberAssignment.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	14	14	E	Personal editing removed	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/member-assignments.md	15	17	E	Expiry, timezone and DST	app/Models/MemberAssignment.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	19	21	E	Switch-only reset and retained history	app/Models/MemberAssignment.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	23	23	E	Injection, rollback and no-op	app/Models/MemberAssignment.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	25	25	E	Serialized creation and counters	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/member-assignments.md	27	27	R	Audit actions and receipts	app/Services/MemberAssignmentService.php | app/Services/TrafficAccounting.php
+docs/modules/member-assignments.md	29	32	R	member assignments implementation map	app/Models/MemberAssignment.php
+docs/modules/member-assignments.md	33	33	R	member assignments implementation map	routes/web.php
+docs/modules/member-assignments.md	34	34	R	member assignments implementation map	app/Http/Controllers/MemberAssignmentController.php
+docs/modules/member-assignments.md	35	35	R	member assignments implementation map	app/Http/Requests/SaveMemberAssignmentRequest.php
+docs/modules/member-assignments.md	36	36	R	member assignments implementation map	app/Services/MemberAssignmentService.php
+docs/modules/member-assignments.md	37	37	R	member assignments implementation map	app/Models/MemberAssignment.php
+docs/modules/member-assignments.md	38	38	R	member assignments implementation map	app/Models/MemberAssignmentOperation.php
+docs/modules/member-assignments.md	39	39	R	member assignments implementation map	database/migrations/2026_10_15_000002_create_member_assignments.php
+docs/modules/member-assignments.md	40	40	R	member assignments implementation map	resources/views/members/assignment.blade.php
+docs/modules/member-assignments.md	41	41	R	member assignments implementation map	tests/Feature/MemberAssignmentTest.php
+docs/modules/member-assignments.md	42	42	R	member assignments implementation map	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/member-assignments.md	44	44	R	User relation	app/Models/User.php
+docs/modules/member-assignments.md	46	56	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/member-assignments.md	52	52	E	Database interleavings	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/member-assignments.md	58	58	R	Reset integration	routes/console.php | tests/Feature/ResetMemberUsageTest.php
+docs/modules/member-assignments.md	60	66	J	Screenshots and chronology	OPEN dated run or release records required
+docs/modules/member-assignments.md	66	66	J	Follow-up ownership and scope	OPEN human review or operator decision
+docs/modules/member-credentials.md	1	3	J	Milestone	OPEN dated run or release records required
+docs/modules/member-credentials.md	5	7	E	Issuance and idempotence	app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/member-credentials.md	9	9	R	Identity generation	app/Services/MemberCredentialService.php
+docs/modules/member-credentials.md	11	11	E	Reveal and shared credential	app/Models/MemberCredential.php | tests/Feature/SubscriptionExportTest.php | tests/Feature/MemberCredentialTest.php
+docs/modules/member-credentials.md	13	15	E	Combined rotation and replay	app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/member-credentials.md	17	17	E	Old link rejection	tests/Feature/SubscriptionExportTest.php
+docs/modules/member-credentials.md	17	17	E	Session closure	OPEN external Go source and pinned runtime required
+docs/modules/member-credentials.md	17	17	J	Reimport guidance	OPEN human review or operator decision
+docs/modules/member-credentials.md	19	21	R	Credential fields	app/Models/MemberCredential.php
+docs/modules/member-credentials.md	22	22	E	Serialization exclusions	app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/member-credentials.md	22	22	J	Backup key custody	OPEN human review or operator decision
+docs/modules/member-credentials.md	23	26	E	Audit, roles, rollback and retention	app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/member-credentials.md	26	26	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/member-credentials.md	28	31	R	member credentials implementation map	app/Models/MemberCredential.php
+docs/modules/member-credentials.md	32	32	R	member credentials implementation map	database/migrations/2026_10_17_000003_create_member_credentials.php
+docs/modules/member-credentials.md	33	33	R	member credentials implementation map	app/Models/MemberCredential.php
+docs/modules/member-credentials.md	34	34	R	member credentials implementation map	app/Models/User.php
+docs/modules/member-credentials.md	35	35	R	member credentials implementation map	app/Services/MemberCredentialService.php
+docs/modules/member-credentials.md	36	36	R	member credentials implementation map	app/Http/Controllers/MemberController.php
+docs/modules/member-credentials.md	37	37	R	member credentials implementation map	app/Http/Controllers/MemberCredentialController.php
+docs/modules/member-credentials.md	38	38	R	member credentials implementation map	app/Http/Requests/RotateMemberCredentialRequest.php
+docs/modules/member-credentials.md	39	39	R	member credentials implementation map	routes/web.php
+docs/modules/member-credentials.md	40	40	R	member credentials implementation map	app/Models/MemberCredential.php
+docs/modules/member-credentials.md	41	41	R	member credentials implementation map	tests/Feature/MemberCredentialTest.php
+docs/modules/member-credentials.md	42	42	R	member credentials implementation map	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/member-credentials.md	44	56	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/member-credentials.md	48	49	E	Issuance interleavings	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/member-subscriptions.md	1	3	J	Portal trial	OPEN dated run or release records required
+docs/modules/member-subscriptions.md	5	7	R	Self and administrator routes	routes/web.php
+docs/modules/member-subscriptions.md	9	11	E	Ownership, headers and read-only eligibility	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	9	9	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/member-subscriptions.md	13	13	E	Metadata and privacy	tests/Feature/MemberSubscriptionTest.php | app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/member-subscriptions.md	13	13	J	Availability caveat	OPEN human review or operator decision
+docs/modules/member-subscriptions.md	15	15	E	Local icons	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	15	15	J	Artwork provenance	OPEN human review or operator decision
+docs/modules/member-subscriptions.md	17	19	E	Host allowlist and fallback	tests/Feature/SubscriptionDomainTest.php
+docs/modules/member-subscriptions.md	21	23	E	Format and manual downloads	tests/Feature/SubscriptionExportTest.php | tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	25	25	E	Clipboard and accessibility	OPEN external fixture or environment check required
+docs/modules/member-subscriptions.md	25	25	E	Link visibility	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	27	27	J	Personal link custody	OPEN human review or operator decision
+docs/modules/member-subscriptions.md	29	31	E	Channel defaults and restrictions	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	31	31	E	Cached access	OPEN external Go source and pinned runtime required
+docs/modules/member-subscriptions.md	33	33	R	Encryption executable	app/Subscriptions/AgeEncryption.php
+docs/modules/member-subscriptions.md	33	33	E	Browser key lifecycle	OPEN external fixture or environment check required
+docs/modules/member-subscriptions.md	33	33	J	Key custody	OPEN human review or operator decision
+docs/modules/member-subscriptions.md	35	35	E	Encrypted format	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	35	35	E	Client support	OPEN external fixture or environment check required
+docs/modules/member-subscriptions.md	37	37	E	Scoped and plain lists	tests/Feature/MemberSubscriptionTest.php | tests/Feature/SubscriptionExportTest.php
+docs/modules/member-subscriptions.md	37	37	J	Third-party trust	OPEN human review or operator decision
+docs/modules/member-subscriptions.md	37	37	J	Import trial	OPEN dated run or release records required
+docs/modules/member-subscriptions.md	39	41	E	Template precedence	tests/Feature/SubscriptionExportTest.php
+docs/modules/member-subscriptions.md	41	41	E	Client refresh	OPEN external fixture or environment check required
+docs/modules/member-subscriptions.md	43	45	E	Joint rotation and throttling	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	47	47	E	Old links	tests/Feature/SubscriptionExportTest.php
+docs/modules/member-subscriptions.md	47	47	E	Session termination	OPEN external Go source and pinned runtime required
+docs/modules/member-subscriptions.md	47	47	J	Reimport	OPEN human review or operator decision
+docs/modules/member-subscriptions.md	49	51	R	Implementation entry	tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-subscriptions.md	53	72	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/member-subscriptions.md	61	62	E	Independent rotations retired	OPEN reconcile with HEAD | app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/member-subscriptions.md	74	74	J	Rollback choice	OPEN human review or operator decision
+docs/modules/member-usage.md	1	3	R	Navigation	routes/web.php
+docs/modules/member-usage.md	5	9	E	Read ownership	tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	9	9	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/member-usage.md	11	14	E	Bound plans replace copies	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php | tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	15	19	E	Totals, units and dates	tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	21	31	E	State priority and recovery	tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	33	33	J	Entitlement interpretation	OPEN human review or operator decision
+docs/modules/member-usage.md	35	38	R	member usage implementation map	tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	39	39	R	member usage implementation map	app/Http/Controllers/MemberUsageController.php
+docs/modules/member-usage.md	40	40	R	member usage implementation map	routes/web.php
+docs/modules/member-usage.md	41	41	R	member usage implementation map	resources/views/usage/show.blade.php
+docs/modules/member-usage.md	42	42	R	member usage implementation map	resources/views/components/traffic-amount.blade.php
+docs/modules/member-usage.md	43	43	R	member usage implementation map	resources/views/layouts/app.blade.php
+docs/modules/member-usage.md	44	44	R	member usage implementation map	resources/views/members/edit.blade.php
+docs/modules/member-usage.md	45	45	R	member usage implementation map	resources/views/members/assignment.blade.php
+docs/modules/member-usage.md	46	46	R	member usage implementation map	resources/css/app.css
+docs/modules/member-usage.md	47	47	R	member usage implementation map	tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	49	49	J	Original schema scope	OPEN dated run or release records required
+docs/modules/member-usage.md	51	67	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/member-usage.md	56	56	E	Date regression	tests/Feature/MemberUsageTest.php
+docs/modules/member-usage.md	67	67	E	Posted usage and scoped history links	tests/Feature/MemberUsageTest.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/member-usage.md	67	67	E	Subscriptions now implemented	OPEN reconcile with HEAD | tests/Feature/MemberSubscriptionTest.php
+docs/modules/member-usage.md	67	67	J	Follow-up ownership and scope	OPEN human review or operator decision
+docs/modules/node-access.md	1	3	J	Legacy rollout	OPEN dated run or release records required
+docs/modules/node-access.md	3	3	R	Eligibility source	app/Services/NodeAccess.php
+docs/modules/node-access.md	5	7	E	Account, quota and groups	tests/Feature/NodeSyncTest.php
+docs/modules/node-access.md	7	7	E	Plan changes propagate	OPEN reconcile with HEAD | tests/Feature/NodeSyncTest.php
+docs/modules/node-access.md	9	9	R	Legacy tracking and revocation order	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/modules/node-access.md	9	9	J	Reload recovery	OPEN human review or operator decision
+docs/modules/node-access.md	11	11	E	Recovery conditions	tests/Feature/NodeSyncTest.php
+docs/modules/node-access.md	11	11	E	Combined rotation changes identity	OPEN reconcile with HEAD | app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/node-access.md	11	11	E	Client reconnection	OPEN external Go source and pinned runtime required
+docs/modules/node-access.md	13	13	E	Rejection codes	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-access.md	13	13	R	Legacy denial clears sessions	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/modules/node-access.md	13	13	J	Queue preservation	OPEN human review or operator decision
+docs/modules/node-access.md	15	15	R	Transient failures	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/modules/node-access.md	15	15	J	Offline timing risk	OPEN human review or operator decision
+docs/modules/node-access.md	17	19	E	Legacy profile removed	OPEN reconcile with HEAD | app/Enums/NodeProtocol.php
+docs/modules/node-access.md	19	19	J	Binary trust	OPEN human review or operator decision
+docs/modules/node-access.md	21	21	R	Patch and manifest	patches/xboard-node-v1.13/0003-enforce-access.patch | patches/xboard-node-v1.13/build-access.1.json
+docs/modules/node-access.md	22	23	E	Protocol negotiation	app/NodeApi/HandshakeController.php | tests/Feature/NodeTrafficTest.php
+docs/modules/node-access.md	24	24	J	Remote inventory	OPEN dated run or release records required
+docs/modules/node-access.md	26	26	E	Sampling and billing delay	OPEN external Go source and pinned runtime required
+docs/modules/node-access.md	26	26	J	No strict cutoff	OPEN human review or operator decision
+docs/modules/node-access.md	28	28	E	Scheduled reset	routes/console.php | tests/Feature/AutomaticUsageResetTest.php
+docs/modules/node-access.md	28	28	J	Trigger history	OPEN dated run or release records required
+docs/modules/node-access.md	30	32	R	Connection cleanup and final metering	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/modules/node-access.md	34	34	R	Log handling	patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/modules/node-access.md	34	34	J	Regression history	OPEN dated run or release records required
+docs/modules/node-access.md	36	36	J	Schema scope and trial method	OPEN dated run or release records required
+docs/modules/node-access.md	38	70	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/node-access.md	72	74	J	Deployment and persistent state	OPEN human review or operator decision
+docs/modules/node-access.md	76	76	J	Rollback pairing	OPEN human review or operator decision
+docs/modules/node-access.md	78	78	J	Delivery scope	OPEN dated run or release records required
+docs/modules/node-api-auth.md	1	3	J	Acceptance	OPEN dated run or release records required
+docs/modules/node-api-auth.md	5	12	R	Current endpoints	routes/api.php
+docs/modules/node-api-auth.md	14	16	E	Header identity, request restrictions and capability gates	tests/Feature/NodeApiAuthenticationTest.php | app/NodeApi/HandshakeController.php
+docs/modules/node-api-auth.md	16	16	E	Conditional responses	tests/Feature/NodeSyncTest.php
+docs/modules/node-api-auth.md	18	18	R	Unified entry	app/NodeApi/BootstrapConfig.php
+docs/modules/node-api-auth.md	20	24	E	Key generation and rotation	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	24	24	E	Open sessions	OPEN external Go source and pinned runtime required
+docs/modules/node-api-auth.md	26	26	R	Stored fields	app/Models/Node.php
+docs/modules/node-api-auth.md	26	26	E	Input handling	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	28	28	E	Atomic audit	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	30	30	E	Protected download	app/Services/NodeDeployment.php | tests/Feature/NodeDeploymentTest.php
+docs/modules/node-api-auth.md	30	30	E	Old attachment fields and exclusivity	OPEN reconcile with HEAD | app/NodeApi/BootstrapConfig.php
+docs/modules/node-api-auth.md	30	30	J	File custody	OPEN human review or operator decision
+docs/modules/node-api-auth.md	32	38	E	Body and URL identity removed	OPEN reconcile with HEAD | app/NodeApi/AuthenticateNode.php | routes/api.php
+docs/modules/node-api-auth.md	39	39	E	Rate budgets	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	40	40	E	Successful contact	tests/Feature/NodeCommunicationTest.php
+docs/modules/node-api-auth.md	42	49	E	Historical error matrix	OPEN reconcile with HEAD | routes/api.php
+docs/modules/node-api-auth.md	45	48	E	Denial and throttling	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	51	53	E	Legacy negotiation fixtures	OPEN reconcile with HEAD | app/NodeApi/HandshakeController.php
+docs/modules/node-api-auth.md	55	59	E	Log and error protection	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	59	59	E	Effective gateway masking	OPEN external fixture or environment check required | resources/deploy/node-api-logging.Caddyfile
+docs/modules/node-api-auth.md	61	64	R	node api auth implementation map	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	65	65	R	node api auth implementation map	database/migrations/2026_10_17_000004_add_node_api_keys.php
+docs/modules/node-api-auth.md	66	66	R	node api auth implementation map	app/Http/Controllers/NodeController.php
+docs/modules/node-api-auth.md	67	67	R	node api auth implementation map	app/Http/Requests/UpdateNodeApiKeyRequest.php
+docs/modules/node-api-auth.md	68	68	E	Retired path, check current implementation	OPEN reconcile with HEAD | tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	69	69	R	node api auth implementation map	routes/api.php
+docs/modules/node-api-auth.md	70	70	R	node api auth implementation map	routes/web.php
+docs/modules/node-api-auth.md	71	71	R	node api auth implementation map	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	72	72	R	node api auth implementation map	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/node-api-auth.md	74	86	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/node-api-auth.md	78	78	E	Credential regression	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	88	92	J	Attachment parsing incident	OPEN dated run or release records required
+docs/modules/node-api-auth.md	92	92	E	Verify escaping on current configuration download	app/NodeApi/BootstrapConfig.php | tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	94	94	E	Raw serialization	app/NodeApi/BootstrapConfig.php | tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-api-auth.md	94	94	J	Historical suite totals	OPEN dated run or release records required
+docs/modules/node-api-auth.md	96	96	J	Verification scope	OPEN dated run or release records required
+docs/modules/node-backend-build.md	1	3	J	Legacy baseline	OPEN dated run or release records required
+docs/modules/node-backend-build.md	5	7	R	TUIC inputs	patches/xboard-node-v1.13/tuic/build-tuic.1.json
+docs/modules/node-backend-build.md	9	11	R	AnyTLS inputs	patches/xboard-node-v1.13/anytls/build-anytls.1.json
+docs/modules/node-backend-build.md	13	15	R	Hysteria inputs	patches/xboard-node-v1.13/hysteria2/build-hysteria2.1.json
+docs/modules/node-backend-build.md	17	19	R	Vision build	patches/xboard-node-v1.13/build-vision.1.json
+docs/modules/node-backend-build.md	21	21	R	Split header handling	patches/xboard-node-v1.13/0004-vision-split-header.patch
+docs/modules/node-backend-build.md	23	23	J	Field comparison	OPEN dated run or release records required
+docs/modules/node-backend-build.md	25	33	R	Artifact metadata	patches/xboard-node-v1.13/build-vision.1.json
+docs/modules/node-backend-build.md	35	35	R	Vendored patch	patches/xboard-node-v1.13/0004-vision-split-header.patch
+docs/modules/node-backend-build.md	37	37	J	Host trial	OPEN dated run or release records required
+docs/modules/node-backend-build.md	39	39	J	Candidate exclusion	OPEN human review or operator decision
+docs/modules/node-backend-build.md	41	53	R	Access build inputs	patches/xboard-node-v1.13/build-access.1.json
+docs/modules/node-backend-build.md	55	61	E	Patch and rebuild	OPEN external fixture or environment check required | patches/xboard-node-v1.13/build-access.1.json | patches/xboard-node-v1.13/0003-enforce-access.patch
+docs/modules/node-backend-build.md	63	63	J	Paired rollback	OPEN human review or operator decision
+docs/modules/node-backend-build.md	65	78	R	Traffic manifest	patches/xboard-node-v1.13/build-traffic.1.json
+docs/modules/node-backend-build.md	80	80	R	Durable batch handling	patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/modules/node-backend-build.md	82	82	E	Datagram regression	patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/modules/node-backend-build.md	84	93	E	Recreate patch chain	OPEN external fixture or environment check required | patches/xboard-node-v1.13/build-traffic.1.json
+docs/modules/node-backend-build.md	95	95	R	Compiler pins	patches/xboard-node-v1.13/build-traffic.1.json
+docs/modules/node-backend-build.md	97	97	J	Remote inventory	OPEN dated run or release records required
+docs/modules/node-backend-build.md	99	99	J	Migration order and queue retention	OPEN human review or operator decision
+docs/modules/node-backend-build.md	101	101	J	Field trial	OPEN dated run or release records required
+docs/modules/node-backend-build.md	103	109	J	Original failure and selection	OPEN dated run or release records required
+docs/modules/node-backend-build.md	111	113	R	First empty snapshot	patches/xboard-node-v1.13/0001-start-on-first-users.patch
+docs/modules/node-backend-build.md	115	125	R	Sync manifest	patches/xboard-node-v1.13/build-sync.1.json
+docs/modules/node-backend-build.md	127	139	E	Source rebuild	OPEN external fixture or environment check required | patches/xboard-node-v1.13/build-sync.1.json
+docs/modules/node-backend-build.md	141	141	J	Platform tests	OPEN dated run or release records required
+docs/modules/node-backend-build.md	143	145	J	Host layout	OPEN dated run or release records required
+docs/modules/node-backend-build.md	147	147	J	Rollback sequence	OPEN human review or operator decision
+docs/modules/node-backend-build.md	149	149	R	Startup failure	patches/xboard-node-v1.13/0001-start-on-first-users.patch
+docs/modules/node-backend-build.md	151	155	J	Artifact retention	OPEN dated run or release records required
+docs/modules/node-communication.md	1	3	J	Acceptance	OPEN dated run or release records required
+docs/modules/node-communication.md	3	3	R	Last contact	app/Models/Node.php
+docs/modules/node-communication.md	5	7	E	Legacy protocol	OPEN reconcile with HEAD | routes/api.php
+docs/modules/node-communication.md	7	7	E	Idle interval	OPEN external Go source and pinned runtime required
+docs/modules/node-communication.md	9	13	E	Contact thresholds	tests/Feature/NodeCommunicationTest.php
+docs/modules/node-communication.md	15	15	E	UTC and retained timestamps	tests/Feature/NodeCommunicationTest.php
+docs/modules/node-communication.md	15	15	J	Reachability caveat	OPEN human review or operator decision
+docs/modules/node-communication.md	17	17	E	Read-only role scope	tests/Feature/NodeCommunicationTest.php
+docs/modules/node-communication.md	17	17	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/node-communication.md	19	22	E	Accepted and failed responses	tests/Feature/NodeCommunicationTest.php
+docs/modules/node-communication.md	23	23	R	Communication field	app/Models/Node.php
+docs/modules/node-communication.md	24	25	E	Monotonic writes and concurrent changes	tests/Feature/NodeCommunicationTest.php
+docs/modules/node-communication.md	26	26	R	Shared component	resources/views/components/node-communication.blade.php
+docs/modules/node-communication.md	28	28	E	Host reporting and unified handler now exist	OPEN reconcile with HEAD | tests/Feature/SystemStatusApiTest.php | app/NodeApi/AuthenticateNode.php
+docs/modules/node-communication.md	30	42	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/node-communication.md	44	46	J	Migration order	OPEN human review or operator decision
+docs/modules/node-communication.md	48	48	J	Rollback scope	OPEN human review or operator decision
+docs/modules/node-probes.md	1	3	R	Target management	app/Services/ProbeTargets.php
+docs/modules/node-probes.md	3	3	E	Agent measurement	OPEN external Go source and pinned runtime required
+docs/modules/node-probes.md	5	12	E	Protocol timing and success	OPEN external Go source and pinned runtime required
+docs/modules/node-probes.md	14	14	E	Syntax and default ports	app/Models/ProbeTarget.php | tests/Feature/ProbeTargetTest.php
+docs/modules/node-probes.md	16	16	E	Redirect and reuse	OPEN external Go source and pinned runtime required
+docs/modules/node-probes.md	18	20	E	Socket permissions	OPEN external Go source and pinned runtime required
+docs/modules/node-probes.md	20	20	R	Service capabilities	resources/deploy/nanmonee-node@.service
+docs/modules/node-probes.md	22	22	R	Probe routes	routes/api.php
+docs/modules/node-probes.md	22	22	E	Worker cadence and concurrency	OPEN external Go source and pinned runtime required
+docs/modules/node-probes.md	24	30	E	Sample exclusivity, time order and limits	tests/Feature/ProbeApiTest.php
+docs/modules/node-probes.md	32	34	E	Administration and display	app/Models/ProbeTarget.php | tests/Feature/ProbeTargetTest.php
+docs/modules/node-probes.md	36	38	J	Timing interpretation	OPEN human review or operator decision
+docs/modules/node-probes.md	39	39	R	Latest value model	app/NodeApi/ProbeController.php
+docs/modules/node-probes.md	40	41	E	Restart and address preference	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	1	3	J	Acceptance	OPEN dated run or release records required
+docs/modules/node-sync.md	5	5	E	Retired backend	OPEN reconcile with HEAD | routes/api.php
+docs/modules/node-sync.md	5	5	E	Grant provenance	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	7	7	E	Common eligibility	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	7	7	E	Old aliases and file-only shape	OPEN reconcile with HEAD | app/NodeApi/SyncController.php
+docs/modules/node-sync.md	9	11	R	Routes and headers	routes/api.php | app/NodeApi/AuthenticateNode.php
+docs/modules/node-sync.md	11	11	E	Validators and ordering	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	13	15	E	Capability and content caching	tests/Feature/ManagedCertificateSyncTest.php
+docs/modules/node-sync.md	17	17	E	Persistence before reload	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	17	17	E	VLESS exclusion	tests/Feature/ManagedCertificateSyncTest.php
+docs/modules/node-sync.md	19	33	E	Scope, syntax and clearing	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	21	21	E	Matching semantics	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	35	35	E	Merge and compatibility	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	35	35	E	Reload and session loss	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	37	41	E	Datagram and tunnel routing	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	42	43	E	Profile secrecy and precedence	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	44	44	E	Tunnel DNS and failure	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	45	45	E	Capability gate	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	46	46	J	Migration sequencing	OPEN human review or operator decision
+docs/modules/node-sync.md	46	46	R	Tunnel representation	app/NodeApi/WarpConfig.php
+docs/modules/node-sync.md	48	48	E	Protocol detection	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	49	50	E	Normalization and negotiation	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	52	52	E	References and snapshot changes	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	52	52	J	Upgrade order	OPEN human review or operator decision
+docs/modules/node-sync.md	54	54	E	Remote retrieval and caching	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	54	54	J	Source trust	OPEN human review or operator decision
+docs/modules/node-sync.md	56	56	E	Public port override	tests/Feature/NodeOutboundRulesTest.php
+docs/modules/node-sync.md	58	58	J	Parallel cutover	OPEN human review or operator decision
+docs/modules/node-sync.md	60	71	E	Old profile and endpoints	OPEN reconcile with HEAD | routes/api.php | app/NodeApi/SyncController.php
+docs/modules/node-sync.md	64	66	J	Original observations	OPEN dated run or release records required
+docs/modules/node-sync.md	73	75	E	Configuration isolation	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	77	84	E	Eligibility and unique order	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	83	83	E	Weekly and short windows qualify quota rule	OPEN reconcile with HEAD | app/Services/NodeAccess.php
+docs/modules/node-sync.md	86	86	E	Plan changes propagate	OPEN reconcile with HEAD | app/Services/NodeAccess.php
+docs/modules/node-sync.md	86	86	E	Grant and contact metadata	tests/Feature/NodeSyncTest.php | tests/Feature/NodeCommunicationTest.php
+docs/modules/node-sync.md	88	92	E	Validators and empty transition	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	92	92	E	Agent replacement	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	94	94	E	Failure response	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	94	94	E	Stale snapshot and reload	OPEN external Go source and pinned runtime required
+docs/modules/node-sync.md	94	94	J	Timing uncertainty	OPEN human review or operator decision
+docs/modules/node-sync.md	96	96	J	Historical deployment	OPEN dated run or release records required
+docs/modules/node-sync.md	96	96	E	Report negotiation	tests/Feature/NodeTrafficTest.php
+docs/modules/node-sync.md	98	101	R	node sync implementation map	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	102	102	R	node sync implementation map	app/Services/NodeAccess.php
+docs/modules/node-sync.md	103	103	E	Retired path, check current implementation	OPEN reconcile with HEAD | tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	104	104	R	node sync implementation map	tests/Feature/NodeSyncTest.php
+docs/modules/node-sync.md	105	105	R	node sync implementation map	tests/Fixtures/xboard-node-v1.13/config-response.json
+docs/modules/node-sync.md	106	106	R	node sync implementation map	tests/Feature/NodeApiAuthenticationTest.php
+docs/modules/node-sync.md	108	108	J	Schema scope	OPEN dated run or release records required
+docs/modules/node-sync.md	110	122	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/node-sync.md	113	113	E	Conditional sync regression	tests/Feature/NodeSyncTest.php
+docs/modules/node-traffic.md	1	3	E	Totals and replay	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	3	3	E	Durable sender	OPEN external Go source and pinned runtime required
+docs/modules/node-traffic.md	5	7	E	Header identity and conflict status	tests/Feature/NodeTrafficTest.php | routes/api.php
+docs/modules/node-traffic.md	10	12	E	Legacy profile	OPEN reconcile with HEAD | app/Enums/NodeProtocol.php
+docs/modules/node-traffic.md	12	12	J	Artifact verification	OPEN human review or operator decision
+docs/modules/node-traffic.md	14	14	E	Report negotiation	app/NodeApi/HandshakeController.php
+docs/modules/node-traffic.md	16	29	E	Historical identity envelope replaced	OPEN reconcile with HEAD | routes/api.php | app/NodeApi/TrafficReportRequest.php
+docs/modules/node-traffic.md	31	41	E	Limits and acknowledgements	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	43	45	E	Multiplier and raw bytes	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	45	45	E	Transport collection	OPEN external Go source and pinned runtime required
+docs/modules/node-traffic.md	47	47	E	Delivery provenance	tests/Feature/NodeSyncTest.php
+docs/modules/node-traffic.md	49	49	J	Meter trust	OPEN human review or operator decision
+docs/modules/node-traffic.md	49	49	E	Late reports	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	51	51	R	Transaction entry	app/Services/TrafficAccounting.php
+docs/modules/node-traffic.md	53	56	E	Conflicts, overflow and atomicity	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	58	58	R	Receipts and daily persistence	app/Services/TrafficAccounting.php
+docs/modules/node-traffic.md	60	64	E	Receiving period and replay	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	66	74	R	Legacy queue and retry limits	patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/modules/node-traffic.md	74	74	J	Failure window	OPEN human review or operator decision
+docs/modules/node-traffic.md	76	79	R	Handler map	app/NodeApi/TrafficReportController.php
+docs/modules/node-traffic.md	80	80	E	Moved adapter	OPEN reconcile with HEAD | app/NodeApi/TrafficReportRequest.php
+docs/modules/node-traffic.md	81	81	R	node traffic implementation map	app/Services/TrafficAccounting.php
+docs/modules/node-traffic.md	82	82	R	node traffic implementation map	app/Models/NodeTrafficBatch.php
+docs/modules/node-traffic.md	83	83	R	node traffic implementation map	routes/api.php
+docs/modules/node-traffic.md	84	84	R	node traffic implementation map	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	85	85	R	node traffic implementation map	tests/Support/member-assignment-worker.php
+docs/modules/node-traffic.md	86	86	R	Legacy spool tests	patches/xboard-node-v1.13/0002-reliable-traffic.patch
+docs/modules/node-traffic.md	88	98	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/node-traffic.md	88	88	E	Concurrent accounting and grants	tests/Feature/MemberAssignmentConcurrencyTest.php | tests/Feature/NodeSyncTest.php
+docs/modules/node-traffic.md	92	94	E	Replay and missing grants	tests/Feature/NodeTrafficTest.php
+docs/modules/node-traffic.md	100	100	J	Rollback trial	OPEN dated run or release records required
+docs/modules/node-traffic.md	100	100	J	Traffic stop and state preservation	OPEN human review or operator decision
+docs/modules/node-traffic.md	102	106	J	Cleanup and scope	OPEN dated run or release records required
+docs/modules/nodes.md	1	12	J	Release and production inventory	OPEN dated run or release records required
+docs/modules/nodes.md	5	5	E	Group eligibility	tests/Feature/NodeSyncTest.php
+docs/modules/nodes.md	12	12	J	Environment choice	OPEN human review or operator decision
+docs/modules/nodes.md	14	14	E	Protocol immutability	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	16	16	R	VPS ownership	app/Enums/NodeProtocol.php | app/Models/Node.php
+docs/modules/nodes.md	18	20	E	Administration and defaults	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	20	20	J	Availability caveat	OPEN human review or operator decision
+docs/modules/nodes.md	22	22	E	Old backend mapping	OPEN reconcile with HEAD | app/Enums/NodeProtocol.php
+docs/modules/nodes.md	22	22	E	Protocol defaults	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	24	26	E	Ownership, naming and addresses	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	27	27	E	Transport uniqueness	tests/Feature/NodePortConstraintTest.php
+docs/modules/nodes.md	27	27	E	Listener and public ports may differ	OPEN reconcile with HEAD | tests/Feature/NodeOutboundRulesTest.php
+docs/modules/nodes.md	28	29	E	SNI and target	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	30	30	E	TLS exclusivity	tests/Feature/CertificateConstraintTest.php | app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	31	31	E	Billing multiplier	tests/Feature/NodeTrafficTest.php
+docs/modules/nodes.md	32	35	E	Sorting, bindings and no-op	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	37	39	R	Key generation	app/Services/NodeManagement.php | composer.json
+docs/modules/nodes.md	41	41	E	Secret handling	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	43	43	E	Audit and retention	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	45	45	E	Authorization	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	45	45	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/nodes.md	47	47	J	Backup custody	OPEN human review or operator decision
+docs/modules/nodes.md	47	47	J	Deployment layout	OPEN dated run or release records required
+docs/modules/nodes.md	49	52	R	nodes implementation map	app/Services/NodeManagement.php
+docs/modules/nodes.md	53	53	R	nodes implementation map	app/Enums/NodeProtocol.php
+docs/modules/nodes.md	54	54	R	nodes implementation map	app/Models/Vps.php
+docs/modules/nodes.md	55	55	E	Retired path, check current implementation	OPEN reconcile with HEAD | app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	56	56	R	nodes implementation map	app/Models/Node.php
+docs/modules/nodes.md	57	57	R	nodes implementation map	app/Models/NodeOperation.php
+docs/modules/nodes.md	58	58	R	nodes implementation map	app/Policies/NodePolicy.php
+docs/modules/nodes.md	59	59	R	nodes implementation map	app/Http/Requests/SaveNodeRequest.php
+docs/modules/nodes.md	60	60	R	nodes implementation map	app/Http/Requests/UpdateNodeStatusRequest.php
+docs/modules/nodes.md	61	61	R	nodes implementation map	app/Http/Controllers/NodeController.php
+docs/modules/nodes.md	62	62	R	nodes implementation map	app/Services/AccessGroupSelection.php
+docs/modules/nodes.md	63	63	R	nodes implementation map	app/Http/Controllers/VpsController.php
+docs/modules/nodes.md	64	64	R	nodes implementation map	app/Services/NodeInstallScript.php
+docs/modules/nodes.md	65	65	R	nodes implementation map	routes/web.php
+docs/modules/nodes.md	66	66	R	nodes implementation map	app/Services/NodeManagement.php
+docs/modules/nodes.md	67	67	R	nodes implementation map	tests/Feature/NodeManagementTest.php
+docs/modules/nodes.md	69	81	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/nodes.md	73	73	E	Configuration regression	app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/operations.md	1	3	E	Read-only administrator scope	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/operations.md	3	3	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/operations.md	5	7	R	Aggregated sources	app/Services/OperationHistory.php
+docs/modules/operations.md	7	7	E	Audit source inventory has expanded	OPEN reconcile with HEAD | app/Services/OperationHistory.php
+docs/modules/operations.md	8	10	E	Object and date filtering, ordering	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/operations.md	11	12	E	Redaction and precision	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/operations.md	14	16	R	Audit fields	app/Models/UserOperation.php
+docs/modules/operations.md	18	26	E	Actor and rollback	tests/Feature/AccountAuditTest.php
+docs/modules/operations.md	28	30	E	Failure filters	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/operations.md	32	32	E	Payload exclusions	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/operations.md	32	32	J	Diagnosis limits	OPEN human review or operator decision
+docs/modules/operations.md	33	33	R	Scheduled failure listener	app/Providers/AppServiceProvider.php
+docs/modules/operations.md	33	33	E	Schedule failure allowlist now includes Telegram jobs	OPEN reconcile with HEAD | app/Services/OperationHistory.php
+docs/modules/operations.md	34	34	E	Failure persistence	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/operations.md	34	34	J	Missing records and health	OPEN human review or operator decision
+docs/modules/operations.md	35	35	R	HTTP endpoints	routes/api.php
+docs/modules/operations.md	37	41	R	operations implementation map	app/Services/OperationHistory.php
+docs/modules/operations.md	42	42	R	operations implementation map	app/Http/Requests/OperationHistoryRequest.php
+docs/modules/operations.md	43	43	R	operations implementation map	app/Http/Controllers/OperationHistoryController.php
+docs/modules/operations.md	44	44	R	operations implementation map	app/Models/UserOperation.php
+docs/modules/operations.md	45	45	R	operations implementation map	app/Http/Controllers/MemberController.php
+docs/modules/operations.md	46	46	R	operations implementation map	app/Providers/AppServiceProvider.php
+docs/modules/operations.md	47	47	R	operations implementation map	database/migrations/2026_10_19_000001_create_account_and_schedule_records.php
+docs/modules/operations.md	48	48	R	operations implementation map	resources/views/operations/index.blade.php
+docs/modules/operations.md	49	49	R	operations implementation map	tests/Feature/AccountAuditTest.php
+docs/modules/operations.md	51	67	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/plans.md	1	3	E	Administration and roles	app/Services/PlanManagement.php | tests/Feature/PlanManagementTest.php
+docs/modules/plans.md	3	3	R	Visual shell	resources/views/layouts/app.blade.php
+docs/modules/plans.md	5	7	E	Weekly and optional short limit	app/Services/PlanManagement.php | tests/Feature/MemberUsageTest.php | tests/Feature/PlanManagementTest.php
+docs/modules/plans.md	9	10	E	Weekly settlement and window start	tests/Feature/NodeTrafficTest.php
+docs/modules/plans.md	11	11	E	Combined recovery	tests/Feature/NodeSyncTest.php | tests/Feature/MemberUsageTest.php
+docs/modules/plans.md	11	11	E	Poll lag	OPEN external Go source and pinned runtime required
+docs/modules/plans.md	11	11	E	Presentation channels	tests/Feature/SubscriptionExportTest.php | tests/Feature/TelegramUsageTest.php
+docs/modules/plans.md	12	12	E	Window retention and clearing	tests/Feature/NodeTrafficTest.php | tests/Feature/ResetMemberUsageTest.php
+docs/modules/plans.md	13	13	R	Schema defaults	database/migrations/2026_12_13_000001_add_weekly_quota_windows.php
+docs/modules/plans.md	13	13	J	Deployment prerequisite	OPEN human review or operator decision
+docs/modules/plans.md	15	17	E	Integer limits	app/Services/PlanManagement.php | tests/Feature/PlanManagementTest.php
+docs/modules/plans.md	18	18	E	Upstream conversion	OPEN external fixture or environment check required
+docs/modules/plans.md	18	18	E	Member snapshot removed	OPEN reconcile with HEAD | database/migrations/2026_12_02_000002_bind_member_assignments_directly_to_plans.php
+docs/modules/plans.md	19	21	E	Unlimited, zero and injection	app/Services/PlanManagement.php | tests/Feature/PlanManagementTest.php
+docs/modules/plans.md	22	22	E	Live changes and disabled plans	app/Models/MemberAssignment.php | tests/Feature/NodeSyncTest.php | tests/Feature/MemberAssignmentTest.php
+docs/modules/plans.md	24	33	R	Mode definitions	app/Enums/ResetMode.php
+docs/modules/plans.md	35	35	R	Calendar ownership	routes/console.php | app/Services/SiteResetSettings.php
+docs/modules/plans.md	37	40	R	plans implementation map	app/Services/PlanManagement.php
+docs/modules/plans.md	41	41	R	plans implementation map	routes/web.php
+docs/modules/plans.md	42	42	R	plans implementation map	app/Http/Controllers/PlanController.php
+docs/modules/plans.md	43	43	R	plans implementation map	app/Http/Requests/SavePlanRequest.php
+docs/modules/plans.md	44	44	R	plans implementation map	app/Http/Requests/UpdatePlanStatusRequest.php
+docs/modules/plans.md	45	45	R	plans implementation map	app/Policies/PlanPolicy.php
+docs/modules/plans.md	46	46	R	plans implementation map	app/Models/Plan.php
+docs/modules/plans.md	47	47	R	plans implementation map	app/Models/PlanOperation.php
+docs/modules/plans.md	48	48	R	plans implementation map	database/migrations/2026_10_14_000002_create_plans_and_plan_operations.php
+docs/modules/plans.md	49	49	R	plans implementation map	resources/views/plans/form.blade.php
+docs/modules/plans.md	50	50	R	plans implementation map	resources/js/app.js
+docs/modules/plans.md	51	51	R	plans implementation map	tests/Feature/PlanManagementTest.php
+docs/modules/plans.md	53	55	R	Snapshot fields	app/Services/PlanManagement.php
+docs/modules/plans.md	57	59	E	No-op and rollback	app/Services/PlanManagement.php | tests/Feature/PlanManagementTest.php
+docs/modules/plans.md	61	76	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/plans.md	78	78	J	Scope limits	OPEN human review or operator decision
+docs/modules/plans.md	80	86	J	Screenshots and chronology	OPEN dated run or release records required
+docs/modules/reset-settings.md	1	3	E	Role checks	app/Models/SiteResetSetting.php | tests/Feature/SiteResetSettingTest.php
+docs/modules/reset-settings.md	3	3	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/reset-settings.md	5	12	R	Singleton and choices	app/Services/SiteResetSettings.php | app/Enums/ResetMode.php
+docs/modules/reset-settings.md	14	14	E	Zone and mode validation	app/Models/SiteResetSetting.php | tests/Feature/SiteResetSettingTest.php
+docs/modules/reset-settings.md	14	14	E	Keyboard behavior	OPEN external fixture or environment check required
+docs/modules/reset-settings.md	16	16	E	Atomic updates	app/Models/SiteResetSetting.php | tests/Feature/SiteResetSettingTest.php
+docs/modules/reset-settings.md	18	18	E	Scoped rescheduling	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/reset-settings.md	18	18	J	Trigger history	OPEN dated run or release records required
+docs/modules/reset-settings.md	20	23	R	reset settings implementation map	app/Models/SiteResetSetting.php
+docs/modules/reset-settings.md	24	24	R	reset settings implementation map	routes/web.php
+docs/modules/reset-settings.md	25	25	R	reset settings implementation map	app/Http/Controllers/SiteResetSettingController.php
+docs/modules/reset-settings.md	26	26	R	reset settings implementation map	app/Http/Requests/UpdateSiteResetSettingRequest.php
+docs/modules/reset-settings.md	27	27	R	reset settings implementation map	app/Policies/SiteResetSettingPolicy.php
+docs/modules/reset-settings.md	28	28	R	reset settings implementation map	app/Models/SiteResetSetting.php
+docs/modules/reset-settings.md	29	29	R	reset settings implementation map	app/Models/SiteResetSettingOperation.php
+docs/modules/reset-settings.md	30	30	R	reset settings implementation map	database/migrations/2026_10_15_000001_create_site_reset_settings.php
+docs/modules/reset-settings.md	31	31	R	reset settings implementation map	resources/views/settings/reset.blade.php
+docs/modules/reset-settings.md	32	32	R	reset settings implementation map	tests/Feature/SiteResetSettingTest.php
+docs/modules/reset-settings.md	34	53	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/reset-settings.md	53	53	J	Follow-up ownership and scope	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	1	18	J	Host and isolation history	OPEN dated run or release records required
+docs/modules/runtime-compatibility.md	20	22	R	Locking	app/Services/MemberAssignmentService.php
+docs/modules/runtime-compatibility.md	23	24	R	Selection and setting locks	app/Services/AccessGroupSelection.php | app/Services/SiteResetSettings.php
+docs/modules/runtime-compatibility.md	25	25	R	Driver harness	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/runtime-compatibility.md	26	26	R	Runtime harness	tests/Integration/ValkeyCompatibilityTest.php
+docs/modules/runtime-compatibility.md	28	41	J	Compatibility matrix and exclusions	OPEN dated run or release records required
+docs/modules/runtime-compatibility.md	43	45	J	Schema incident	OPEN dated run or release records required
+docs/modules/runtime-compatibility.md	45	45	E	Width regression	tests/Feature/OperationActionWidthTest.php
+docs/modules/runtime-compatibility.md	47	47	J	Database priority	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	49	55	E	Both driver suites	composer.json | scripts/test-pgsql.sh
+docs/modules/runtime-compatibility.md	57	57	R	Rebuild and environment	scripts/test-pgsql.sh
+docs/modules/runtime-compatibility.md	57	57	J	Test database isolation	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	59	59	J	Portability rule	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	59	66	E	Cross-driver execution	scripts/test-pgsql.sh
+docs/modules/runtime-compatibility.md	61	63	R	Snapshot helper	tests/Support/DatabaseSnapshot.php
+docs/modules/runtime-compatibility.md	64	64	R	Savepoints	tests/Support/AssertsDatabaseRestrictions.php
+docs/modules/runtime-compatibility.md	65	65	R	Fault injection	tests/Support/DatabaseGuards.php
+docs/modules/runtime-compatibility.md	66	66	R	Sequence setup	tests/Support/Sequences.php
+docs/modules/runtime-compatibility.md	68	68	E	Transaction usability	tests/Support/AssertsDatabaseRestrictions.php
+docs/modules/runtime-compatibility.md	70	70	R	Transactional restart	tests/Support/Sequences.php
+docs/modules/runtime-compatibility.md	72	72	J	Baseline counts	OPEN dated run or release records required
+docs/modules/runtime-compatibility.md	72	72	J	Equal totals cannot prove case parity	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	74	74	J	Historical corrections	OPEN dated run or release records required
+docs/modules/runtime-compatibility.md	76	78	J	Isolated role and access	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	80	82	E	Database replay	OPEN external fixture or environment check required | tests/Feature/NodeTrafficTest.php
+docs/modules/runtime-compatibility.md	84	84	E	Scoped cleanup	tests/Integration/ValkeyCompatibilityTest.php
+docs/modules/runtime-compatibility.md	86	88	E	Integration invocation	OPEN external fixture or environment check required | tests/Integration/ValkeyCompatibilityTest.php
+docs/modules/runtime-compatibility.md	90	90	J	Host cleanup	OPEN dated run or release records required
+docs/modules/runtime-compatibility.md	92	94	J	Deployment plan	OPEN human review or operator decision
+docs/modules/runtime-compatibility.md	94	94	E	Cadence and timeout checks	routes/console.php | config/horizon.php
+docs/modules/subscriptions.md	1	3	J	Acceptance	OPEN dated run or release records required
+docs/modules/subscriptions.md	5	7	R	Renderers	app/Subscriptions/Mihomo.php | app/Subscriptions/SingBox.php
+docs/modules/subscriptions.md	7	7	E	Renderer protocol support by format	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	9	11	E	Consistent labels	app/Subscriptions/SubscriptionNodeName.php | tests/Feature/SubscriptionNodeNameTest.php
+docs/modules/subscriptions.md	11	11	J	Update exact client references after display changes	OPEN human review or operator decision
+docs/modules/subscriptions.md	13	26	E	Detection and fallback	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	28	28	E	Scoped channels	tests/Feature/MemberSubscriptionTest.php
+docs/modules/subscriptions.md	30	30	E	Manual downloads	tests/Feature/MemberSubscriptionTest.php
+docs/modules/subscriptions.md	32	43	R	Routes	routes/api.php | routes/web.php
+docs/modules/subscriptions.md	45	47	E	Authentication and headers	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	49	56	E	Error matrix	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	58	62	E	Eligibility and isolation	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	60	60	E	Member group eligibility follows plan updates	OPEN reconcile with HEAD | app/Services/NodeAccess.php
+docs/modules/subscriptions.md	64	64	R	Common filter	app/Services/NodeAccess.php
+docs/modules/subscriptions.md	66	66	E	Built-in selection, DNS and escaping	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	66	66	E	Name decoration supersedes unchanged labels	OPEN reconcile with HEAD | app/Subscriptions/SubscriptionNodeName.php
+docs/modules/subscriptions.md	68	68	E	Client compatibility	OPEN external fixture or environment check required | tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	70	74	E	Template scope and validation	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	76	76	E	Protocol rendering	tests/Feature/SubscriptionExportTest.php | app/Subscriptions/QuantumultX.php
+docs/modules/subscriptions.md	78	78	E	Device and parser checks	OPEN external fixture or environment check required
+docs/modules/subscriptions.md	80	80	E	Selector fallback	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	82	84	J	Template migration	OPEN dated run or release records required
+docs/modules/subscriptions.md	86	88	E	Shadowrocket selection	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	90	90	E	Template validation	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	90	90	J	Refresh guidance	OPEN human review or operator decision
+docs/modules/subscriptions.md	92	92	E	Mobile import	OPEN external fixture or environment check required
+docs/modules/subscriptions.md	92	92	J	Migration advice	OPEN human review or operator decision
+docs/modules/subscriptions.md	94	94	R	Encoding and TLS flags	app/Subscriptions/V2rayN.php
+docs/modules/subscriptions.md	96	98	E	Import and revocation	app/Models/MemberCredential.php | tests/Feature/SubscriptionExportTest.php | tests/Feature/MemberCredentialTest.php
+docs/modules/subscriptions.md	98	98	J	Replace legacy links	OPEN human review or operator decision
+docs/modules/subscriptions.md	100	100	E	Legacy fallback and filters	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	102	102	E	Metadata and redaction	app/Services/OperationHistory.php | tests/Feature/SubscriptionExportTest.php | tests/Feature/OperationHistoryTest.php
+docs/modules/subscriptions.md	102	102	E	Gateway masking	OPEN external fixture or environment check required | resources/deploy/node-api-logging.Caddyfile
+docs/modules/subscriptions.md	104	106	E	Combined rotation	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	106	106	E	Session closure	OPEN external Go source and pinned runtime required
+docs/modules/subscriptions.md	108	108	E	Eligibility and read-only recovery	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	108	108	E	Weekly recovery can precede write	OPEN reconcile with HEAD | tests/Feature/NodeSyncTest.php
+docs/modules/subscriptions.md	108	108	J	Client caching	OPEN human review or operator decision
+docs/modules/subscriptions.md	110	128	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/subscriptions.md	112	112	E	Regression scope	tests/Feature/SubscriptionExportTest.php
+docs/modules/subscriptions.md	119	120	E	Separate rotation retired	OPEN reconcile with HEAD | app/Models/MemberCredential.php | tests/Feature/MemberCredentialTest.php
+docs/modules/subscriptions.md	130	130	J	Rollback	OPEN human review or operator decision
+docs/modules/telegram.md	1	4	J	Delivery milestones	OPEN dated run or release records required
+docs/modules/telegram.md	6	11	E	Roles and redaction	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	13	20	E	Import, switch and origin	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	22	22	E	Disabled handling	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	24	24	R	Transport and summary limits	config/telegram.php | app/Services/Telegram/TelegramAnnouncementService.php
+docs/modules/telegram.md	26	31	R	Settings and audit	app/Models/TelegramSetting.php
+docs/modules/telegram.md	32	32	R	Receipts	app/Services/Telegram/TelegramWebhookHandler.php
+docs/modules/telegram.md	33	33	R	Delivery persistence	app/Services/Telegram/TelegramDeliveryService.php
+docs/modules/telegram.md	34	35	R	Binding and ticket state	app/Services/Telegram/TelegramBindingService.php
+docs/modules/telegram.md	36	36	R	Destination state	app/Services/Telegram/TelegramChatService.php
+docs/modules/telegram.md	38	38	E	Version cancellation	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	40	48	E	Verification, replacement and diagnostics	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	50	54	E	Webhook authentication and deduplication	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	55	56	E	Commands and tickets	app/Models/TelegramBinding.php | tests/Feature/TelegramBindingTest.php
+docs/modules/telegram.md	57	57	E	Membership events	app/Models/TelegramChat.php | tests/Feature/TelegramChatTest.php
+docs/modules/telegram.md	58	58	E	Data minimization	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	61	70	E	Confirmation, preferences and invalidation	app/Models/TelegramBinding.php | tests/Feature/TelegramBindingTest.php
+docs/modules/telegram.md	73	81	E	Discovery, permissions and stale events	app/Models/TelegramChat.php | tests/Feature/TelegramChatTest.php
+docs/modules/telegram.md	84	92	E	Dates, totals, deduplication and queries	tests/Feature/TelegramUsageTest.php
+docs/modules/telegram.md	95	100	E	Threshold and cycle	tests/Feature/TelegramQuotaAlertTest.php
+docs/modules/telegram.md	102	106	E	Due reminders	tests/Feature/TelegramExpiryReminderTest.php
+docs/modules/telegram.md	108	112	E	Private actions	tests/Feature/TelegramMemberMenuTest.php
+docs/modules/telegram.md	114	123	E	Publication snapshots and cancellation	tests/Feature/TelegramAnnouncementTest.php
+docs/modules/telegram.md	125	128	R	Pending dispatch	app/Services/Telegram/TelegramDeliveryService.php
+docs/modules/telegram.md	129	135	E	Retry and uncertain outcomes	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	136	138	E	Rate, leases and redaction	app/Services/Telegram/TelegramBot.php | app/Services/Telegram/TelegramDeliveryService.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	140	142	R	Dedicated worker	config/horizon.php
+docs/modules/telegram.md	143	143	R	Schedule	routes/console.php
+docs/modules/telegram.md	144	158	J	Service topology and releases	OPEN dated run or release records required
+docs/modules/telegram.md	159	162	J	Isolation, backup and shared identity	OPEN human review or operator decision
+docs/modules/telegram.md	164	167	E	Verification and freshness	app/Models/TelegramChat.php | tests/Feature/TelegramChatTest.php
+docs/modules/telegram.md	168	168	E	Queue leases	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	169	169	E	Daily report failure recording	app/Services/OperationHistory.php | tests/Feature/OperationHistoryTest.php
+docs/modules/telegram.md	169	169	J	Configuration removal history	OPEN dated run or release records required
+docs/modules/telegram.md	170	170	J	Original regression	OPEN dated run or release records required
+docs/modules/telegram.md	172	185	J	Delivery and production cleanup trials	OPEN dated run or release records required
+docs/modules/telegram.md	177	177	E	Worker outage	tests/Feature/TelegramAnnouncementTest.php
+docs/modules/telegram.md	187	198	J	Publication rollout	OPEN dated run or release records required
+docs/modules/telegram.md	193	194	E	Idempotence and republication	tests/Feature/TelegramAnnouncementTest.php
+docs/modules/telegram.md	200	210	J	Usage rollout	OPEN dated run or release records required
+docs/modules/telegram.md	206	206	E	Repeated report	tests/Feature/TelegramUsageTest.php
+docs/modules/telegram.md	212	222	J	Group trials	OPEN dated run or release records required
+docs/modules/telegram.md	219	220	E	Stale events and migration	app/Models/TelegramChat.php | tests/Feature/TelegramChatTest.php
+docs/modules/telegram.md	224	233	J	Binding trials	OPEN dated run or release records required
+docs/modules/telegram.md	228	229	E	Preference versions	app/Models/TelegramBinding.php | tests/Feature/TelegramBindingTest.php
+docs/modules/telegram.md	235	244	J	Live webhook trials	OPEN dated run or release records required
+docs/modules/telegram.md	241	242	E	Origin and switches	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	246	248	E	Single bot	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	249	249	E	Exclusive replacement	app/Models/TelegramBinding.php | tests/Feature/TelegramBindingTest.php
+docs/modules/telegram.md	250	252	E	Permission loss and explicit selection	app/Models/TelegramChat.php | tests/Feature/TelegramChatTest.php
+docs/modules/telegram.md	253	253	E	Group silence	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	254	254	J	Publication milestone	OPEN dated run or release records required
+docs/modules/telegram.md	255	255	R	Queue	config/horizon.php
+docs/modules/telegram.md	256	257	E	Pending and uncertain outcomes	app/Services/Telegram/TelegramBot.php | tests/Feature/TelegramBotTest.php
+docs/modules/telegram.md	259	261	E	External discovery limitations	OPEN external fixture or environment check required
+docs/modules/telegram.md	261	261	R	Candidate sources	app/Services/Telegram/TelegramChatService.php
+docs/modules/telegram.md	262	262	J	Feature chronology	OPEN dated run or release records required
+docs/modules/telegram.md	263	264	E	Confirmation and stop versus unlink	app/Models/TelegramBinding.php | tests/Feature/TelegramBindingTest.php
+docs/modules/telegram.md	263	263	J	Forwarding risk	OPEN human review or operator decision
+docs/modules/telegram.md	265	267	J	Cleanup and release	OPEN dated run or release records required
+docs/modules/telegram.md	268	268	J	Missing live channel trial	OPEN human review or operator decision
+docs/modules/telegram.md	268	268	E	Simulated permissions	app/Models/TelegramChat.php | tests/Feature/TelegramChatTest.php
+docs/modules/traffic-history.md	1	3	E	Role filters	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	5	8	E	Calendar ranges and receipt date	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	9	10	E	Billed dimensions and retained history	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	11	11	R	Exact arithmetic	app/Services/TrafficHistory.php
+docs/modules/traffic-history.md	12	12	E	Pagination and empty days	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	14	16	E	Ownership and read-only scope	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	16	16	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/traffic-history.md	18	18	E	Validation errors	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	20	20	E	Side effects and privacy	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	22	25	R	traffic history implementation map	app/Services/TrafficHistory.php
+docs/modules/traffic-history.md	26	26	R	traffic history implementation map	app/Http/Controllers/TrafficHistoryController.php
+docs/modules/traffic-history.md	27	27	R	traffic history implementation map	app/Http/Requests/TrafficHistoryRequest.php
+docs/modules/traffic-history.md	28	28	R	traffic history implementation map	routes/web.php
+docs/modules/traffic-history.md	29	29	R	traffic history implementation map	resources/views/traffic/history.blade.php
+docs/modules/traffic-history.md	30	30	R	traffic history implementation map	resources/views/layouts/app.blade.php
+docs/modules/traffic-history.md	31	31	R	traffic history implementation map	resources/css/app.css
+docs/modules/traffic-history.md	32	32	R	traffic history implementation map	tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	34	34	J	Dependency history	OPEN dated run or release records required
+docs/modules/traffic-history.md	36	50	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/traffic-history.md	41	41	E	Large totals	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	52	54	E	Confirmed usage	app/Services/TrafficHistory.php | tests/Feature/TrafficHistoryTest.php
+docs/modules/traffic-history.md	56	56	J	Scale and rollback	OPEN human review or operator decision
+docs/modules/traffic-history.md	58	58	J	Roadmap	OPEN human review or operator decision
+docs/modules/tuic.md	1	3	E	Source selection, renewal and trust flags	tests/Feature/ManagedCertificateSyncTest.php | tests/Feature/CertificateRenewalTest.php | tests/Feature/SubscriptionExportTest.php
+docs/modules/tuic.md	3	3	E	Atomic installation	OPEN external Go source and pinned runtime required
+docs/modules/tuic.md	5	5	J	Release trials	OPEN dated run or release records required
+docs/modules/tuic.md	7	12	E	Identity, transport and privacy	tests/Feature/TuicNodeTest.php | app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/tuic.md	9	10	E	Old profile fields	OPEN reconcile with HEAD | app/Enums/NodeProtocol.php
+docs/modules/tuic.md	12	12	E	File-only renewal changed	OPEN reconcile with HEAD | tests/Feature/CertificateRenewalTest.php
+docs/modules/tuic.md	14	19	R	Build pins	patches/xboard-node-v1.13/tuic/build-tuic.1.json
+docs/modules/tuic.md	21	23	R	Session fix	patches/xboard-node-v1.13/tuic/0001-stable-synchronized-identity.patch
+docs/modules/tuic.md	25	25	J	Race trial	OPEN dated run or release records required
+docs/modules/tuic.md	27	27	E	Negotiation	app/NodeApi/HandshakeController.php
+docs/modules/tuic.md	29	29	R	Manifest	patches/xboard-node-v1.13/tuic/build-tuic.1.json
+docs/modules/tuic.md	31	35	E	Reproduction	OPEN external fixture or environment check required | patches/xboard-node-v1.13/tuic/build-tuic.1.json
+docs/modules/tuic.md	37	37	J	Attribution	OPEN human review or operator decision
+docs/modules/tuic.md	39	63	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/tuic.md	58	58	E	Form isolation	tests/Feature/TuicNodeTest.php
+docs/modules/tuic.md	65	71	J	Release boundary	OPEN human review or operator decision
+docs/modules/usage-resets.md	1	3	R	Reset endpoint	routes/web.php
+docs/modules/usage-resets.md	5	7	E	Preserve assignment	tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	7	7	E	Short window also clears	OPEN reconcile with HEAD | database/migrations/2026_12_13_000001_add_weekly_quota_windows.php | tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	8	10	E	Eligibility, zero and confirmation	tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	11	11	E	Role checks	tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	11	11	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/usage-resets.md	13	15	E	Atomic rollback	tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	15	15	J	Dependency scope	OPEN dated run or release records required
+docs/modules/usage-resets.md	17	17	R	Audit retention	app/Services/MemberAssignmentService.php
+docs/modules/usage-resets.md	19	19	E	Interleavings	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/usage-resets.md	21	21	E	Due period	tests/Feature/AutomaticUsageResetTest.php
+docs/modules/usage-resets.md	23	26	R	usage resets implementation map	tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	27	27	R	usage resets implementation map	routes/web.php
+docs/modules/usage-resets.md	28	28	R	usage resets implementation map	app/Http/Requests/ResetMemberUsageRequest.php
+docs/modules/usage-resets.md	29	29	R	usage resets implementation map	app/Http/Controllers/MemberAssignmentController.php
+docs/modules/usage-resets.md	30	30	R	usage resets implementation map	app/Services/MemberAssignmentService.php
+docs/modules/usage-resets.md	31	31	R	usage resets implementation map	resources/views/members/assignment.blade.php
+docs/modules/usage-resets.md	32	32	R	usage resets implementation map	tests/Feature/ResetMemberUsageTest.php
+docs/modules/usage-resets.md	33	33	R	usage resets implementation map	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/usage-resets.md	34	34	R	usage resets implementation map	tests/Support/member-assignment-worker.php
+docs/modules/usage-resets.md	36	54	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/usage-resets.md	42	42	E	Concurrent trials	tests/Feature/MemberAssignmentConcurrencyTest.php
+docs/modules/usage-resets.md	54	54	J	Follow-up ownership and scope	OPEN human review or operator decision
+docs/modules/vps-network.md	1	3	R	View entry	tests/Feature/VpsNetworkTest.php
+docs/modules/vps-network.md	3	3	J	Production trial	OPEN dated run or release records required
+docs/modules/vps-network.md	5	10	R	Provider selection and path evidence	app/Services/VpsNetworkLookup.php
+docs/modules/vps-network.md	8	8	J	Risk interpretation	OPEN human review or operator decision
+docs/modules/vps-network.md	10	10	E	Probe availability	OPEN external fixture or environment check required
+docs/modules/vps-network.md	11	11	R	Hop attribution	resources/deploy/vps-network-probe.py
+docs/modules/vps-network.md	13	13	E	Refresh and stale data	tests/Feature/VpsNetworkTest.php | routes/console.php
+docs/modules/vps-network.md	13	13	E	Provider retention	OPEN external fixture or environment check required
+docs/modules/vps-network.md	15	15	E	Credential invalidation and report validation	tests/Feature/VpsNetworkTest.php
+docs/modules/vps-network.md	17	17	J	Installation prerequisites	OPEN human review or operator decision
+docs/modules/vps-network.md	19	21	E	Host timer and manual invocation	OPEN external fixture or environment check required | app/Console/Commands/RefreshVpsNetworks.php
+docs/modules/vps-network.md	23	23	J	Production run	OPEN dated run or release records required
+docs/modules/vps-network.md	25	25	J	Direction and scope	OPEN human review or operator decision
+docs/modules/vps-unlock.md	1	3	E	Role projections	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	5	7	E	Optional negotiation	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	7	8	E	Direct egress and IP family	OPEN external Go source and pinned runtime required
+docs/modules/vps-unlock.md	8	9	E	Representative election	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	10	10	E	Cooldown and audit	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	10	10	E	Worker timing	OPEN external Go source and pinned runtime required
+docs/modules/vps-unlock.md	12	19	R	Service inventory	config/vps-unlock.php
+docs/modules/vps-unlock.md	16	19	E	Detection heuristics	OPEN external Go source and pinned runtime required
+docs/modules/vps-unlock.md	21	21	E	Status validation	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	23	25	E	Address invalidation	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	26	28	E	Task compatibility	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	29	29	E	Monotonic reports	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	30	30	E	Member privacy	app/Services/VpsUnlock.php | tests/Feature/VpsUnlockTest.php
+docs/modules/vps-unlock.md	32	35	R	vps unlock implementation map	app/Services/VpsUnlock.php
+docs/modules/vps-unlock.md	36	36	R	vps unlock implementation map	config/vps-unlock.php
+docs/modules/vps-unlock.md	37	37	R	vps unlock implementation map	app/NodeApi/UnlockController.php
+docs/modules/vps-unlock.md	38	38	R	vps unlock implementation map	app/Http/Controllers/VpsUnlockController.php
+docs/modules/vps-unlock.md	39	39	R	vps unlock implementation map	resources/views/vps/unlock.blade.php
+docs/modules/vps-unlock.md	40	40	R	vps unlock implementation map	tests/Feature/VpsUnlockTest.php
+docs/modules/vps.md	1	3	R	Diagnostic surfaces	tests/Feature/VpsNetworkTest.php | app/Services/VpsUnlock.php
+docs/modules/vps.md	5	9	J	Release and address trials	OPEN dated run or release records required
+docs/modules/vps.md	7	7	E	Install locking and ports	app/Services/NodeDeployment.php | tests/Feature/NodeDeploymentTest.php
+docs/modules/vps.md	9	9	E	Inheritance	app/Services/VpsManagement.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	9	9	J	Firewall responsibility	OPEN human review or operator decision
+docs/modules/vps.md	12	12	R	Host ownership	app/Services/VpsManagement.php
+docs/modules/vps.md	14	16	E	Carrier and bandwidth	app/Services/VpsManagement.php | tests/Feature/MemberSubscriptionTest.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	18	21	R	Fields and snapshots	app/Models/Vps.php | app/Services/VpsManagement.php
+docs/modules/vps.md	22	23	E	Retention and disable cascade	app/Services/VpsManagement.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	24	25	E	Address changes	app/Services/VpsManagement.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	27	32	E	Routes and roles	app/Services/VpsManagement.php | routes/web.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	32	32	E	Mandatory first change superseded by optional prompt	OPEN reconcile with HEAD | tests/Feature/AuthenticationTest.php
+docs/modules/vps.md	34	41	E	Preflight and preservation	tests/Feature/NodeRebuildCommandTest.php
+docs/modules/vps.md	38	38	J	Maintenance approval	OPEN human review or operator decision
+docs/modules/vps.md	42	42	E	Transport uniqueness	tests/Feature/NodePortConstraintTest.php
+docs/modules/vps.md	44	48	E	Generated installer and isolation	app/Services/NodeDeployment.php | tests/Feature/NodeDeploymentTest.php
+docs/modules/vps.md	49	49	R	Service template	resources/deploy/nanmonee-node@.service
+docs/modules/vps.md	49	49	E	External operating guide	OPEN external Go source and pinned runtime required
+docs/modules/vps.md	51	53	E	Telemetry	tests/Feature/SystemStatusApiTest.php
+docs/modules/vps.md	53	53	E	Collection cadence	OPEN external Go source and pinned runtime required
+docs/modules/vps.md	55	55	R	Updater installation	resources/deploy/vps-updater-install.sh
+docs/modules/vps.md	57	57	E	Release URL defaults, digest validation and retirement	tests/Feature/VpsUpgradeTest.php
+docs/modules/vps.md	58	58	E	Release discovery, manifest validation, cooldown and idempotence	tests/Feature/GitHubReleaseSyncTest.php
+docs/modules/vps.md	59	61	E	Upgrade controls and identity	tests/Feature/VpsUpgradeTest.php | tests/Feature/UpdaterApiTest.php
+docs/modules/vps.md	63	63	J	Trial	OPEN dated run or release records required
+docs/modules/vps.md	63	63	E	Form version normalization	tests/Feature/VpsUpgradeTest.php
+docs/modules/vps.md	63	65	E	File permissions, health evaluation, binary verification and rollback	OPEN external Go source and pinned runtime required
+docs/modules/vps.md	65	65	J	Privilege boundary	OPEN human review or operator decision
+docs/modules/vps.md	65	65	E	Separate authorization	tests/Feature/UpdaterApiTest.php | resources/deploy/nanmonee-node@.service
+docs/modules/vps.md	67	69	J	Historical PostgreSQL width incident	OPEN dated database failure evidence required
+docs/modules/vps.md	71	71	E	Audit width, downgrade guard and action lengths	tests/Feature/OperationActionWidthTest.php | database/migrations/2026_11_17_000001_widen_operation_action_columns.php
+docs/modules/vps.md	73	76	R	vps implementation map	app/Services/VpsManagement.php
+docs/modules/vps.md	77	77	R	vps implementation map	app/Models/Vps.php
+docs/modules/vps.md	78	78	R	vps implementation map	app/Http/Controllers/VpsController.php
+docs/modules/vps.md	79	79	R	vps implementation map	app/Http/Requests/SaveVpsRequest.php
+docs/modules/vps.md	80	80	R	vps implementation map	app/Policies/VpsPolicy.php
+docs/modules/vps.md	81	81	R	vps implementation map	routes/web.php
+docs/modules/vps.md	82	82	R	vps implementation map	app/Console/Commands/PrepareNodeRebuild.php
+docs/modules/vps.md	83	83	E	Retired path, check current implementation	OPEN reconcile with HEAD | app/Services/VpsManagement.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	84	84	R	vps implementation map	app/Services/NodeInstallScript.php
+docs/modules/vps.md	85	85	R	vps implementation map	tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	86	86	R	vps implementation map	app/NodeApi/SystemStatusController.php
+docs/modules/vps.md	87	87	R	vps implementation map	app/NodeApi/UpdaterController.php
+docs/modules/vps.md	88	88	R	vps implementation map	app/Http/Controllers/VpsUpgradeController.php
+docs/modules/vps.md	89	89	E	Retired path, check current implementation	OPEN reconcile with HEAD | app/Services/VpsManagement.php | tests/Feature/VpsManagementTest.php
+docs/modules/vps.md	90	90	R	vps implementation map	tests/Feature/SystemStatusApiTest.php
+docs/modules/vps.md	92	98	J	Dated tests, live trials, cleanup and archived evidence	OPEN dated run or release records required
+docs/modules/vps.md	96	96	E	Rebuild regression	tests/Feature/NodeRebuildCommandTest.php
+docs/modules/vps.md	99	99	J	Production limits	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	1	3	J	Cutover objective	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	5	10	E	Source inventory and eligibility	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	11	11	J	Identity reuse approval	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	13	20	E	Source schema queries	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	22	22	J	Sensitive transfer	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	24	27	J	Window and backup scope	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	28	28	E	Independent ports and address	tests/Feature/NodeOutboundRulesTest.php | app/Services/NodeManagement.php | tests/Feature/NodeManagementTest.php
+docs/modules/xboard-node-migration.md	29	49	E	Backup, listeners and host state	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	51	51	J	Prerequisite upgrade	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	53	55	E	Destination configuration	app/Services/VpsManagement.php | app/Services/NodeManagement.php | tests/Feature/VpsManagementTest.php | tests/Feature/NodeManagementTest.php
+docs/modules/xboard-node-migration.md	56	56	J	Existing identity custody	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	56	56	R	Encrypted node attributes	app/Models/Node.php
+docs/modules/xboard-node-migration.md	57	57	R	Installer generation	app/Services/NodeDeployment.php
+docs/modules/xboard-node-migration.md	57	57	E	Host readiness	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	58	58	J	Trial approval	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	58	58	E	Client acceptance	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	60	72	E	Deployment and configuration verification	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	74	76	J	Snapshot custody	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	77	77	E	Transaction and uniqueness checks	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	78	78	E	Sync readiness	OPEN external Go source and pinned runtime required
+docs/modules/xboard-node-migration.md	78	78	E	Reconcile eligible identities with source inventory	OPEN original inventory required | app/Services/NodeAccess.php
+docs/modules/xboard-node-migration.md	79	79	E	Routing validation	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	80	80	E	Client and metering checks	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	81	81	J	Drain decision	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	81	81	E	Verify drained listeners and exclusive ownership	OPEN host observations required
+docs/modules/xboard-node-migration.md	83	83	E	Reachability	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	85	87	J	Rollback trigger	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	88	88	E	Restore and verify	OPEN external fixture or environment check required
+docs/modules/xboard-node-migration.md	89	89	J	Coordinate recovery	OPEN human review or operator decision
+docs/modules/xboard-node-migration.md	91	93	J	Evidence retention and privacy	OPEN human review or operator decision

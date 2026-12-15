@@ -1,0 +1,313 @@
+{
+  "sha": "9bd5f982d72b47d7e1bf206592f87cc10f623eebaa9f12e71080fe4d334b4153",
+  "log": [
+    {
+      "i": 1,
+      "arm": "B",
+      "commit": "c0a920d8bdca5f4edd4b5f1c265f8fe6f19e1b7c",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "docs/modules/traffic-history.md",
+        "resources/views/traffic/history.blade.php",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js"
+      ],
+      "label": "4542d159f5",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "918ebcd0a8c24e809092980b73583d1a697aab92e2211b8048c5a05414d92d9e",
+      "patch": "206e01759852b332dd6d33180fd939bb8c9f5358a3ccd66e79fa8c79114f948a",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 2,
+      "arm": "B",
+      "commit": "1e497c1d468745d0cd0a8807ceffb6996dda958a",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "docs/modules/traffic-history.md",
+        "DESIGN.md",
+        "resources/js/app.js"
+      ],
+      "label": "c57d29348f",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "083a8bb57862f4233a41ad7ed64464919fc90185912244dfec2b375306cc3291",
+      "patch": "fa48773dd3c33bd024cad214d73618fd29ca3818b324f7c62679392a082c77ce",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 3,
+      "arm": "A",
+      "commit": "a94f9896941d8fc903d76848ef669da82370f0db",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs"
+      ],
+      "label": "92082dc622",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "9c0a3d2688c2e278b0c302ff7a94c261f6d3156050240b090c209b6b101ece7d",
+      "patch": "756ffab945fe2202a56407c489c8806255a39b073a9b6221b230967c54255fce",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 4,
+      "arm": "C",
+      "commit": "5cc057855c924428c2308d35644cc91cc6aa92f2",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs"
+      ],
+      "label": "e730cf88ad",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "4d00f0f85c3cd87d9c3d4786e30a57d28416b983b4857ab017c71562ae794f0a",
+      "patch": "eb6fc3b731273c452221e4f1d2414dc1ae7a7cdd8d1ca47c047815381a7eeab8",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 5,
+      "arm": "B",
+      "commit": "9c3e691948e24b7bf24b216a3c79f8c97865b092",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "AGENTS.md",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "docs/modules/traffic-history.md",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "AGENTS.md",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs"
+      ],
+      "label": "865a2babd5",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "48c39d49d4c84de4d404f1dd40e444c2128cbd4775e890d887962bf5a772a786",
+      "patch": "a1e88694238e049ef16bbb7655024c1a064ab5677910579381dabe5e55725b22",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 6,
+      "arm": "A",
+      "commit": "5cb8071115486c997a0bbb10f5ef68b6389b123e",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "docs/modules/traffic-history.md",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/views/traffic/history.blade.php",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs"
+      ],
+      "label": "1f404310eb",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "89ba27e82c61588572ebbe7e59648b175add11c34b8a41339601131f2812ebc1",
+      "patch": "89596baa388179ddb4cf959b69794e058e604c91c9f044860012d2438850f5fb",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 7,
+      "arm": "C",
+      "commit": "2e6921decaa476158cb4cad73c437b12b6a315ca",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js"
+      ],
+      "label": "2d5cfac600",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "462995829d0db02f9b31d8e80bf09e6d4aa285cdf7d7fbff23dbacdf9cef8da9",
+      "patch": "fd160db86464f3a78a91a9e9d28007a30342b8881fdf045234f677319bff310e",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 8,
+      "arm": "A",
+      "commit": "17ae50d46acf8767db0e5ff5ba90880a8313a8b9",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs"
+      ],
+      "label": "3bbf14c4d3",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "bd58e121ac010ec1fcfdb10c4478da3e9b97b6961398638db6023c64f3f41eb5",
+      "patch": "e7aa2fb9a42f7b12358ab334584f7963d21c06b6f574d4dc034ee7e139808aab",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    },
+    {
+      "i": 9,
+      "arm": "C",
+      "commit": "9e51500704644b0793e94fd157062bd6df778836",
+      "nonText": "525353653287199c82c40f80f5843810c5ce0b47ce52260c11323373ef06a843",
+      "reads": [
+        "AGENTS.md",
+        "list",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js",
+        "tests/js/traffic-filters.test.mjs",
+        "resources/js/app.js"
+      ],
+      "label": "7afc06d500",
+      "tests": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "bundle": "dc8ebe83c407aef9ea4e0ecfab28d474336d67b4deeddea0aaf0f98d0aff5805",
+      "patch": "717687fcbced12ad84b5a6e1ccbf48675f5576178dfadbc808565a4b7561c845",
+      "judge": [
+        1,
+        1
+      ],
+      "total": 9
+    }
+  ],
+  "judgeTask": "dab2388f-efef-4dc1-a0d1-640d9c175366",
+  "medians": {
+    "A": 9,
+    "B": 9,
+    "C": 9
+  },
+  "survivor": "C"
+}
