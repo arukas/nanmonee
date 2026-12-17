@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MihomoRuleSetController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\LogSubscriptionRequest;
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::get('s/{token}', [SubscriptionController::class, 'legacy'])->where('token', SubscriptionController::TOKEN_PATTERN)
                 ->middleware(['api', 'throttle:subscriptions'])->name('subscriptions.legacy.path');
+            Route::get('rules/{name}.mrs', MihomoRuleSetController::class)->whereIn('name', ['cn-domain', 'cn-ip'])
+                ->middleware('throttle:mihomo-rules')->name('rules.mihomo');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

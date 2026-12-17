@@ -8,6 +8,7 @@ use App\Console\Commands\ScanTelegramDeliveries;
 use App\Console\Commands\SendTelegramDailyReports;
 use App\Console\Commands\SendTelegramExpiryReminders;
 use App\Console\Commands\SendTelegramQuotaAlerts;
+use App\Console\Commands\SyncMihomoRuleSets;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -23,3 +24,4 @@ Schedule::command(SendTelegramQuotaAlerts::class)->name('telegram:quota-alerts')
 Schedule::command(SendTelegramExpiryReminders::class)->name('telegram:expiry-reminders')->everyMinute()->withoutOverlapping(5);
 Schedule::command(RefreshVpsNetworks::class)->name('vps:refresh-network')->everySixHours()->withoutOverlapping(5);
 Schedule::command(RenewDueCertificates::class)->name('certificates:renew-due')->hourly()->withoutOverlapping(15);
+Schedule::command(SyncMihomoRuleSets::class)->name('rules:sync-mihomo')->dailyAt('04:15')->withoutOverlapping(15);

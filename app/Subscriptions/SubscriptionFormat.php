@@ -88,10 +88,10 @@ enum SubscriptionFormat: string
         return file_get_contents(resource_path('subscriptions/'.$this->value.'.stub'));
     }
 
-    public function render(array $nodes, string $uuid, string $template = ''): string
+    public function render(array $nodes, string $uuid, string $template = '', ?string $origin = null): string
     {
         return match ($this) {
-            self::Mihomo, self::Shadowrocket => (new Mihomo())->render($nodes, $uuid, $template),
+            self::Mihomo, self::Shadowrocket => (new Mihomo())->render($nodes, $uuid, $template, $origin),
             self::SingBox => (new SingBox())->render($nodes, $uuid, $template),
             self::QuantumultX => (new QuantumultX())->render($nodes, $uuid, $template),
             self::V2rayN => (new V2rayN())->render($nodes, $uuid),

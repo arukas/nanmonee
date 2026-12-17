@@ -52,6 +52,7 @@ class OperationHistory
         'telegram:expiry-reminders' => 'Telegram 到期提醒',
         'vps:refresh-network' => 'VPS 公开网络查询',
         'certificates:renew-due' => '证书自动续期',
+        'rules:sync-mihomo' => 'Mihomo 规则集同步',
     ];
 
     private const array FIELDS = [

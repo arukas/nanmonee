@@ -4,7 +4,7 @@ namespace App\Subscriptions;
 
 class Mihomo
 {
-    public function render(array $nodes, string $uuid, string $template): string
+    public function render(array $nodes, string $uuid, string $template, ?string $origin = null): string
     {
         $proxies = array_map(fn (array $node) => match ($node['protocol']) {
             'vless' => [
@@ -39,6 +39,7 @@ class Mihomo
         return strtr($template, [
             '{{nodes}}' => json_encode($proxies, $flags),
             '{{node_names}}' => substr(json_encode(array_column($proxies, 'name'), $flags), 1, -1),
+            '{{origin}}' => rtrim($origin ?? (string) config('app.url'), '/'),
         ]);
     }
 }

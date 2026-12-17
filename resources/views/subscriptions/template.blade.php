@@ -31,7 +31,7 @@
                             小火箭使用带节点的 Clash YAML。保留 <code>proxies: @{{nodes}}</code> 和策略组内的 <code>[@{{node_names}}]</code>，最后用 <code>MATCH,PROXY</code> 指定默认策略。
                             @break
                         @case('mihomo')
-                            保留顶层 <code>proxies: @{{nodes}}</code>。策略组可用 <code>[@{{node_names}}]</code> 引用节点名称。
+                            保留顶层 <code>proxies: @{{nodes}}</code>。策略组可用 <code>[@{{node_names}}]</code> 引用节点名称，规则集地址可用 <code>@{{origin}}</code> 引用当前订阅域名。
                             @break
                         @case('sing-box')
                             在 <code>outbounds</code> 数组内保留 <code>@{{nodes}}</code>。选择器可用 <code>[@{{node_names}}]</code> 引用节点名称。

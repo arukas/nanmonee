@@ -9,6 +9,7 @@ use App\Services\NodeAccess;
 use App\Subscriptions\AgeEncryption;
 use App\Subscriptions\AutoSubscription;
 use App\Subscriptions\QuantumultX;
+use App\Subscriptions\SubscriptionDomains;
 use App\Subscriptions\SubscriptionFormat;
 use App\Subscriptions\SubscriptionNodeName;
 use App\Subscriptions\SubscriptionTemplates;
@@ -38,7 +39,7 @@ class SubscriptionController extends Controller
             $credential = $this->credential($request, $token);
             $target = AutoSubscription::detect($request->userAgent());
             abort_if($target->channel === 'sub-store' && $credential->substore_encrypted, 403);
-            $response = $this->memberConfig($credential, $target->format, $target->format === SubscriptionFormat::QuantumultX, $target->channel);
+            $response = $this->memberConfig($credential, $target->format, $target->format === SubscriptionFormat::QuantumultX, $target->channel, SubscriptionDomains::originFor($request));
 
             return $this->profileHeaders($response, $credential)->header('Vary', 'User-Agent');
         });
@@ -54,16 +55,16 @@ class SubscriptionController extends Controller
             abort_unless($credential, 403);
             $request->attributes->set('subscription_user_id', $credential->user_id);
 
-            return $this->memberConfig($credential, $format);
+            return $this->memberConfig($credential, $format, origin: SubscriptionDomains::originFor($request));
         });
     }
 
-    private function memberConfig(MemberCredential $credential, SubscriptionFormat $format, bool $nodeList = false, ?string $channel = null): Response
+    private function memberConfig(MemberCredential $credential, SubscriptionFormat $format, bool $nodeList = false, ?string $channel = null, ?string $origin = null): Response
     {
         abort_unless($credential->allowsFormat($channel ?? $format->value), 403);
         $nodes = $this->publicNodes($this->access->nodes($credential), $format);
 
-        return $this->configResponse($credential, $format, $nodes, $nodeList, $channel);
+        return $this->configResponse($credential, $format, $nodes, $nodeList, $channel, $origin);
     }
 
     public function scoped(Request $request, string $channel, int $credentialId): Response
@@ -97,7 +98,7 @@ class SubscriptionController extends Controller
             $request->attributes->set('subscription_format', $nodeList ? 'qx-nodes' : $format->value);
             $publicNodes = $this->publicNodes($this->filterLegacyNodes($nodes, $types, $filter), $format);
 
-            return $this->profileHeaders($this->configResponse($credential, $format, $publicNodes, $nodeList), $credential);
+            return $this->profileHeaders($this->configResponse($credential, $format, $publicNodes, $nodeList, origin: SubscriptionDomains::originFor($request)), $credential);
         });
     }
 
@@ -140,7 +141,7 @@ class SubscriptionController extends Controller
             }
             $nodes = $this->access->nodes($credential);
 
-            $response = $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList, $channel);
+            $response = $this->configResponse($credential, $format, $this->publicNodes($nodes, $format), $nodeList, $channel, SubscriptionDomains::originFor($request));
 
             return $format === SubscriptionFormat::Shadowrocket ? $this->profileHeaders($response, $credential) : $response;
         });
@@ -216,7 +217,7 @@ class SubscriptionController extends Controller
         return $publicNodes;
     }
 
-    private function configResponse(MemberCredential $credential, SubscriptionFormat $format, array $publicNodes, bool $nodeList, ?string $channel = null): Response
+    private function configResponse(MemberCredential $credential, SubscriptionFormat $format, array $publicNodes, bool $nodeList, ?string $channel = null, ?string $origin = null): Response
     {
         abort_unless($credential->allowsFormat($channel ?? $format->value), 403);
         $uuid = $credential->connection_uuid;
@@ -226,7 +227,7 @@ class SubscriptionController extends Controller
             $body = $format->render($publicNodes, $uuid);
         } else {
             $template = $channel === 'sub-store' ? "proxies: {{nodes}}\n" : $this->templates->effective($format, $credential->user_id);
-            $body = $format->render($publicNodes, $uuid, $template);
+            $body = $format->render($publicNodes, $uuid, $template, $origin);
         }
         $filename = $nodeList ? 'qx-nodes.txt' : ($channel ?? $format->value).'.'.$format->extension();
         $type = $format->contentType();

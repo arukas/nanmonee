@@ -3,6 +3,7 @@
 namespace App\Subscriptions;
 
 use App\Models\SiteResetSetting;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 final class SubscriptionDomains
@@ -46,5 +47,18 @@ final class SubscriptionDomains
 
         return array_values(array_unique($settings->prefer_subscription_domain
             ? [...$alternates, $primary] : [$primary, ...$alternates]));
+    }
+
+    public static function originFor(Request $request): string
+    {
+        $fallback = rtrim((string) config('app.url'), '/');
+        if (! $request->isSecure()) {
+            return $fallback;
+        }
+
+        $host = strtolower($request->getHttpHost());
+        $allowed = [self::primary(), ...(SiteResetSetting::find(1)?->subscription_domains ?? [])];
+
+        return in_array($host, $allowed, true) ? 'https://'.$host : $fallback;
     }
 }

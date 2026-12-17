@@ -54,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('subscriptions', fn (Request $request) => Limit::perMinute(60)->by('subscription:'.$request->ip()));
 
+        RateLimiter::for('mihomo-rules', fn (Request $request) => Limit::perMinute(120)->by('mihomo-rules:'.$request->ip()));
+
         RateLimiter::for('node-api-entry', fn (Request $request) => Limit::perMinute(120)->by($request->ip())
             ->after(fn (Response $response) => in_array($response->getStatusCode(), [400, 401, 403], true)));
 
