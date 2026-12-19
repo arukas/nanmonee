@@ -54,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Hidden(['token', 'webhook_secret'])]
 class TelegramSetting extends Model
 {
-    public const string DAILY_REPORT_TIME = '09:00';
+    public const string DAILY_REPORT_TIME = '00:00';
 
     public static function current(): self
     {

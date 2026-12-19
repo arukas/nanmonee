@@ -34,7 +34,7 @@ class TelegramUsageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->travelTo(CarbonImmutable::parse('2026-11-03 09:00:00', 'Asia/Singapore'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-03 00:00:00', 'Asia/Singapore'));
         Queue::fake();
         config(['telegram.enabled' => true]);
         $this->node = $this->makeNode([
@@ -116,10 +116,15 @@ class TelegramUsageTest extends TestCase
         $this->assertSame(1, TelegramDelivery::query()->where('kind', TelegramDelivery::KIND_DAILY)->count());
     }
 
+    public function test_the_default_daily_report_time_is_midnight_in_the_site_timezone(): void
+    {
+        $this->assertSame('00:00', TelegramSetting::current()->daily_report_time);
+    }
+
     public function test_the_daily_report_is_not_created_before_the_configured_time(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-11-03 08:59:00', 'Asia/Singapore'));
-        $this->settings();
+        $this->settings(['daily_report_time' => '09:00']);
         $member = $this->member();
         $this->binding($member);
 
@@ -231,7 +236,7 @@ class TelegramUsageTest extends TestCase
     public function test_the_report_date_uses_the_site_timezone_across_a_dst_boundary(): void
     {
         SiteResetSetting::findOrFail(1)->forceFill(['business_timezone' => 'America/New_York'])->save();
-        $this->travelTo(CarbonImmutable::parse('2026-11-02 09:00:00', 'America/New_York'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-02 00:00:00', 'America/New_York'));
         $this->settings();
         $member = $this->member();
         $this->binding($member, createdAt: '2026-10-31 00:00:00');
@@ -268,7 +273,6 @@ class TelegramUsageTest extends TestCase
             'bot_username' => 'test_bot',
             'is_enabled' => true,
             'verified_at' => now(),
-            'daily_report_time' => '09:00',
         ], $overrides))->save();
 
         return $settings->fresh();
