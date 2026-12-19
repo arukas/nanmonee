@@ -58,6 +58,18 @@ class VpsController extends Controller
             : 'VPS 已保存。');
     }
 
+    public function syncObservedAddress(Request $request, Vps $vps, VpsManagement $management): RedirectResponse
+    {
+        ['applied_ip' => $appliedIp, 'inherited_count' => $inherited] = $management->applyObservedIp($request->user(), $vps);
+        if ($appliedIp === null) {
+            return redirect()->route('vps.show', $vps)->with('status', '当前没有可应用的同协议族观测 IP。');
+        }
+
+        return redirect()->route('vps.show', $vps)->with('status', $inherited > 0
+            ? "公网地址已同步为 {$appliedIp}；影响 {$inherited} 个继承地址的节点，客户端需更新订阅。"
+            : "公网地址已同步为 {$appliedIp}。");
+    }
+
     public function updateStatus(UpdateVpsStatusRequest $request, Vps $vps, VpsManagement $management): RedirectResponse
     {
         ['disabled_nodes' => $disabledNodes, 'total_nodes' => $totalNodes] = $management->setActive($request->user(), $vps, $request->boolean('is_active'));

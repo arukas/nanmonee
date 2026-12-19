@@ -43,6 +43,7 @@ class SaveVpsRequest extends FormRequest
             }],
             'country_code' => ['sometimes', 'nullable', 'string', Rule::in(CountryCode::ALL)],
             'public_address' => ['bail', ...$unique],
+            'auto_sync_public_address' => ['sometimes', 'boolean'],
             ...array_fill_keys(array_keys(Vps::CARRIERS), ['nullable', 'string', Rule::in(Vps::routeOptions())]),
             'ingress_mbps' => ['nullable', 'integer', 'between:1,2147483647'],
             'egress_mbps' => ['nullable', 'integer', 'between:1,2147483647'],

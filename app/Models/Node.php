@@ -47,6 +47,7 @@ use Illuminate\Support\Arr;
  * @property int|null $hysteria2_down_mbps
  * @property array<array-key, mixed>|null $warp_config
  * @property string|null $unlock_protocol
+ * @property string|null $last_seen_ip
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AccessGroup> $accessGroups
  * @property-read int|null $access_groups_count
  * @property-read \App\Models\Certificate|null $certificate
@@ -72,6 +73,7 @@ use Illuminate\Support\Arr;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereIsActive($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereLastSeenAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereLastSeenIp($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereName($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node whereOutboundRules($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Node wherePort($value)

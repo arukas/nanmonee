@@ -55,6 +55,7 @@ class VpsTools
         return [
             'name' => $schema->string()->max(100)->required(),
             'public_address' => $schema->string()->max(253)->required(),
+            'auto_sync_public_address' => $schema->boolean(),
             ...array_fill_keys(array_keys(Vps::CARRIERS), $schema->string()->enum([...Vps::routeOptions(), null])->nullable()),
             'ingress_mbps' => $schema->integer()->min(1)->max(2147483647)->nullable(),
             'egress_mbps' => $schema->integer()->min(1)->max(2147483647)->nullable(),
@@ -69,7 +70,10 @@ class VpsTools
         $page = $this->vps->listing($input['status'] ?? 'active')->simplePaginate(15, ['*'], 'page', $input['page'] ?? 1);
 
         return [
-            'rows' => $page->map(fn (Vps $vps): array => $vps->only(['id', 'name', 'public_address', 'is_active', 'nodes_count', 'communicating_nodes_count']))->all(),
+            'rows' => $page->map(fn (Vps $vps): array => [
+                ...$vps->only(['id', 'name', 'public_address', 'auto_sync_public_address', 'observed_ip', 'is_active', 'nodes_count', 'communicating_nodes_count']),
+                'observed_ip_mismatch' => $vps->hasObservedIpMismatch(),
+            ])->all(),
             'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
         ];
     }
@@ -79,7 +83,10 @@ class VpsTools
         $details = $this->vps->details($vps);
 
         return [
-            ...$vps->only(['id', 'name', 'public_address', 'notes', 'is_active', ...array_keys(Vps::CARRIERS), 'ingress_mbps', 'egress_mbps']),
+            ...$vps->only(['id', 'name', 'public_address', 'auto_sync_public_address', 'observed_ip', 'notes', 'is_active', ...array_keys(Vps::CARRIERS), 'ingress_mbps', 'egress_mbps']),
+            'observed_ip_since' => $vps->observed_ip_since?->toIso8601String(),
+            'observed_ip_at' => $vps->observed_ip_at?->toIso8601String(),
+            'observed_ip_mismatch' => $vps->hasObservedIpMismatch(),
             'business_timezone' => $details['businessTimezone'],
             'active_nodes_count' => $details['activeNodesCount'],
             'inherited_nodes_count' => $details['inheritedCount'],

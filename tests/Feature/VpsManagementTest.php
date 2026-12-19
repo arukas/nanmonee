@@ -67,7 +67,7 @@ class VpsManagementTest extends TestCase
         $created = VpsOperation::sole();
         $this->assertSame('created', $created->action);
         $this->assertSame($admin->id, $created->actor_id);
-        $this->assertSame(['name' => '西雅图 01', 'country_code' => null, 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
+        $this->assertSame(['name' => '西雅图 01', 'country_code' => null, 'public_address' => 'node.example.com', 'auto_sync_public_address' => true, 'notes' => null, 'is_active' => true,
             'telecom_route' => null, 'unicom_route' => null, 'mobile_route' => null, 'ingress_mbps' => null, 'egress_mbps' => null], $created->values_after);
 
         $this->post(route('vps.store'), $this->payload(['name' => '重复地址']))->assertSessionHasErrors('public_address');
@@ -82,7 +82,7 @@ class VpsManagementTest extends TestCase
         $this->assertSame('仅管理员可见', $vps->notes);
         $updated = VpsOperation::orderByDesc('id')->first();
         $this->assertSame('updated', $updated->action);
-        $this->assertSame(['name' => '西雅图 01', 'country_code' => null, 'public_address' => 'node.example.com', 'notes' => null, 'is_active' => true,
+        $this->assertSame(['name' => '西雅图 01', 'country_code' => null, 'public_address' => 'node.example.com', 'auto_sync_public_address' => true, 'notes' => null, 'is_active' => true,
             'telecom_route' => null, 'unicom_route' => null, 'mobile_route' => null, 'ingress_mbps' => null, 'egress_mbps' => null], $updated->values_before);
 
         $this->put(route('vps.update', $vps), $this->payload([
@@ -169,6 +169,7 @@ class VpsManagementTest extends TestCase
         foreach ([['get', route('vps.index')], ['get', route('vps.create')], ['get', route('vps.show', $vps)],
             ['get', route('vps.edit', $vps)], ['post', route('vps.store'), $this->payload()],
             ['put', route('vps.update', $vps), $this->payload(['name' => '未授权'])],
+            ['post', route('vps.sync-observed-address', $vps)],
             ['patch', route('vps.status', $vps), ['is_active' => '0']]] as $request) {
             $method = array_shift($request);
             $response = $this->{$method}(...$request);

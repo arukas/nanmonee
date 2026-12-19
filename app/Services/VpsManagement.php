@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\RefreshVpsNetwork;
 use App\Models\Node;
 use App\Models\NodeOperation;
 use App\Models\ProbeResult;
@@ -66,6 +67,10 @@ class VpsManagement
             ? ($nodes->firstWhere('id', $reporterId)?->name ?? '#'.$reporterId)
             : null;
 
+        $observedIpConflict = $vps->canApplyObservedIp()
+            ? Vps::query()->where('public_address', $vps->observed_ip)->whereKeyNot($vps->id)->first(['id', 'name'])
+            : null;
+
         return [
             'vps' => $vps,
             'inheritedCount' => $vps->nodes->whereNull('connect_address')->count(),
@@ -75,6 +80,7 @@ class VpsManagement
             'businessTimezone' => SiteResetSetting::findOrFail(1)->business_timezone,
             'hasUnlockCapableNode' => VpsUnlock::hasCapableOnlineNode($vps),
             'unlockReporterName' => $unlockReporterName,
+            'observedIpConflict' => $observedIpConflict,
         ];
     }
 
@@ -86,7 +92,7 @@ class VpsManagement
                 // Acquire SQLite's writer lock before reading the current row.
                 DB::table('vps')->where('id', $vps->id)->update(['id' => DB::raw('id')]);
                 $vps->refresh();
-                $before = $this->snapshot($vps);
+                $before = self::snapshot($vps);
                 $vps->fill($data);
                 if (! $vps->isDirty()) {
                     return;
@@ -101,6 +107,9 @@ class VpsManagement
                         'unlock_snapshot' => null,
                         'unlock_checked_at' => null,
                         'unlock_check_requested_at' => null,
+                        'observed_ip' => null,
+                        'observed_ip_since' => null,
+                        'observed_ip_at' => null,
                     ]);
                 }
                 $vps->save();
@@ -115,6 +124,64 @@ class VpsManagement
         return $inherited;
     }
 
+    /**
+     * Manually applies the currently observed agent public IP to the VPS
+     * record, skipping the automatic confirmation wait when an operator confirms
+     * the change right away.
+     *
+     * @return array{applied_ip: string|null, inherited_count: int}
+     */
+    public function applyObservedIp(User $actor, Vps $vps): array
+    {
+        $inherited = 0;
+        $appliedIp = null;
+
+        try {
+            DB::transaction(function () use ($actor, $vps, &$inherited, &$appliedIp): void {
+                DB::table('vps')->where('id', $vps->id)->update(['id' => DB::raw('id')]);
+                $vps->refresh();
+                if (! $vps->canApplyObservedIp() || ! VpsNetworkLookup::publicIp($vps->observed_ip)) {
+                    return;
+                }
+
+                $targetIp = $vps->observed_ip;
+                if (Vps::query()->where('public_address', $targetIp)->whereKeyNot($vps->id)->exists()) {
+                    throw ValidationException::withMessages(['public_address' => '该公网地址已被其他 VPS 使用。']);
+                }
+
+                $before = self::snapshot($vps);
+                $hadNetworkSnapshot = $vps->network_snapshot !== null;
+                $unlockMatchesNewIp = ($vps->unlock_snapshot['egress_ipv4'] ?? null) === $targetIp
+                    || ($vps->unlock_snapshot['egress_ipv6'] ?? null) === $targetIp;
+
+                $updates = [
+                    'public_address' => $targetIp,
+                    'network_snapshot' => null,
+                    'network_measurement' => null,
+                    'network_measured_at' => null,
+                ];
+                if (! $unlockMatchesNewIp) {
+                    $updates['unlock_snapshot'] = null;
+                    $updates['unlock_checked_at'] = null;
+                    $updates['unlock_check_requested_at'] = null;
+                }
+
+                $vps->forceFill($updates)->save();
+                $inherited = $vps->nodes()->whereNull('connect_address')->count();
+                $appliedIp = $targetIp;
+                $this->recordOperation($actor, $vps, 'updated', $before);
+
+                if ($hadNetworkSnapshot) {
+                    RefreshVpsNetwork::dispatch($vps->id, $targetIp)->afterCommit();
+                }
+            }, 5);
+        } catch (QueryException $exception) {
+            throw $this->addressConflict($exception);
+        }
+
+        return ['applied_ip' => $appliedIp, 'inherited_count' => $inherited];
+    }
+
     public function setActive(User $actor, Vps $vps, bool $targetActive): array
     {
         $disabledNodes = 0;
@@ -124,7 +191,7 @@ class VpsManagement
             // Lock the VPS row before its nodes so concurrent node enables cannot race a VPS disable.
             DB::table('vps')->where('id', $vps->id)->update(['id' => DB::raw('id')]);
             $vps->refresh();
-            $before = $this->snapshot($vps);
+            $before = self::snapshot($vps);
             $vps->is_active = $targetActive;
 
             if (! $targetActive) {
@@ -165,9 +232,9 @@ class VpsManagement
         return ValidationException::withMessages(['public_address' => 'VPS 保存失败，请刷新后重试。']);
     }
 
-    private function snapshot(Vps $vps): array
+    public static function snapshot(Vps $vps): array
     {
-        return $vps->only(['name', 'country_code', 'public_address', 'notes', 'is_active', ...array_keys(Vps::CARRIERS), 'ingress_mbps', 'egress_mbps']);
+        return $vps->only(['name', 'country_code', 'public_address', 'auto_sync_public_address', 'notes', 'is_active', ...array_keys(Vps::CARRIERS), 'ingress_mbps', 'egress_mbps']);
     }
 
     private function recordOperation(User $actor, Vps $vps, string $action, ?array $before): void
@@ -177,7 +244,7 @@ class VpsManagement
             'actor_id' => $actor->id,
             'action' => $action,
             'values_before' => $before,
-            'values_after' => $this->snapshot($vps),
+            'values_after' => self::snapshot($vps),
         ]);
     }
 }

@@ -33,8 +33,17 @@
                     @forelse ($vps as $item)
                         <tr>
                             <th scope="row">
-                                <div class="table-title-row"><strong class="table-name">{{ $item->name }}</strong><span @class(['badge', 'badge-active' => $item->is_active, 'badge-inactive' => ! $item->is_active])>{{ $item->is_active ? '已启用' : '已停用' }}</span></div>
+                                <div class="table-title-row">
+                                    <strong class="table-name">{{ $item->name }}</strong>
+                                    <span @class(['badge', 'badge-active' => $item->is_active, 'badge-inactive' => ! $item->is_active])>{{ $item->is_active ? '已启用' : '已停用' }}</span>
+                                    @if ($item->hasObservedIpMismatch())
+                                        <span class="badge badge-warning">IP 变动</span>
+                                    @endif
+                                </div>
                                 <span class="muted block tabular">{{ $item->public_address }}</span>
+                                @if ($item->hasObservedIpMismatch())
+                                    <span class="muted block tabular">观测：{{ $item->observed_ip }}</span>
+                                @endif
                             </th>
                             <td data-label="备注"><span class="table-cell-value">{{ $item->notes ?: '—' }}</span></td>
                             <td data-label="节点"><span class="table-cell-value">{{ $item->nodes_count }}</span></td>

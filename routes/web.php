@@ -143,6 +143,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{vps}', [VpsController::class, 'show'])->can('view', 'vps')->name('show');
         Route::get('/{vps}/edit', [VpsController::class, 'edit'])->can('update', 'vps')->name('edit');
         Route::put('/{vps}', [VpsController::class, 'update'])->can('update', 'vps')->name('update');
+        Route::post('/{vps}/sync-observed-address', [VpsController::class, 'syncObservedAddress'])->can('update', 'vps')->name('sync-observed-address');
         Route::patch('/{vps}/status', [VpsController::class, 'updateStatus'])->can('update', 'vps')->name('status');
         Route::post('/{vps}/network/refresh', [VpsNetworkController::class, 'refresh'])->can('update', 'vps')->name('network.refresh');
         Route::post('/{vps}/network/probe', [VpsNetworkController::class, 'download'])->can('update', 'vps')->name('network.download');

@@ -19,12 +19,58 @@
             <dl class="detail-list">
                 <div><dt>VPS 名称</dt><dd>{{ $vps->name }}</dd></div>
                 <div><dt>状态</dt><dd><span @class(['badge', 'badge-active' => $vps->is_active, 'badge-inactive' => ! $vps->is_active])>{{ $vps->is_active ? '已启用' : '已停用' }}</span></dd></div>
-                <div><dt>公网地址</dt><dd class="tabular">{{ $vps->public_address }}</dd></div>
+                <div>
+                    <dt>公网地址</dt>
+                    <dd class="tabular">
+                        {{ $vps->public_address }}
+                        <span class="muted block">
+                            @if ($vps->publicAddressFamily() === null)
+                                域名地址 · 不自动改写
+                            @elseif ($vps->auto_sync_public_address)
+                                自动跟随 Agent 通信 IP
+                            @else
+                                已关闭自动跟随
+                            @endif
+                        </span>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Agent 通信 IP</dt>
+                    <dd class="tabular">
+                        @if ($vps->observed_ip)
+                            {{ $vps->observed_ip }}
+                            @if ($vps->observed_ip_at)
+                                <span class="muted block">最近观测（UTC）：<time datetime="{{ $vps->observed_ip_at->toIso8601String() }}">{{ $vps->observed_ip_at->format('Y-m-d H:i:s') }}</time></span>
+                            @endif
+                        @else
+                            <span class="muted">尚未观测</span>
+                        @endif
+                    </dd>
+                </div>
                 <div><dt>线路与标称带宽</dt><dd>{{ implode(' · ', $vps->networkSpecs()) ?: '未配置' }}</dd></div>
                 <div><dt>备注</dt><dd>{{ $vps->notes ?: '—' }}</dd></div>
                 <div><dt>节点数</dt><dd>{{ $vps->nodes->count() }}（已启用 {{ $activeNodesCount }}）</dd></div>
                 <div><dt>继承地址节点</dt><dd>{{ $inheritedCount }}</dd></div>
             </dl>
+            @if ($vps->hasObservedIpMismatch())
+                <div class="feedback feedback-warning space-y-2" role="status">
+                    @if ($observedIpConflict)
+                        <p>检测到 Agent 来自新公网 IP <strong class="tabular">{{ $vps->observed_ip }}</strong>，但该地址已被「{{ $observedIpConflict->name }}」占用，未自动更新。</p>
+                    @elseif ($vps->canApplyObservedIp())
+                        @if ($vps->auto_sync_public_address)
+                            <p>检测到 Agent 来自新公网 IP <strong class="tabular">{{ $vps->observed_ip }}</strong>（当前登记为 <span class="tabular">{{ $vps->public_address }}</span>）。在线节点持续稳定满 {{ \App\Services\VpsAddressSync::CONFIRMATION_SECONDS }} 秒且无同机冲突时将自动同步，也可立即手动应用。</p>
+                        @else
+                            <p>检测到 Agent 来自新公网 IP <strong class="tabular">{{ $vps->observed_ip }}</strong>（当前已关闭自动跟随）。如确认为服务商更换 IP，可点击下方按钮同步。</p>
+                        @endif
+                        <form method="post" action="{{ route('vps.sync-observed-address', $vps) }}">
+                            @csrf
+                            <button class="button button-primary" type="submit">立即同步为 {{ $vps->observed_ip }}</button>
+                        </form>
+                    @else
+                        <p>Agent 当前从公网 IP <strong class="tabular">{{ $vps->observed_ip }}</strong> 通信，与公网查询解析到的 <span class="tabular">{{ $vps->network_snapshot['ip'] ?? '—' }}</span> 不一致。域名地址不会自动改写，如服务器已更换 IP 请更新 DNS 解析。</p>
+                    @endif
+                </div>
+            @endif
             <p class="page-note">VPS 地址修改后，继承该地址的节点订阅随之变化；使用连接地址覆盖的节点不变。保存时会提示影响数量并记录审计。</p>
         </section>
         <aside class="panel guide-panel">

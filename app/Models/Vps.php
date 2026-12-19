@@ -39,6 +39,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $ingress_mbps
  * @property int|null $egress_mbps
  * @property string|null $country_code
+ * @property bool $auto_sync_public_address
+ * @property string|null $observed_ip
+ * @property \Carbon\CarbonImmutable|null $observed_ip_since
+ * @property \Carbon\CarbonImmutable|null $observed_ip_at
  * @property-read \App\Models\NodeRelease|null $nodeRelease
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Node> $nodes
  * @property-read int|null $nodes_count
@@ -47,6 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereAutoSyncPublicAddress($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereCountryCode($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereEgressMbps($value)
@@ -61,6 +66,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNetworkSnapshot($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNodeReleaseId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereNotes($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereObservedIp($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereObservedIpAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereObservedIpSince($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps wherePublicAddress($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereTelecomRoute($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUnicomRoute($value)
@@ -80,7 +88,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Vps whereUpgradeRequestedBy($value)
  * @mixin \Eloquent
  */
-#[Fillable(['name', 'country_code', 'public_address', 'notes', 'telecom_route', 'unicom_route', 'mobile_route', 'ingress_mbps', 'egress_mbps'])]
+#[Fillable(['name', 'country_code', 'public_address', 'auto_sync_public_address', 'notes', 'telecom_route', 'unicom_route', 'mobile_route', 'ingress_mbps', 'egress_mbps'])]
 class Vps extends Model
 {
     public const array CARRIERS = ['telecom_route' => '电信', 'unicom_route' => '联通', 'mobile_route' => '移动'];
@@ -92,6 +100,10 @@ class Vps extends Model
     ];
 
     protected $table = 'vps';
+
+    protected $attributes = [
+        'auto_sync_public_address' => true,
+    ];
 
     protected $hidden = ['network_probe_token_hash', 'updater_token_hash'];
 
@@ -108,6 +120,9 @@ class Vps extends Model
     {
         return [
             'is_active' => 'boolean',
+            'auto_sync_public_address' => 'boolean',
+            'observed_ip_since' => 'immutable_datetime',
+            'observed_ip_at' => 'immutable_datetime',
             'ingress_mbps' => 'integer',
             'egress_mbps' => 'integer',
             'network_snapshot' => 'array',
@@ -185,6 +200,53 @@ class Vps extends Model
 
         return $this->unlock_checked_at === null
             || $this->unlock_check_requested_at->greaterThan($this->unlock_checked_at);
+    }
+
+    public static function ipFamily(?string $address): ?string
+    {
+        if (! is_string($address) || $address === '') {
+            return null;
+        }
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            return 'ipv4';
+        }
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            return 'ipv6';
+        }
+
+        return null;
+    }
+
+    public function publicAddressFamily(): ?string
+    {
+        return self::ipFamily($this->public_address);
+    }
+
+    public function canApplyObservedIp(): bool
+    {
+        $publicFamily = $this->publicAddressFamily();
+
+        return $publicFamily !== null
+            && $this->observed_ip !== null
+            && self::ipFamily($this->observed_ip) === $publicFamily
+            && $this->observed_ip !== $this->public_address;
+    }
+
+    public function hasObservedIpMismatch(): bool
+    {
+        if ($this->observed_ip === null) {
+            return false;
+        }
+
+        if ($this->publicAddressFamily() !== null) {
+            return $this->canApplyObservedIp();
+        }
+
+        $resolved = $this->network_snapshot['ip'] ?? null;
+
+        return is_string($resolved)
+            && self::ipFamily($resolved) === self::ipFamily($this->observed_ip)
+            && $resolved !== $this->observed_ip;
     }
 
     public function operations(): HasMany

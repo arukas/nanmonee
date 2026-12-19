@@ -23,6 +23,14 @@
                     @endforeach
                 </datalist>
                 <x-field name="public_address" label="公网地址" :value="$vps->public_address" maxlength="253" placeholder="例如：node.example.com" hint="默认连接地址；域名或 IP，不含协议、端口、路径或尾随点。修改后继承该地址的节点订阅随之变化。" required />
+                <div class="field">
+                    <input type="hidden" name="auto_sync_public_address" value="0">
+                    <label class="checkbox-label" for="auto_sync_public_address">
+                        <input id="auto_sync_public_address" name="auto_sync_public_address" type="checkbox" value="1" @checked((bool) old('auto_sync_public_address', $vps->auto_sync_public_address))>
+                        <span>公网地址为 IP 时自动跟随 Agent 通信 IP</span>
+                    </label>
+                    <p class="field-hint">服务商更换服务器 IP 后，在线节点持续从同协议族的新公网 IP 通信满 {{ \App\Services\VpsAddressSync::CONFIRMATION_SECONDS }} 秒即自动更新公网地址并记录审计。公网地址为域名时不会改写；使用中转或固定入口 IP 时请取消勾选。</p>
+                </div>
                 <fieldset class="form-stack">
                     <legend>大陆三网线路与整机标称带宽</legend>
                     <p class="field-hint">所属节点共用这些参数。每家运营商选一条线路，默认去回程一致，留空可隐藏。</p>

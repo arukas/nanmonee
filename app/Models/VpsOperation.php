@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $vps_id
- * @property int $actor_id
+ * @property int|null $actor_id
  * @property string $action
  * @property array<array-key, mixed>|null $values_before
  * @property array<array-key, mixed> $values_after
  * @property \Illuminate\Support\Carbon $created_at
- * @property-read \App\Models\User $actor
+ * @property-read \App\Models\User|null $actor
  * @property-read \App\Models\Vps $vps
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VpsOperation newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VpsOperation newQuery()

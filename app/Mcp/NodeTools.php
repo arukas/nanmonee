@@ -161,6 +161,7 @@ class NodeTools
             'access_group_ids' => $node->accessGroups->modelKeys(),
             'communicating' => $node->hasRecentCommunication(),
             'last_seen_at' => $node->last_seen_at?->toIso8601String(),
+            'last_seen_ip' => $node->last_seen_ip,
             'system' => self::system($node->systemStatus),
         ];
     }
